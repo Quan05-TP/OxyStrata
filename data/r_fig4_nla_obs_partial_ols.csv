@@ -1,0 +1,11 @@
+target,target_label,driver,driver_label,beta,se,pval,n
+H17,Cold-Water Refuge H17 (m),ln_chla,Lab ln(Chl-a) [Algal],-1.355910566722355,0.20190884664818518,3.312150899771921e-11,910
+H17,Cold-Water Refuge H17 (m),ln_color,Lab ln(Color) [Humic/CDOM],0.00973865091097129,0.2230174058784477,0.9651789626566831,910
+H20,Cool-Water Refuge H20 (m),ln_chla,Lab ln(Chl-a) [Algal],-1.5920369780185286,0.2273934516876356,4.9492854542643875e-12,910
+H20,Cool-Water Refuge H20 (m),ln_color,Lab ln(Color) [Humic/CDOM],-0.13451750868964396,0.25116629880753394,0.5923866149805208,910
+t_bot,Bottom Temp T_bot (C),ln_chla,Lab ln(Chl-a) [Algal],1.283579010763137,0.15238703552468033,1.431150044141342e-16,910
+t_bot,Bottom Temp T_bot (C),ln_color,Lab ln(Color) [Humic/CDOM],-0.8395746851455933,0.1683183372912726,7.315567593695732e-07,910
+o_bot,Bottom DO O_bot (mg/L),ln_chla,Lab ln(Chl-a) [Algal],-0.5756804273125561,0.09989015402521584,1.1324545964188949e-08,910
+o_bot,Bottom DO O_bot (mg/L),ln_color,Lab ln(Color) [Humic/CDOM],-0.284470850959587,0.11033316961251859,0.010086455635837023,910
+z_th,Thermocline z_th (m),ln_chla,Lab ln(Chl-a) [Algal],0.07957326613872365,0.10992626279173402,0.4693418283360724,847
+z_th,Thermocline z_th (m),ln_color,Lab ln(Color) [Humic/CDOM],-0.43093451037060115,0.11990779358757973,0.00034475679484067336,847

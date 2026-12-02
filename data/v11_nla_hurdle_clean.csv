@@ -1,0 +1,3 @@
+regime,n_lakes,positive,lake_weighted_mean,lake_median,positive_lake_median,n_visits,visit_positive,visit_weighted_mean,switchers,p_fisher
+Algal-Dark,76,7,0.2993421052631579,0.0,1.25,85,7,0.2676470588235294,6,0.00037624715979659747
+Humic-Dark,80,26,3.265625,0.0,7.625,85,26,3.085294117647059,6,0.00037624715979659747

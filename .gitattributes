@@ -1,0 +1,16 @@
+# Preserve exact byte-for-byte line endings for data & binary checksums across OSes
+*.csv -text
+*.json -text
+*.exe binary
+*.xlsx binary
+*.pdf binary
+*.png binary
+
+# Standardize source scripts & docs to LF
+*.py text eol=lf
+*.R text eol=lf
+*.md text eol=lf
+LICENSE text eol=lf
+requirements.txt text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
