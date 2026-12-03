@@ -26,6 +26,9 @@ Third-Party Components & Data Notices:
   Applied System Analysis under the GNU General Public License v3.0 (GPL-3.0).
   Official release source:
   https://github.com/Eawag-AppliedSystemAnalysis/Simstrat/releases/tag/v3.05
+- UWA General Lake Model (GLM v3.0.5), Aquatic Ecodynamics Research Group,
+  GPL-3.0. Source and release history: https://github.com/AquaticEcoDynamics/GLM3
+  The Windows runtime libraries retain their upstream notices and terms.
 - Staged public observational and meteorological datasets (NASA POWER MERRA-2,
   US EPA National Lakes Assessment, LERNZdb/Figshare New Zealand casts, Lake
   Biwa KU1 CTD workbook, GEMS/Water Lake Mashu, SLU NORS/MVM Sweden, and US

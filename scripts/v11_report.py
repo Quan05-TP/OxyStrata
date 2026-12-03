@@ -338,7 +338,7 @@ def verify_bundle(values, seasonal):
 
 
 
-def run(verify=False):
+def run(verify=False, write_summary=True):
     assert hashlib.sha256((DATA/"v11_gamma_star_unseen16_predictions_frozen.csv").read_bytes()).hexdigest() == FREEZE_SHA256
     D=read("pde_22lakes_seasonal_diode")
     post=D.query("protocol=='B' and clock=='post'")
@@ -394,6 +394,15 @@ def run(verify=False):
     blind_diagnostic(unseen, arch, root, values)
     avg = D.query("protocol=='B' and clock=='lag30'").loc[lambda d:d.lake_id.isin(ids)].groupby("window").qh.mean()
     values["tripleHeat"] = f"{avg.Overturn-avg.Onset:.2f}"
+    macros=[r"\newcommand{\V}[1]{\csname StudyBase#1\endcsname}"]
+    for k,v in values.items(): macros.append(r"\expandafter\def\csname StudyBase"+k+r"\endcsname{"+str(v)+"}")
+    macro_file = ROOT/"tex/v11_values.tex"
+    content = "\n".join(macros)+"\n"
+    if macro_file.parent.is_dir():
+        if not macro_file.exists() or macro_file.read_text(encoding="utf8") != content:
+            macro_file.write_text(content, encoding="utf8")
+    if not write_summary:
+        return values
     field=read("nz_archive_totals").iloc[0]
     def fmt(df): return df.to_markdown(index=False,floatfmt=".5g")
     calib=cal.groupby("hemisphere")[[k+"_error" for k in ["ts","tb","ob","h17"]]].agg(lambda s:s.abs().mean()).reset_index()
@@ -444,13 +453,6 @@ def run(verify=False):
     source_counts = ", ".join(f"{name} {counts[key]}" for key,name in states.items())
     text.insert(6,f"Source reconciliation. The {len(events)} July–September natural events come from {source_counts}. The staged ledger identifies Delaware and Georgia where the requested bibliography named Kansas and Missouri. Tye et al. cover Minnesota and Wisconsin. The public identifier for the staged Biwa workbook and the upstream disposition of 20 catalogue-only NZ releases remain unresolved.")
     text.insert(7,f"Within training lakes, historical roots versus new roots gave Spearman ρ={values['protocolRho']}. Historical LOLO predictions versus new roots gave ρ={values['predNewRho']} and log-R²={values['protocolR']}.")
-    macros=[r"\newcommand{\V}[1]{\csname Veleven#1\endcsname}"]
-    for k,v in values.items(): macros.append(r"\expandafter\def\csname Veleven"+k+r"\endcsname{"+str(v)+"}")
-    macro_file = ROOT/"tex/v11_values.tex"
-    content = "\n".join(macros)+"\n"
-    if macro_file.parent.is_dir():
-        if not macro_file.exists() or macro_file.read_text(encoding="utf8") != content:
-            macro_file.write_text(content, encoding="utf8")
     new=sorted([*DATA.glob("v11_*.csv"),*ROOT.glob("scripts/*v11*.py"),*ROOT.glob("scripts/*v11*.R"),
           *[ROOT/f"figures/fig{i}_v11.{ext}" for i in range(1,6) for ext in ("pdf","png")],
           *([macro_file] if macro_file.exists() else []),ROOT/"V11_Execution_Summary.md"])

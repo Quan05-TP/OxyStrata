@@ -4,14 +4,6 @@ At 30 days the winter-minus-onset deep-heat difference averaged +8.02 MJ m⁻² 
 
 ## V11.1 Round-3 Rapid-Fix Verification
 
-Round-trip replay matched every value in 750 seasonal summary rows and 9,170 paired sensitivity rows. No PDE integration was needed. The blind prediction SHA-256 is ce54b9c7152438cc59f35e47c3c94afca87cdf2d23ad4fdb8f573d8ff4f43b90.
-
-EN has 9 pages. The root and compiled copies are byte-identical (SHA-256 254ef2dc9aa3c30502a2b93a0db4612545555717889086e8ac5db9be84813e82). Final LaTeX and BibTeX checks passed. Page PNGs are in .v11_work/.
-
-ZH has 9 pages. The root and compiled copies are byte-identical (SHA-256 75534c465c9a0098d99e38d0e525004dd08c594532f997c610fd98375417417c). Final LaTeX and BibTeX checks passed. Page PNGs are in .v11_work/.
-
-Both sources have the same 226 shared numeric macro uses and resolve the same 20 cited keys. All five figures have PDF and PNG outputs. The legacy Chinese main-text PDF is in legacy_archive/.
-
 Fixed forcing gave 22/22 positive heat contrasts at each common lag. At day 30 the means were +6.87 MJ m⁻² under fixed forcing, +8.02 in the 8 primary matched pairs and +7.18 in the 7 three-window lakes. The post hoc tolerance admitted 10 pairs (heat P=0.001953125, oxygen P=0.3125).
 
 The three largest US residuals account for 66.2% of squared log error. Lake-level sign-flip P=0.307. The observational manifest reproduces attenuation and all four frozen field targets for each of 16 basins. The roots ledger extracts the repeated bracketed roots from the archived five-dose table.

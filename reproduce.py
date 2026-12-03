@@ -3,7 +3,7 @@
 
 Usage
 -----
-Fast full audit + figure reproduction (uses archived Simstrat PDE outputs, ~30 s):
+Fast full audit + figure reproduction (uses archived physical-model outputs):
     python reproduce.py
 
 Complete from-scratch PDE re-integration + field audits + figures:
@@ -55,6 +55,8 @@ def find_rscript() -> str | None:
             candidates = sorted(r_root.glob("R-*/bin/Rscript.exe"), reverse=True)
             if candidates:
                 return str(candidates[0])
+        for candidate in Path(sys.prefix).glob("envs/*/lib/R/bin/Rscript.exe"):
+            return str(candidate)
     return None
 
 
@@ -68,6 +70,9 @@ def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> N
 
 def r_subprocess_env(rscript_path: str) -> dict[str, str]:
     env = os.environ.copy()
+    env["LAKE_PYTHON"] = sys.executable
+    if os.name == "nt":
+        env.update(LC_ALL="English_United States.utf8", LANG="en_US.UTF-8")
     rp = Path(rscript_path).resolve()
     extra_dirs: list[str] = [str(rp.parent)]
     # Support unactivated Conda R environments on Windows (DLL paths)
@@ -89,7 +94,7 @@ def main() -> None:
     parser.add_argument(
         "--full-pde",
         action="store_true",
-        help="Re-run all Simstrat+AED2 PDE seasonal diode and gamma* suites from scratch.",
+        help="Re-run Simstrat/AED2 and GLM physical experiments using validated checkpoints.",
     )
     parser.add_argument(
         "--skip-figures",
@@ -115,6 +120,13 @@ def main() -> None:
         )
         print(f"[OK] Simstrat v3.05 (banner 3.04 + AED2) binary SHA-256 verified: {got_exe}")
 
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    # These small regressions run faster without nested BLAS thread pools.
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    os.environ.setdefault("LOKY_MAX_CPU_COUNT", "1")
+    os.environ.setdefault("MKL_NUM_THREADS", "1")
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     py = sys.executable
 
     if args.full_pde:
@@ -125,21 +137,27 @@ def main() -> None:
         run_step([py, str(SCRIPTS / "v11_run_seasonal_diode.py")], "1/4 Simstrat Seasonal Thermal Diode PDE Suite")
         run_step([py, str(SCRIPTS / "v11_run_gamma_star_and_unseen16.py")], "2/4 Simstrat Multi-Dose gamma* & 16-Lake Blind Validation")
 
+        run_step([py, str(SCRIPTS / "v12_run_simstrat_closure.py")], "Simstrat ice and isolated pulses")
+        run_step([py, str(SCRIPTS / "v12_run_glm_diode.py")], "GLM isolated pulses and native ice")
+
     run_step([py, str(SCRIPTS / "v11_clean_field_archives.py")], "Field Archives & Empirical Audit Pipeline")
-    run_step([py, str(SCRIPTS / "v11_report.py")], "Diagnostic Tables, Round-Trip Replay & Execution Summary")
+    run_step([py, str(SCRIPTS / "v12_run_nla_longitudinal.py")], "NLA repeat-survey analysis")
+    run_step([py, str(SCRIPTS / "v12_report.py")], "Shared manuscript values")
 
     if not args.skip_figures:
         rscript = find_rscript()
         if not rscript:
             raise SystemExit(
                 "Rscript not found on PATH or C:\\Program Files\\R. "
-                "Install R (ggplot2, dplyr, tidyr, patchwork, maps) or run with --skip-figures."
+                "Install R (ggplot2, dplyr, tidyr, cowplot, ggrepel, maps, scales) or run with --skip-figures."
             )
         (ROOT / "figures").mkdir(exist_ok=True)
         r_env = r_subprocess_env(rscript)
         for i in range(1, 6):
-            run_step([rscript, str(SCRIPTS / f"plot_v11_fig{i}.R")], f"Render Figure {i} (PDF + 300-DPI PNG)", env=r_env)
+            run_step([rscript, str(SCRIPTS / f"plot_v12_fig{i}.R")], f"Render Figure {i} (PDF + 300-DPI PNG)", env=r_env)
 
+    verifier = [py, str(SCRIPTS / "verify_v12_production.py"), "--skip-pdf-if-absent"]
+    run_step(verifier, "Production verification")
     print("\n[SUCCESS] OxyStrata reproduction completed cleanly.")
 
 
