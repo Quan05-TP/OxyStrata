@@ -1,0 +1,53 @@
+{
+  "device_info": {
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "cuda_version": "12.6",
+    "torch_version": "2.6.0+cu126"
+  },
+  "test1_enthalpy_conservation": {
+    "max_daily_mjm2": 1.7138290786533616e-11,
+    "max_365d_mjm2": 9.125962208145211e-10,
+    "med_14d_mjm2": 5.059064278611913e-12,
+    "p95_14d_mjm2": 1.1341025896172138e-10,
+    "passed": true
+  },
+  "test2_o2_mass_conservation": {
+    "max_daily_gm2": 6.280503894728895e-12,
+    "max_365d_gm2": 1.5781154161231825e-10,
+    "max_365d_rel_init": 1.8972520816875483e-12,
+    "ieee754_bound_justification": "N_half=35040 * eps_fp64(2.22e-16) * M0(172.5 g/m2) = 1.34e-9 g/m2; require daily<1e-11, cum<1e-9, rel<1e-11",
+    "passed": true
+  },
+  "test3_passive_tracer": {
+    "max_abs_drift_gm2": 8.043343768804334e-12,
+    "max_rel_drift": 1.0868980966625227e-13,
+    "passed": true
+  },
+  "test4_anoxic_limit": {
+    "min_o2_anywhere": 2.220446049250313e-16,
+    "o2_closure_resid": 1.2860823517257813e-12,
+    "passed": true
+  },
+  "test5_step_convergence_30m_vs_15m": {
+    "max_aug_Tbot_diff_C": 0.014738149243221699,
+    "max_aug_Obot_diff_mgl": 0.001861165421608968,
+    "max_annual_mean_Tbot_diff_C": 0.09845077143206533,
+    "max_iceoff_day_diff": 0,
+    "passed": true
+  },
+  "test6_cpu_vs_fused_gpu_parity": {
+    "max_dT": 2.813091315445604e-09,
+    "max_dO": 4.2300030145270284e-10,
+    "max_dice": 1.0856183729757163e-09,
+    "max_dTsed": 1.3632175388522683e-09,
+    "passed": true
+  },
+  "fused_gpu_throughput_30min": {
+    "batch_lakes": 1024,
+    "n_days": 365,
+    "elapsed_s": 16.884,
+    "lake_days_per_sec": 22137.6,
+    "peak_vram_mb": 87.48
+  },
+  "ALL_UNIT_TESTS_PASSED": true
+}

@@ -1,0 +1,53 @@
+{
+  "device_info": {
+    "gpu_name": "NVIDIA GeForce RTX 5090",
+    "cuda_version": "13.0",
+    "torch_version": "2.12.1+cu130"
+  },
+  "test1_enthalpy_conservation": {
+    "max_daily_mjm2": 1.921662828863191e-11,
+    "max_365d_mjm2": 5.769180688730557e-10,
+    "med_14d_mjm2": 5.3717030823463574e-12,
+    "p95_14d_mjm2": 1.1744205608010806e-10,
+    "passed": true
+  },
+  "test2_o2_mass_conservation": {
+    "max_daily_gm2": 5.856648499502626e-12,
+    "max_365d_gm2": 3.0965452424425166e-10,
+    "max_365d_rel_init": 1.7950986912710245e-12,
+    "ieee754_bound_justification": "N_half=35040 * eps_fp64(2.22e-16) * M0(172.5 g/m2) = 1.34e-9 g/m2; require daily<1e-11, cum<1e-9, rel<1e-11",
+    "passed": true
+  },
+  "test3_passive_tracer": {
+    "max_abs_drift_gm2": 3.112177182629239e-12,
+    "max_rel_drift": 7.128322216749697e-14,
+    "passed": true
+  },
+  "test4_anoxic_limit": {
+    "min_o2_anywhere": 3.3306690738754696e-16,
+    "o2_closure_resid": 1.2896350654045818e-12,
+    "passed": true
+  },
+  "test5_step_convergence_30m_vs_15m": {
+    "max_aug_Tbot_diff_C": 0.014738149241339649,
+    "max_aug_Obot_diff_mgl": 0.0018611654215929807,
+    "max_annual_mean_Tbot_diff_C": 0.09845077143206224,
+    "max_iceoff_day_diff": 0,
+    "passed": true
+  },
+  "test6_cpu_vs_fused_gpu_parity": {
+    "max_dT": 2.8130895390887645e-09,
+    "max_dO": 4.2381920195566636e-10,
+    "max_dice": 1.085619039109531e-09,
+    "max_dTsed": 1.3632168727184535e-09,
+    "passed": true
+  },
+  "fused_gpu_throughput_30min": {
+    "batch_lakes": 1024,
+    "n_days": 365,
+    "elapsed_s": 23.272,
+    "lake_days_per_sec": 16060.6,
+    "peak_vram_mb": 87.48
+  },
+  "ALL_UNIT_TESTS_PASSED": true
+}

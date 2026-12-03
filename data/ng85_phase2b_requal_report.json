@@ -1,0 +1,1100 @@
+{
+  "protocol_version": "Phase2B_V3_Gate2_Requalification",
+  "runtime_sec": 254.97,
+  "forcing_provenance": {
+    "weather_file": "weather_v5_merra2_ceres_1948_2025.npz",
+    "wind_variable_upstream": "NASA POWER WS10M (1981-2025) spliced with NCEP 10m wind (pre-1981)",
+    "symmix_wind_scale": 1.0,
+    "simstrat_f_wind": 1.0,
+    "precipitation_set_to_zero_both_models": true,
+    "visit_fallback_counts": {
+      "SymMix_Oxy": {
+        "no_visit_o": 0,
+        "no_visit_t": 16
+      },
+      "Simstrat_AED2": {
+        "no_visit_o": 0,
+        "no_visit_t": 16
+      }
+    },
+    "simstrat_max_hypso_vol_rel_err": 2.220446049250313e-16,
+    "symmix_max_hyp_vol_below_zref_rel_err": 1.3294086681833488e-16,
+    "simstrat_max_hyp_vol_below_zref_rel_err": 1.4712827236211703e-16,
+    "exact_straddling_layer_zref_parity": true,
+    "greenland_nearest_weather_v5_km_range": [
+      2240.8,
+      2285.6
+    ],
+    "greenland_note": "Excluded from weather_v5 Phase 2B validation because nearest weather_v5 cell is >1000 km away; local Arctic meteorology required."
+  },
+  "station_metadata": [
+    {
+      "lake_id": "FI:FI_SYKE_112",
+      "physical_lake_id": "FI:paijanne",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "P\u00e4ij\u00e4nne (kesk. N60+78.10)",
+      "lat": 61.4652,
+      "lon": 25.38772,
+      "H": 69.0,
+      "Hbar": 29.61,
+      "A0": 2000000.0,
+      "elev": 200.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 20.7,
+      "wj": 751,
+      "w_cell_lat": 61.54,
+      "w_cell_lon": 25.435,
+      "w_dist_km": 8.64,
+      "yr_min": 1973,
+      "yr_max": 1997
+    },
+    {
+      "lake_id": "FI:FI_SYKE_65",
+      "physical_lake_id": "FI:paijanne",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "P\u00e4ij\u00e4nne (etel. N60+78.10)",
+      "lat": 61.21757,
+      "lon": 25.54525,
+      "H": 41.02,
+      "Hbar": 18.06,
+      "A0": 2000000.0,
+      "elev": 200.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 15.7,
+      "wj": 741,
+      "w_cell_lat": 61.043,
+      "w_cell_lon": 25.667,
+      "w_dist_km": 20.49,
+      "yr_min": 1974,
+      "yr_max": 1976
+    },
+    {
+      "lake_id": "FI:FI_SYKE_8672",
+      "physical_lake_id": "FI:kyrosjarvi",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "Kyr\u00f6sj\u00e4rvi",
+      "lat": 61.68476,
+      "lon": 23.21336,
+      "H": 20.75,
+      "Hbar": 9.13,
+      "A0": 2000000.0,
+      "elev": 200.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 7.29,
+      "wj": 747,
+      "w_cell_lat": 61.526,
+      "w_cell_lon": 23.13,
+      "w_dist_km": 18.23,
+      "yr_min": 1974,
+      "yr_max": 1983
+    },
+    {
+      "lake_id": "FI:NEWPHY:EXT_1e3b0949cc43",
+      "physical_lake_id": "FI:lappajarvi",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "Lappaj\u00e4rvi",
+      "lat": 63.10349,
+      "lon": 23.63692,
+      "H": 36.24,
+      "Hbar": 15.54,
+      "A0": 144440000.0,
+      "elev": 54.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 16.31,
+      "wj": 769,
+      "w_cell_lat": 62.939,
+      "w_cell_lon": 23.524,
+      "w_dist_km": 19.17,
+      "yr_min": 1983,
+      "yr_max": 1988
+    },
+    {
+      "lake_id": "FI:NEWPHY:EXT_79a9445f582c",
+      "physical_lake_id": "FI:vesijarvi",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "Vesij\u00e4rvi",
+      "lat": 61.14572,
+      "lon": 25.45277,
+      "H": 40.0,
+      "Hbar": 17.64,
+      "A0": 2000000.0,
+      "elev": 200.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 12.19,
+      "wj": 741,
+      "w_cell_lat": 61.043,
+      "w_cell_lon": 25.667,
+      "w_dist_km": 16.22,
+      "yr_min": 1976,
+      "yr_max": 1981
+    },
+    {
+      "lake_id": "FI:NEWPHY:EXT_d15337e17318",
+      "physical_lake_id": "FI:kuortaneenjarvi",
+      "network": "Boreal_Europe_Finland",
+      "lake_name": "Kuortaneenj\u00e4rvi",
+      "lat": 62.81439,
+      "lon": 23.46799,
+      "H": 15.0,
+      "Hbar": 6.51,
+      "A0": 15012100.0,
+      "elev": 71.0,
+      "kd": 0.55,
+      "kd_source": "default_0.55",
+      "zref": 5.27,
+      "wj": 769,
+      "w_cell_lat": 62.939,
+      "w_cell_lon": 23.524,
+      "w_dist_km": 14.13,
+      "yr_min": 1973,
+      "yr_max": 1989
+    },
+    {
+      "lake_id": "NEWPHY:EXT_730b2033b9e9",
+      "physical_lake_id": "US:osakis",
+      "network": "US_L1_Midwest",
+      "lake_name": "Osakis",
+      "lat": 45.909228,
+      "lon": -95.106632,
+      "H": 24.25,
+      "Hbar": 10.19,
+      "A0": 25662915.03,
+      "elev": 398.0,
+      "kd": 0.7981220657276995,
+      "kd_source": "13k_lakes_d=1.1km",
+      "zref": 15.35,
+      "wj": 566,
+      "w_cell_lat": 45.901,
+      "w_cell_lon": -94.915,
+      "w_dist_km": 14.83,
+      "yr_min": 1988,
+      "yr_max": 1990
+    },
+    {
+      "lake_id": "NEWPHY:EXT_bb111eb4c0d1",
+      "physical_lake_id": "US:detroit",
+      "network": "US_L1_Midwest",
+      "lake_name": "Detroit",
+      "lat": 46.7884,
+      "lon": -95.834312,
+      "H": 24.0,
+      "Hbar": 11.76,
+      "A0": 12841964.299999999,
+      "elev": 404.0,
+      "kd": 0.7083333333333334,
+      "kd_source": "13k_lakes_d=0.2km",
+      "zref": 11.44,
+      "wj": 619,
+      "w_cell_lat": 46.892,
+      "w_cell_lon": -95.81,
+      "w_dist_km": 11.66,
+      "yr_min": 2008,
+      "yr_max": 2014
+    },
+    {
+      "lake_id": "NEWPHY:EXT_e912e4632cc2",
+      "physical_lake_id": "US:waconia",
+      "network": "US_L1_Midwest",
+      "lake_name": "Waconia",
+      "lat": 44.869044,
+      "lon": -93.785291,
+      "H": 12.0,
+      "Hbar": 8.82,
+      "A0": 12418387.749999998,
+      "elev": 289.0,
+      "kd": 0.8585858585858586,
+      "kd_source": "13k_lakes_d=0.1km",
+      "zref": 7.22,
+      "wj": 522,
+      "w_cell_lat": 44.926,
+      "w_cell_lon": -93.625,
+      "w_dist_km": 14.08,
+      "yr_min": 2010,
+      "yr_max": 2014
+    },
+    {
+      "lake_id": "NTL:BM",
+      "physical_lake_id": "NTL:BM",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Big Muskellunge Lake",
+      "lat": 46.021067,
+      "lon": -89.611783,
+      "H": 19.0,
+      "Hbar": 7.5,
+      "A0": 3757000.0,
+      "elev": 499.32,
+      "kd": 0.4,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 8.46,
+      "wj": 559,
+      "w_cell_lat": 46.034,
+      "w_cell_lon": -89.504,
+      "w_dist_km": 8.47,
+      "yr_min": 1980,
+      "yr_max": 2018
+    },
+    {
+      "lake_id": "NTL:CR",
+      "physical_lake_id": "NTL:CR",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Crystal Lake",
+      "lat": 46.00275,
+      "lon": -89.612233,
+      "H": 19.0,
+      "Hbar": 11.4,
+      "A0": 375000.0,
+      "elev": 500.47,
+      "kd": 0.25,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 7.57,
+      "wj": 559,
+      "w_cell_lat": 46.034,
+      "w_cell_lon": -89.504,
+      "w_dist_km": 9.08,
+      "yr_min": 1980,
+      "yr_max": 2018
+    },
+    {
+      "lake_id": "NTL:ME",
+      "physical_lake_id": "NTL:ME",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Lake Mendota",
+      "lat": 43.09885,
+      "lon": -89.40545,
+      "H": 24.5,
+      "Hbar": 12.8,
+      "A0": 39612000.0,
+      "elev": 258.95,
+      "kd": 0.65,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 9.38,
+      "wj": 420,
+      "w_cell_lat": 43.023,
+      "w_cell_lon": -89.318,
+      "w_dist_km": 11.02,
+      "yr_min": 1994,
+      "yr_max": 2019
+    },
+    {
+      "lake_id": "NTL:MO",
+      "physical_lake_id": "NTL:MO",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Lake Monona",
+      "lat": 43.06337,
+      "lon": -89.36086,
+      "H": 22.0,
+      "Hbar": 8.2,
+      "A0": 13725000.0,
+      "elev": 257.42,
+      "kd": 0.7,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 8.77,
+      "wj": 420,
+      "w_cell_lat": 43.023,
+      "w_cell_lon": -89.318,
+      "w_dist_km": 5.68,
+      "yr_min": 1994,
+      "yr_max": 2019
+    },
+    {
+      "lake_id": "NTL:SP",
+      "physical_lake_id": "NTL:SP",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Sparkling Lake",
+      "lat": 46.007733,
+      "lon": -89.701183,
+      "H": 18.0,
+      "Hbar": 10.9,
+      "A0": 637000.0,
+      "elev": 494.16,
+      "kd": 0.35,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 7.45,
+      "wj": 560,
+      "w_cell_lat": 45.95,
+      "w_cell_lon": -89.82,
+      "w_dist_km": 11.25,
+      "yr_min": 1980,
+      "yr_max": 2018
+    },
+    {
+      "lake_id": "NTL:TR",
+      "physical_lake_id": "NTL:TR",
+      "network": "NTL_LTER_WI",
+      "lake_name": "Trout Lake",
+      "lat": 46.029267,
+      "lon": -89.665017,
+      "H": 32.0,
+      "Hbar": 14.6,
+      "A0": 15830000.0,
+      "elev": 491.71,
+      "kd": 0.35,
+      "kd_source": "NTL_literature_secchi",
+      "zref": 9.6,
+      "wj": 559,
+      "w_cell_lat": 46.034,
+      "w_cell_lon": -89.504,
+      "w_dist_km": 12.47,
+      "yr_min": 1980,
+      "yr_max": 2018
+    },
+    {
+      "lake_id": "OLDPHY:PGDL_68:nhd_1097324",
+      "physical_lake_id": "US:white_bear",
+      "network": "US_L1_Midwest",
+      "lake_name": "White Bear Lake",
+      "lat": 45.076495,
+      "lon": -92.9886,
+      "H": 24.0,
+      "Hbar": 10.5,
+      "A0": 9747547.055,
+      "elev": 278.0,
+      "kd": 0.5483870967741935,
+      "kd_source": "13k_lakes_d=0.4km",
+      "zref": 9.19,
+      "wj": 521,
+      "w_cell_lat": 45.015,
+      "w_cell_lon": -93.124,
+      "w_dist_km": 12.64,
+      "yr_min": 1988,
+      "yr_max": 2016
+    },
+    {
+      "lake_id": "OLDPHY:PGDL_68:nhd_1101590",
+      "physical_lake_id": "US:minnetonka",
+      "network": "US_L1_Midwest",
+      "lake_name": "Lake Minnetonka",
+      "lat": 44.930886,
+      "lon": -93.601545,
+      "H": 22.5,
+      "Hbar": 12.49,
+      "A0": 28344842.11,
+      "elev": 281.5,
+      "kd": 0.8081229641693811,
+      "kd_source": "13k_lakes_d=2.3km",
+      "zref": 7.03,
+      "wj": 522,
+      "w_cell_lat": 44.926,
+      "w_cell_lon": -93.625,
+      "w_dist_km": 1.96,
+      "yr_min": 1988,
+      "yr_max": 2019
+    }
+  ],
+  "symmix_oxy_actual_duration_closure": {
+    "max_actual_dur_enthalpy_cum_mjm2": 1.1036547675757902e-08,
+    "max_actual_dur_enthalpy_daily_mjm2": 2.4323432157302705e-11,
+    "max_actual_dur_o2_cum_gm2": 2.5051152263699805e-09,
+    "max_actual_dur_o2_daily_gm2": 1.6288526083485522e-11,
+    "max_actual_dur_o2_per_yr_gm2": 6.262788065924951e-10,
+    "max_actual_dur_o2_rel_init": 2.4095875524639936e-11,
+    "spinup_3yr_vs_4yr_parity": {
+      "lake": "NTL:TR",
+      "n_checks": 24,
+      "max_abs_dT_bot_C": 9.2e-05,
+      "max_abs_dDO_bot_mgl": 0.004437,
+      "max_abs_dO2_inv_gm2": 0.0736
+    }
+  },
+  "zero_cal_thermal_ice_skill_common_WS10M": {
+    "SymMix_Oxy": {
+      "iceoff_doy": {
+        "n_phys_ly": 262,
+        "bias": 4.845,
+        "mae": 5.647,
+        "rmse": 8.05,
+        "r_total": 0.925,
+        "rho_within_lake_anom": 0.837,
+        "r_within_lake_anom": 0.859
+      },
+      "ls_t_bot_visit_C": {
+        "n_phys_ly": 247,
+        "bias": -3.315,
+        "mae": 3.391,
+        "rmse": 4.255,
+        "r_total": 0.447,
+        "rho_within_lake_anom": 0.189,
+        "r_within_lake_anom": 0.172
+      },
+      "ls_qh_visit_mjm2": {
+        "n_phys_ly": 247,
+        "bias": -48.705,
+        "mae": 58.359,
+        "rmse": 78.297,
+        "r_total": 0.513,
+        "rho_within_lake_anom": 0.449,
+        "r_within_lake_anom": 0.472
+      }
+    },
+    "Simstrat_AED2": {
+      "iceoff_doy": {
+        "n_phys_ly": 262,
+        "bias": 5.349,
+        "mae": 6.094,
+        "rmse": 7.864,
+        "r_total": 0.938,
+        "rho_within_lake_anom": 0.876,
+        "r_within_lake_anom": 0.893
+      },
+      "ls_t_bot_visit_C": {
+        "n_phys_ly": 247,
+        "bias": 0.751,
+        "mae": 2.764,
+        "rmse": 3.477,
+        "r_total": 0.551,
+        "rho_within_lake_anom": 0.54,
+        "r_within_lake_anom": 0.539
+      },
+      "ls_qh_visit_mjm2": {
+        "n_phys_ly": 247,
+        "bias": -7.193,
+        "mae": 59.97,
+        "rmse": 76.786,
+        "r_total": 0.413,
+        "rho_within_lake_anom": 0.586,
+        "r_within_lake_anom": 0.604
+      }
+    }
+  },
+  "grouped_cv_visit_matched_vs_baselines": {
+    "SymMix_g0_LNO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 26.6684,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 21.8842,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": -0.5557,
+      "ci95_lake_boot": [
+        -1.5571,
+        0.2053
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_g0_LNO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 12.3444,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 13.9579,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": 0.2799,
+      "ci95_lake_boot": [
+        -0.1627,
+        0.5229
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_g0_LNO_free_do_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 1.0488,
+      "mae_baseline": 2.4625,
+      "eq_lake_mae_model": 1.7093,
+      "eq_lake_mae_baseline": 2.4428,
+      "rel_reduction": 0.5741,
+      "ci95_lake_boot": [
+        0.1264,
+        0.8262
+      ],
+      "ci95_gt_zero": true
+    },
+    "SymMix_g0_LNO_free_do_vs_TrainMed": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 1.0488,
+      "mae_baseline": 0.9688,
+      "eq_lake_mae_model": 1.7093,
+      "eq_lake_mae_baseline": 1.6388,
+      "rel_reduction": -0.0826,
+      "ci95_lake_boot": [
+        -0.1843,
+        -0.0221
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_g0_LOLO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 16.5334,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 18.4957,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.0626,
+      "ci95_lake_boot": [
+        -0.2546,
+        0.3364
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_g0_LOLO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 13.0752,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 14.3703,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.2587,
+      "ci95_lake_boot": [
+        0.0504,
+        0.3814
+      ],
+      "ci95_gt_zero": true
+    },
+    "SymMix_kd_LNO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 19.8484,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 17.7021,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": -0.1579,
+      "ci95_lake_boot": [
+        -0.7663,
+        0.3257
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_kd_LNO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 12.038,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 13.6085,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": 0.2978,
+      "ci95_lake_boot": [
+        -0.1512,
+        0.5356
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_kd_LNO_free_do_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 1.1808,
+      "mae_baseline": 2.4625,
+      "eq_lake_mae_model": 1.7629,
+      "eq_lake_mae_baseline": 2.4428,
+      "rel_reduction": 0.5205,
+      "ci95_lake_boot": [
+        0.0712,
+        0.7968
+      ],
+      "ci95_gt_zero": true
+    },
+    "SymMix_kd_LNO_free_do_vs_TrainMed": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 1.1808,
+      "mae_baseline": 0.9688,
+      "eq_lake_mae_model": 1.7629,
+      "eq_lake_mae_baseline": 1.6388,
+      "rel_reduction": -0.2187,
+      "ci95_lake_boot": [
+        -1.0254,
+        0.0042
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_kd_LOLO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.1058,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 12.9457,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.3703,
+      "ci95_lake_boot": [
+        0.1566,
+        0.5027
+      ],
+      "ci95_gt_zero": true
+    },
+    "SymMix_kd_LOLO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 13.9248,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 14.603,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.2105,
+      "ci95_lake_boot": [
+        -0.0396,
+        0.3771
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_kd_LOYO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.1058,
+      "mae_baseline": 15.4525,
+      "eq_lake_mae_model": 12.9457,
+      "eq_lake_mae_baseline": 14.7248,
+      "rel_reduction": 0.2813,
+      "ci95_lake_boot": [
+        0.0272,
+        0.4367
+      ],
+      "ci95_gt_zero": true
+    },
+    "SymMix_kd_LOYO_free_inv_vs_KnownLakeMed": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.1058,
+      "mae_baseline": 3.1463,
+      "eq_lake_mae_model": 12.9457,
+      "eq_lake_mae_baseline": 4.8223,
+      "rel_reduction": -2.5298,
+      "ci95_lake_boot": [
+        -5.9214,
+        -1.0283
+      ],
+      "ci95_gt_zero": false
+    },
+    "Simstrat_LNO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 25.4412,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 18.6248,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": -0.4841,
+      "ci95_lake_boot": [
+        -1.4472,
+        0.2367
+      ],
+      "ci95_gt_zero": false
+    },
+    "Simstrat_LNO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 10.3782,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 11.2832,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": 0.3946,
+      "ci95_lake_boot": [
+        0.1469,
+        0.59
+      ],
+      "ci95_gt_zero": true
+    },
+    "Simstrat_LNO_free_do_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 0.961,
+      "mae_baseline": 2.4625,
+      "eq_lake_mae_model": 1.4845,
+      "eq_lake_mae_baseline": 2.4428,
+      "rel_reduction": 0.6097,
+      "ci95_lake_boot": [
+        0.1781,
+        0.8586
+      ],
+      "ci95_gt_zero": true
+    },
+    "Simstrat_LNO_free_do_vs_TrainMed": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 0.961,
+      "mae_baseline": 0.9688,
+      "eq_lake_mae_model": 1.4845,
+      "eq_lake_mae_baseline": 1.6388,
+      "rel_reduction": 0.0081,
+      "ci95_lake_boot": [
+        -0.0854,
+        0.1726
+      ],
+      "ci95_gt_zero": false
+    },
+    "Simstrat_LOLO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 17.9741,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 15.2329,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": -0.0191,
+      "ci95_lake_boot": [
+        -0.2587,
+        0.1972
+      ],
+      "ci95_gt_zero": false
+    },
+    "Simstrat_LOLO_anch_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.1773,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 11.6632,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.3663,
+      "ci95_lake_boot": [
+        0.0317,
+        0.5848
+      ],
+      "ci95_gt_zero": true
+    },
+    "Simstrat_LOYO_free_inv_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 14.8427,
+      "mae_baseline": 15.4525,
+      "eq_lake_mae_model": 13.3345,
+      "eq_lake_mae_baseline": 14.7248,
+      "rel_reduction": 0.0395,
+      "ci95_lake_boot": [
+        -0.3508,
+        0.3197
+      ],
+      "ci95_gt_zero": false
+    },
+    "Simstrat_LOYO_free_inv_vs_KnownLakeMed": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 14.8427,
+      "mae_baseline": 3.1463,
+      "eq_lake_mae_model": 13.3345,
+      "eq_lake_mae_baseline": 4.8223,
+      "rel_reduction": -3.7175,
+      "ci95_lake_boot": [
+        -7.8032,
+        -1.5351
+      ],
+      "ci95_gt_zero": false
+    }
+  },
+  "prospective_fixed_window_jul15_sep15_skill": {
+    "SymMix_kd_LNO_anch_inv_win_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.7192,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 12.9936,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": 0.3164,
+      "ci95_lake_boot": [
+        -0.1176,
+        0.5427
+      ],
+      "ci95_gt_zero": false
+    },
+    "SymMix_kd_LOLO_free_inv_win_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.115,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 13.0733,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.3698,
+      "ci95_lake_boot": [
+        0.1346,
+        0.5111
+      ],
+      "ci95_gt_zero": true
+    },
+    "Simstrat_LNO_anch_inv_win_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 10.2757,
+      "mae_baseline": 17.1422,
+      "eq_lake_mae_model": 11.0519,
+      "eq_lake_mae_baseline": 15.7627,
+      "rel_reduction": 0.4006,
+      "ci95_lake_boot": [
+        0.1425,
+        0.6027
+      ],
+      "ci95_gt_zero": true
+    },
+    "Simstrat_LOLO_anch_inv_win_vs_AHOD": {
+      "n": 262,
+      "n_phys_lakes": 16,
+      "mae_model": 11.1686,
+      "mae_baseline": 17.638,
+      "eq_lake_mae_model": 11.5014,
+      "eq_lake_mae_baseline": 16.1069,
+      "rel_reduction": 0.3668,
+      "ci95_lake_boot": [
+        0.0209,
+        0.5951
+      ],
+      "ci95_gt_zero": true
+    }
+  },
+  "per_network_lno_breakdown": {
+    "SymMix_Oxy_gamma0": {
+      "Boreal_Europe_Finland": {
+        "n": 26,
+        "mae_free_inv_vis": 11.176,
+        "mae_anch_inv_vis": 12.376,
+        "mae_ahod_inv": 13.026,
+        "mae_med_inv": 20.297,
+        "mae_free_do_vis": 5.548,
+        "mae_ahod_do": 4.037,
+        "mae_med_do": 5.375
+      },
+      "NTL_LTER_WI": {
+        "n": 191,
+        "mae_free_inv_vis": 26.71,
+        "mae_anch_inv_vis": 11.797,
+        "mae_ahod_inv": 15.41,
+        "mae_med_inv": 25.041,
+        "mae_free_do_vis": 0.64,
+        "mae_ahod_do": 2.709,
+        "mae_med_do": 0.553
+      },
+      "US_L1_Midwest": {
+        "n": 45,
+        "mae_free_inv_vis": 35.444,
+        "mae_anch_inv_vis": 14.65,
+        "mae_ahod_inv": 26.874,
+        "mae_med_inv": 27.127,
+        "mae_free_do_vis": 0.186,
+        "mae_ahod_do": 0.506,
+        "mae_med_do": 0.188
+      }
+    },
+    "SymMix_Oxy_kd": {
+      "Boreal_Europe_Finland": {
+        "n": 26,
+        "mae_free_inv_vis": 16.828,
+        "mae_anch_inv_vis": 11.629,
+        "mae_ahod_inv": 13.026,
+        "mae_med_inv": 20.297,
+        "mae_free_do_vis": 5.549,
+        "mae_ahod_do": 4.037,
+        "mae_med_do": 5.375
+      },
+      "NTL_LTER_WI": {
+        "n": 191,
+        "mae_free_inv_vis": 18.293,
+        "mae_anch_inv_vis": 11.668,
+        "mae_ahod_inv": 15.41,
+        "mae_med_inv": 25.041,
+        "mae_free_do_vis": 0.833,
+        "mae_ahod_do": 2.709,
+        "mae_med_do": 0.553
+      },
+      "US_L1_Midwest": {
+        "n": 45,
+        "mae_free_inv_vis": 28.194,
+        "mae_anch_inv_vis": 13.844,
+        "mae_ahod_inv": 26.874,
+        "mae_med_inv": 27.127,
+        "mae_free_do_vis": 0.131,
+        "mae_ahod_do": 0.506,
+        "mae_med_do": 0.188
+      }
+    },
+    "Simstrat_AED2": {
+      "Boreal_Europe_Finland": {
+        "n": 26,
+        "mae_free_inv_vis": 10.386,
+        "mae_anch_inv_vis": 11.635,
+        "mae_ahod_inv": 13.026,
+        "mae_med_inv": 20.297,
+        "mae_free_do_vis": 5.095,
+        "mae_ahod_do": 4.037,
+        "mae_med_do": 5.375
+      },
+      "NTL_LTER_WI": {
+        "n": 191,
+        "mae_free_inv_vis": 25.687,
+        "mae_anch_inv_vis": 11.268,
+        "mae_ahod_inv": 15.41,
+        "mae_med_inv": 25.041,
+        "mae_free_do_vis": 0.587,
+        "mae_ahod_do": 2.709,
+        "mae_med_do": 0.553
+      },
+      "US_L1_Midwest": {
+        "n": 45,
+        "mae_free_inv_vis": 33.095,
+        "mae_anch_inv_vis": 5.873,
+        "mae_ahod_inv": 26.874,
+        "mae_med_inv": 27.127,
+        "mae_free_do_vis": 0.161,
+        "mae_ahod_do": 0.506,
+        "mae_med_do": 0.188
+      }
+    }
+  },
+  "coherent_trajectory_mechanism_signs": {
+    "SymMix_Oxy_gamma0_LNO": {
+      "earlier10d_vs_ls_qh": {
+        "n": 262,
+        "rho": 0.6317,
+        "p": 1.38e-30,
+        "slope_per_10d": 9.9732
+      },
+      "earlier10d_vs_ls_tbot": {
+        "n": 262,
+        "rho": 0.507,
+        "p": 1.61e-18,
+        "slope_per_10d": 0.2889
+      },
+      "earlier10d_vs_spring_o2inv": {
+        "n": 262,
+        "rho": 0.2825,
+        "p": 3.39e-06,
+        "slope_per_10d": 1.0044
+      },
+      "earlier10d_vs_ls_o2inv_vis_min": {
+        "n": 262,
+        "rho": 0.0314,
+        "p": 0.6129,
+        "slope_per_10d": -0.141
+      },
+      "earlier10d_vs_ls_dobot_vis_min": {
+        "n": 262,
+        "rho": -0.1166,
+        "p": 0.05944,
+        "slope_per_10d": -0.0579
+      },
+      "earlier10d_vs_anch_o2inv_vis": {
+        "n": 262,
+        "rho": 0.0016,
+        "p": 0.9798,
+        "slope_per_10d": -0.1806
+      },
+      "earlier10d_vs_anoxia_onset_censored_aft": {
+        "n": 98,
+        "n_lakes": 6,
+        "n_event": 46,
+        "n_left": 39,
+        "n_right": 13,
+        "slope_per_10d": -5.0482,
+        "se": 1.7422,
+        "p_wald": 0.003761,
+        "max_abs_grad": 4.4e-14,
+        "converged": true
+      },
+      "hw5_vs_coh_ls_dobot_vis": {
+        "n": 262,
+        "rho": -0.0423,
+        "p": 0.4951,
+        "slope_per_hw_day": -0.0142
+      }
+    },
+    "SymMix_Oxy_kd_LNO": {
+      "earlier10d_vs_ls_qh": {
+        "n": 262,
+        "rho": 0.6317,
+        "p": 1.38e-30,
+        "slope_per_10d": 9.9732
+      },
+      "earlier10d_vs_ls_tbot": {
+        "n": 262,
+        "rho": 0.507,
+        "p": 1.61e-18,
+        "slope_per_10d": 0.2889
+      },
+      "earlier10d_vs_spring_o2inv": {
+        "n": 262,
+        "rho": 0.244,
+        "p": 6.558e-05,
+        "slope_per_10d": 1.068
+      },
+      "earlier10d_vs_ls_o2inv_vis_min": {
+        "n": 262,
+        "rho": -0.0307,
+        "p": 0.6204,
+        "slope_per_10d": -0.0887
+      },
+      "earlier10d_vs_ls_dobot_vis_min": {
+        "n": 262,
+        "rho": -0.2027,
+        "p": 0.0009659,
+        "slope_per_10d": -0.02
+      },
+      "earlier10d_vs_anch_o2inv_vis": {
+        "n": 262,
+        "rho": 0.0368,
+        "p": 0.5527,
+        "slope_per_10d": 0.0061
+      },
+      "earlier10d_vs_anoxia_onset_censored_aft": {
+        "n": 259,
+        "n_lakes": 15,
+        "n_event": 158,
+        "n_left": 89,
+        "n_right": 12,
+        "slope_per_10d": -6.5958,
+        "se": 1.0099,
+        "p_wald": 6.531e-11,
+        "max_abs_grad": 6.66e-15,
+        "converged": true
+      },
+      "hw5_vs_coh_ls_dobot_vis": {
+        "n": 262,
+        "rho": -0.106,
+        "p": 0.08682,
+        "slope_per_hw_day": -0.0083
+      }
+    },
+    "Simstrat_AED2_LNO": {
+      "earlier10d_vs_ls_qh": {
+        "n": 262,
+        "rho": 0.5563,
+        "p": 1.098e-22,
+        "slope_per_10d": 13.9854
+      },
+      "earlier10d_vs_ls_tbot": {
+        "n": 262,
+        "rho": 0.4794,
+        "p": 1.832e-16,
+        "slope_per_10d": 0.7539
+      },
+      "earlier10d_vs_spring_o2inv": {
+        "n": 262,
+        "rho": 0.3899,
+        "p": 6.054e-11,
+        "slope_per_10d": 2.8011
+      },
+      "earlier10d_vs_ls_o2inv_vis_min": {
+        "n": 262,
+        "rho": -0.0541,
+        "p": 0.3835,
+        "slope_per_10d": -0.2467
+      },
+      "earlier10d_vs_ls_dobot_vis_min": {
+        "n": 262,
+        "rho": -0.194,
+        "p": 0.001606,
+        "slope_per_10d": -0.0924
+      },
+      "earlier10d_vs_anch_o2inv_vis": {
+        "n": 262,
+        "rho": -0.1512,
+        "p": 0.0143,
+        "slope_per_10d": -1.1267
+      },
+      "earlier10d_vs_anoxia_onset_censored_aft": {
+        "n": 213,
+        "n_lakes": 9,
+        "n_event": 160,
+        "n_left": 50,
+        "n_right": 3,
+        "slope_per_10d": -0.8637,
+        "se": 0.9313,
+        "p_wald": 0.3537,
+        "max_abs_grad": 5.77e-14,
+        "converged": true
+      },
+      "hw5_vs_coh_ls_dobot_vis": {
+        "n": 262,
+        "rho": -0.125,
+        "p": 0.04318,
+        "slope_per_hw_day": -0.029
+      }
+    }
+  }
+}

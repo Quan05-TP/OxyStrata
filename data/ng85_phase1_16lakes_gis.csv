@@ -1,0 +1,17 @@
+physical_lake_id,network,lat,lon,n_years,zmax_m
+FI:kuortaneenjarvi,Boreal_Europe_Finland,62.81439,23.46799,12,15.0
+FI:kyrosjarvi,Boreal_Europe_Finland,61.68476,23.21336,7,20.75
+FI:lappajarvi,Boreal_Europe_Finland,63.10349,23.63692,2,36.24
+FI:paijanne,Boreal_Europe_Finland,61.403292500000006,25.4271025,3,69.0
+FI:vesijarvi,Boreal_Europe_Finland,61.14572,25.45277,2,40.0
+NTL:BM,NTL_LTER_WI,46.021067,-89.611783,37,19.0
+NTL:CR,NTL_LTER_WI,46.00275,-89.612233,35,19.0
+NTL:ME,NTL_LTER_WI,43.09885,-89.40545,23,24.5
+NTL:MO,NTL_LTER_WI,43.06337,-89.36086,22,22.0
+NTL:SP,NTL_LTER_WI,46.007733,-89.701183,37,18.0
+NTL:TR,NTL_LTER_WI,46.029267,-89.665017,37,32.0
+US:detroit,US_L1_Midwest,46.7884,-95.834312,3,24.0
+US:minnetonka,US_L1_Midwest,44.930886,-93.601545,23,22.5
+US:osakis,US_L1_Midwest,45.909228,-95.106632,1,24.25
+US:waconia,US_L1_Midwest,44.869044,-93.78529099999999,3,12.0
+US:white_bear,US_L1_Midwest,45.076495,-92.9886,15,24.0

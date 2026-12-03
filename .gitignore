@@ -1,6 +1,7 @@
 # Unpublished manuscripts, LaTeX sources & private drafts (kept local only)
 tex/
 Manuscript_*.pdf
+混翻*.pdf
 Complete_Technical_Guide_ZH.md
 legacy_archive/
 
@@ -58,8 +59,10 @@ data/*
 !data/v10_frozen_722_lake_manifest.csv
 !data/v10_pde_22lakes_gamma_star_law.csv
 
-# Current staged analyses and publication figures (V12.2: 6 figures, 3D panels, Origin matrices)
+# Current staged analyses and publication figures (Architecture B + V12 legacy archives)
 !data/v12_*.csv
+!data/ng85_*.csv
+!data/ng85_*.json
 !figures/fig[1-6]_v12.pdf
 !figures/fig[1-6]_v12.png
 !figures/panels_3d/

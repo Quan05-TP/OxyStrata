@@ -1,0 +1,32 @@
+{
+  "n_events_total": 219,
+  "n_glm_ok": 219,
+  "runtime_sec": 2.13,
+  "common_forcing": "Identical 219 real HF buoy 3-day wind storms, WS10M=1.0, exact power-law hypsography, zero rain/snow",
+  "models": {
+    "SymMix_eta_sub48": {
+      "dh1_mae_m": 1.4802,
+      "dh3_mae_m": 1.7861,
+      "T3_rmse_C": 0.9165,
+      "zth3_mae_m": 1.0399
+    },
+    "Const_eta0_sub48": {
+      "dh1_mae_m": 1.664,
+      "dh3_mae_m": 2.4042,
+      "T3_rmse_C": 1.1781,
+      "zth3_mae_m": 1.2731
+    },
+    "Simstrat_kEps": {
+      "dh1_mae_m": 1.6232,
+      "dh3_mae_m": 2.8071,
+      "T3_rmse_C": 1.7862,
+      "zth3_mae_m": 1.3427
+    },
+    "GLM_v305": {
+      "dh1_mae_m": 2.9583,
+      "dh3_mae_m": 2.2594,
+      "T3_rmse_C": 1.8715,
+      "zth3_mae_m": 1.075
+    }
+  }
+}

@@ -48,8 +48,8 @@ theme_ng <- function(base_size = 9.5) {
       panel.grid.major.y = element_line(colour = "#EDF0F2", linewidth = 0.32),
       panel.grid.major.x = element_blank(),
       panel.grid.minor  = element_blank(),
-      plot.title        = element_text(size = base_size + 1.2, face = "bold", colour = PAL_INK, margin = margin(b = 2)),
-      plot.subtitle     = element_text(size = base_size - 1.3, colour = PAL_MUTED, margin = margin(b = 5), lineheight = 1.15),
+      plot.title        = element_text(size = base_size + 0.6, face = "bold", colour = PAL_INK, margin = margin(b = 2), lineheight = 1.12),
+      plot.subtitle     = element_text(size = base_size - 1.5, colour = PAL_MUTED, margin = margin(b = 5), lineheight = 1.15),
       plot.tag          = element_text(size = base_size + 3.0, face = "bold", colour = PAL_INK),
       strip.background  = element_rect(fill = "#F4F1EC", colour = NA),
       strip.text        = element_text(size = base_size - 0.8, face = "bold", colour = PAL_INK),
@@ -59,7 +59,7 @@ theme_ng <- function(base_size = 9.5) {
       legend.title      = element_text(size = base_size - 1.0, face = "bold", colour = PAL_INK),
       legend.text       = element_text(size = base_size - 1.2, colour = PAL_INK),
       legend.margin     = margin(t = 2, b = 1),
-      plot.margin       = margin(6, 8, 6, 6)
+      plot.margin       = margin(6, 12, 6, 8)
     )
 }
 

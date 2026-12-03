@@ -1,0 +1,11 @@
+{
+  "runtime_sec": 583.52,
+  "n_lakes": 150,
+  "n_scenarios_total": 13,
+  "n_rows_annual": 15600,
+  "max_enthalpy_resid_10yr_mjm2": 3.989470087617519e-08,
+  "max_o2_mass_resid_10yr_gm2": 4.901934858025925e-09,
+  "max_o2_mass_resid_per_yr_gm2": 4.901934858025925e-10,
+  "enthalpy_gate_pass": true,
+  "o2_mass_gate_pass": true
+}

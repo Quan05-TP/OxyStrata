@@ -1,0 +1,151 @@
+lake_id,lake_name,source_pool,regime,region,lat,lon,H,Hbar,A0_km2,elev_m,kd_m1,is_phase1_obs,wj,w_dist_km,hemisphere,t_ann_C,t_wint_C,t_summ_C,zref_common_m,zref_source
+FI:kuortaneenjarvi,Kuortaneenjärvi,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,Boreal_Europe_Finland,62.81439,23.46799,15.0,6.51,15.012,71.0,0.55,True,769,14.13,NH,3.76,-6.69,15.15,5.27,Phase1_obs_zref
+FI:kyrosjarvi,Kyrösjärvi,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,Boreal_Europe_Finland,61.68476,23.21336,20.75,9.13,2.0,200.0,0.55,True,747,18.23,NH,4.89,-5.24,15.89,7.29,Phase1_obs_zref
+FI:lappajarvi,Lappajärvi,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,Boreal_Europe_Finland,63.10349,23.63692,36.24,15.54,144.44,54.0,0.55,True,769,19.17,NH,3.76,-6.69,15.15,16.31,Phase1_obs_zref
+FI:paijanne,Päijänne (kesk. N60+78.10),Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,Boreal_Europe_Finland,61.4652,25.38772,69.0,29.61,2.0,200.0,0.55,True,751,8.64,NH,4.6,-6.55,16.43,20.7,Phase1_obs_zref
+FI:vesijarvi,Vesijärvi,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,Boreal_Europe_Finland,61.14572,25.45277,40.0,17.64,2.0,200.0,0.55,True,741,16.22,NH,5.0,-5.61,16.41,12.19,Phase1_obs_zref
+NTL:BM,Big Muskellunge Lake,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,46.021067,-89.611783,19.0,7.5,3.757,499.3,0.4,True,559,8.47,NH,4.39,-10.24,17.89,8.46,Phase1_obs_zref
+NTL:CR,Crystal Lake,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,46.00275,-89.612233,19.0,11.4,0.375,500.5,0.25,True,559,9.08,NH,4.39,-10.24,17.89,7.57,Phase1_obs_zref
+NTL:ME,Lake Mendota,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,43.09885,-89.40545,24.5,12.8,39.612,258.9,0.65,True,420,11.02,NH,8.16,-6.15,21.34,9.38,Phase1_obs_zref
+NTL:MO,Lake Monona,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,43.06337,-89.36086,22.0,8.2,13.725,257.4,0.7,True,420,5.68,NH,8.16,-6.15,21.34,8.77,Phase1_obs_zref
+NTL:SP,Sparkling Lake,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,46.007733,-89.701183,18.0,10.9,0.637,494.2,0.35,True,560,11.25,NH,4.32,-10.6,18.05,7.45,Phase1_obs_zref
+NTL:TR,Trout Lake,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,NTL_LTER_WI,46.029267,-89.665017,32.0,14.6,15.83,491.7,0.35,True,559,12.47,NH,4.39,-10.24,17.89,9.6,Phase1_obs_zref
+US:detroit,Detroit,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,US_L1_Midwest,46.7884,-95.834312,24.0,11.76,12.842,404.0,0.708,True,619,11.66,NH,4.93,-11.95,20.33,11.44,Phase1_obs_zref
+US:minnetonka,Lake Minnetonka,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,US_L1_Midwest,44.930886,-93.601545,22.5,12.49,28.345,281.5,0.808,True,522,1.96,NH,6.94,-9.11,21.44,7.03,Phase1_obs_zref
+US:osakis,Osakis,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,US_L1_Midwest,45.909228,-95.106632,24.25,10.19,25.663,398.0,0.798,True,566,14.83,NH,5.75,-10.64,20.66,15.35,Phase1_obs_zref
+US:waconia,Waconia,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,US_L1_Midwest,44.869044,-93.785291,12.0,8.82,12.418,289.0,0.859,True,522,14.08,NH,6.94,-9.11,21.44,7.22,Phase1_obs_zref
+US:white_bear,White Bear Lake,Phase1_TB_Core,Temperate_Boreal_Seasonal_Ice,US_L1_Midwest,45.076495,-92.9886,24.0,10.5,9.748,278.0,0.548,True,521,12.64,NH,6.93,-9.15,21.39,9.19,Phase1_obs_zref
+NEWPHY:EXT_61e16f03a477,WFL56,core722,Arctic_Subarctic_Short_Isolation,Europe,69.1726,21.047614722222225,15.0,4.2,0.17,1002.0,0.55,False,782,0.0,NH,-2.33,-11.67,9.09,5.899,Hanna1990_morphometric
+OLDPHY:PILLA_153:63,Inarijärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,69.08207,27.92452,92.0,38.64,1.5,250.0,0.55,False,783,0.0,NH,-0.26,-11.6,12.25,13.8,Hanna1990_morphometric
+LAKEBED:TOOK,Toolik Lake,core722,Arctic_Subarctic_Short_Isolation,US_Buoy,68.630692,-149.61064,25.0,6.6,1.44,721.0,0.55,False,780,14.7,NH,-9.19,-22.55,6.7,7.188,Hanna1990_morphometric
+OLDPHY:PILLA_153:142,Toolik,core722,Arctic_Subarctic_Short_Isolation,North America,68.38,-149.38,25.0,6.0,0.2,801.0,0.55,False,780,14.71,NH,-9.19,-22.55,6.7,5.989,Hanna1990_morphometric
+NEWPHY:EXT_f000f29acfd4,未命名湖泊_HYL_138283,core722,Arctic_Subarctic_Short_Isolation,Europe,68.30583,18.65249,14.31,11.16,2.77,484.0,0.55,False,781,0.0,NH,-3.02,-11.48,7.23,7.155,Hanna1990_morphometric
+NEWPHY:EXT_76c02069b22c,Lake Tarfala / Darfáljávri,core722,Arctic_Subarctic_Short_Isolation,Europe,67.92444444444445,18.58944444444444,10.67,8.32,0.54,1160.0,0.55,False,779,0.0,NH,-2.63,-11.84,8.49,5.335,Hanna1990_morphometric
+NEWPHY:EXT_f22861f3e580,Yli-Kitka,core722,Arctic_Subarctic_Short_Isolation,Europe,66.12088,28.58373,41.2,17.3,1.5,250.0,0.55,False,778,0.0,NH,0.72,-10.86,13.58,7.216,Hanna1990_morphometric
+OLDPHY:PILLA_153:107,Pesiöjärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,64.94513,28.65023,9.7,4.6,0.65,207.0,0.55,False,777,0.0,NH,1.47,-10.15,14.21,4.85,Hanna1990_morphometric
+OLDPHY:PILLA_153:153,Vulture Lake,core722,Arctic_Subarctic_Short_Isolation,North America,64.763523,-110.530854,42.0,10.08,1.74,464.0,0.55,False,776,0.0,NH,-10.88,-30.71,9.96,7.315,Hanna1990_morphometric
+NEWPHY:EXT_af3296b98059,未命名湖泊_SWE00286,core722,Arctic_Subarctic_Short_Isolation,Europe,64.68679,19.69976,14.95,11.1,1.97,271.0,0.55,False,774,0.0,NH,2.16,-8.51,13.91,7.4,Hanna1990_morphometric
+NEWPHY:EXT_bb41c2e2a30c,Oulujärvi (N43 122.20)x3,core722,Arctic_Subarctic_Short_Isolation,Europe,64.45078,26.96539,8.66,3.64,1.5,250.0,0.55,False,775,0.0,NH,2.58,-9.19,15.25,4.33,Hanna1990_morphometric
+NEWPHY:EXT_40bb2b620c63,Rehja-Nuasjärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,64.18402,28.01622,42.0,17.64,1.5,250.0,0.55,False,773,0.0,NH,2.26,-9.34,14.87,7.216,Hanna1990_morphometric
+OLDPHY:PILLA_153:109,Pielinen,core722,Arctic_Subarctic_Short_Isolation,Europe,63.27053,29.60674,61.0,25.62,1.5,250.0,0.55,False,772,0.0,NH,2.49,-9.41,15.29,9.15,Hanna1990_morphometric
+OLDPHY:PILLA_153:124,Selbusjøen,core722,Arctic_Subarctic_Short_Isolation,Europe,63.2426,10.9909,206.0,49.44,0.14,313.0,0.55,False,768,0.0,NH,1.5,-6.54,11.16,30.9,Hanna1990_morphometric
+NEWPHY:EXT_3eb1e2e79c82,Iso Hietajärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,63.16345,30.70399,8.8,4.2,0.81,166.0,0.55,False,771,0.0,NH,2.58,-9.44,15.39,4.4,Hanna1990_morphometric
+FI_SYKE_4793,Kauhajärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,63.02681,23.45121,13.0,9.3,2.21,60.0,0.55,False,769,10.45,NH,3.76,-6.69,15.15,6.5,Hanna1990_morphometric
+OLDPHY:PILLA_153:66,Kallavesi,core722,Arctic_Subarctic_Short_Isolation,Europe,62.7616,27.78259,75.0,31.5,1.5,250.0,0.55,False,770,0.0,NH,3.37,-8.56,16.1,11.25,Hanna1990_morphometric
+FI_SYKE_4858,Valkeislampi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.70842,23.86746,10.46,6.5,1.24,154.0,0.55,False,764,16.92,NH,3.75,-6.9,15.32,5.23,Hanna1990_morphometric
+FI_SYKE_3923,Ähtärinjärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.65219,24.09784,26.5,6.36,0.68,149.0,0.55,False,764,4.74,NH,3.75,-6.9,15.32,6.706,Hanna1990_morphometric
+OLDPHY:PILLA_153:70,Konnevesi,core722,Arctic_Subarctic_Short_Isolation,Europe,62.6326,26.60459,57.1,13.7,0.3,111.0,0.55,False,766,21.32,NH,3.72,-7.96,16.2,8.565,Hanna1990_morphometric
+FI_SYKE_4619,Pitkämön tekojärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.58322,22.41031,21.0,5.04,0.97,67.0,0.55,False,762,0.0,NH,4.32,-5.45,15.07,6.93,Hanna1990_morphometric
+FI_SYKE_4823,Iso Liesjärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.53251,23.91986,18.67,10.0,1.6,147.0,0.55,False,764,13.55,NH,3.75,-6.9,15.32,7.259,Hanna1990_morphometric
+OLDPHY:PILLA_153:114,Pyhäselkä,core722,Arctic_Subarctic_Short_Isolation,Europe,62.53,29.75,85.81,36.04,1.5,250.0,0.55,False,767,13.42,NH,3.25,-8.94,16.07,12.871,Hanna1990_morphometric
+NEWPHY:EXT_518f15cb0e1a,Vatianjärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,62.49054,25.88585,25.64,6.15,0.24,96.0,0.55,False,765,0.0,NH,3.63,-7.45,15.59,6.091,Hanna1990_morphometric
+FI_SYKE_8519,Metterinjärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.39465,23.86518,12.0,6.5,0.65,119.0,0.55,False,763,1.0,NH,3.86,-6.54,15.18,6.0,Hanna1990_morphometric
+NEWPHY:EXT_ae2f662f6a18,Pieksänjärvi,core722,Arctic_Subarctic_Short_Isolation,Europe,62.34286,27.14994,14.0,5.9,1.23,118.0,0.55,False,766,21.37,NH,3.72,-7.96,16.2,7.0,Hanna1990_morphometric
+L13K_12108,Lake_12108,lakes13k,Arctic_Subarctic_Short_Isolation,12370,62.3408,30.09184,20.8,7.38,10.686,76.0,0.55,False,767,14.02,NH,3.25,-8.94,16.07,8.653,Hanna1990_morphometric
+FI_SYKE_8514,Tulijärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.268,23.90559,13.19,5.0,0.26,115.0,0.55,False,763,13.94,NH,3.86,-6.54,15.18,6.136,Hanna1990_morphometric
+FI_SYKE_8594,Vermasjärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.26081,23.63834,13.5,10.53,5.39,100.0,0.55,False,763,18.03,NH,3.86,-6.54,15.18,6.75,Hanna1990_morphometric
+FI_SYKE_8638,Lauttajärvi,core722,Arctic_Subarctic_Short_Isolation,Boreal_Europe,62.23513,24.20034,23.65,5.8,0.96,139.0,0.55,False,756,22.7,NH,4.18,-6.56,15.75,6.924,Hanna1990_morphometric
+OLDPHY:HYL_1474,佩枯错 / Paiku Co,core722,High_Alpine_Long_Ice,Asia,28.892,85.585333,83.5,58.3,277.69,4580.0,0.55,False,21,0.0,NH,-2.44,-12.1,6.49,12.525,Hanna1990_morphometric
+OLDPHY:HYL_1440,巴木错 / Bamu Co,core722,High_Alpine_Long_Ice,Asia,31.2644,90.5831,24.02,18.3,200.64,4560.0,0.55,False,38,0.0,NH,-0.69,-11.82,9.33,11.349,Hanna1990_morphometric
+OLDPHY:HYL_147,色林错 / Selin Co,core722,High_Alpine_Long_Ice,Asia,31.79,89.04,45.06,28.0,1749.53,4539.0,0.55,False,48,0.0,NH,-0.07,-12.03,10.92,13.866,Hanna1990_morphometric
+OLDPHY:HYL_1425,达则错 / Dagze Co,core722,High_Alpine_Long_Ice,Asia,31.89,87.52,38.0,9.12,251.56,4465.0,0.55,False,47,0.0,NH,-1.32,-12.81,9.66,11.589,Hanna1990_morphometric
+OLDPHY:HYL_15357,芒错 / Mang Co,core722,High_Alpine_Long_Ice,Asia,29.5333333333,98.8333333333,37.65,24.6,16.76,4297.0,0.55,False,24,0.0,NH,4.38,-3.34,11.8,9.02,Hanna1990_morphometric
+L13K_3064,Lake_3064,lakes13k,High_Alpine_Long_Ice,3089,35.0441667,97.7038333,23.71,6.62,617.76,4267.0,0.242,False,126,0.0,NH,-2.92,-14.45,7.61,11.855,Hanna1990_morphometric
+LAKEBED:GL4,Green Lake 4,core722,High_Alpine_Long_Ice,US_Buoy,40.05545,-105.62091,13.0,6.4,0.18,3212.0,0.55,False,271,9.86,NH,3.81,-7.13,15.62,5.931,Hanna1990_morphometric
+US_EXTRA:Dillon_CO,Dillon Reservoir CO,core722,High_Alpine_Long_Ice,Unmatched,39.61,-106.06,55.0,30.6,12.31,2751.0,0.55,False,247,23.65,NH,-0.35,-11.84,11.66,8.767,Hanna1990_morphometric
+L13K_630,Lake_630,lakes13k,High_Alpine_Long_Ice,635,36.53356,-105.25423,27.43,9.91,7.354,2497.0,0.55,False,149,1.48,NH,8.49,-1.54,19.03,8.359,Hanna1990_morphometric
+L13K_1577,Lake_1577,lakes13k,High_Alpine_Long_Ice,1583,43.089755,-109.954873,62.0,14.88,5.107,2383.0,0.55,False,399,11.24,NH,1.18,-11.23,14.34,9.3,Hanna1990_morphometric
+L13K_1683,Lake_1683,lakes13k,High_Alpine_Long_Ice,1689,43.97945187,-114.8776554,15.0,11.6,1.612,2134.0,0.172,False,449,2.73,NH,2.24,-9.05,14.82,7.264,Hanna1990_morphometric
+L13K_8479,Lake_8479,lakes13k,High_Alpine_Long_Ice,8579,43.64334502,-110.796597,48.4,19.0,1.849,2023.0,0.228,False,422,4.77,NH,1.4,-10.76,14.35,7.357,Hanna1990_morphometric
+L13K_7851,Lake_7851,lakes13k,High_Alpine_Long_Ice,7944,37.964477,-119.022368,10.11,7.73,185.96,1948.0,0.211,False,191,0.0,NH,8.42,-1.22,19.5,5.055,Hanna1990_morphometric
+CH_632,Lake Cadagno,core722,High_Alpine_Long_Ice,Unmatched,46.55019354570848,8.71155278230242,19.7,7.0,0.21,1917.0,0.55,False,602,0.0,NH,2.82,-6.46,12.42,6.016,Hanna1990_morphometric
+L13K_10545,Lake_10545,lakes13k,High_Alpine_Long_Ice,10672,41.65361,-115.7954,21.34,12.19,5.323,1891.0,0.393,False,330,0.0,NH,6.37,-5.18,19.0,8.112,Hanna1990_morphometric
+L13K_4674,Lake_4674,lakes13k,High_Alpine_Long_Ice,4714,44.01940183095013,-103.79923144281948,26.82,13.5,1.327,1800.0,0.55,False,446,26.73,NH,6.51,-4.95,19.19,7.134,Hanna1990_morphometric
+US_EXTRA:Waldo_OR,Waldo Lake OR,core722,High_Alpine_Long_Ice,US_West_Mountain,43.73,-122.04,41.56,29.1,23.73,1651.0,0.55,False,427,13.98,NH,6.98,-1.02,16.46,9.315,Hanna1990_morphometric
+US_EXTRA:Horsetooth_CO,Horsetooth Reservoir,core722,High_Alpine_Long_Ice,US_West_Mountain,40.55,-105.16,35.0,8.4,0.21,1584.0,0.55,False,289,14.11,NH,10.09,-1.01,22.27,6.016,Hanna1990_morphometric
+US_EXTRA:Odell_OR,Odell Lake OR,core722,High_Alpine_Long_Ice,US_West_Mountain,43.57,-122.0,75.0,36.4,13.77,1461.0,0.55,False,427,5.16,NH,6.98,-1.02,16.46,11.25,Hanna1990_morphometric
+NEWPHY:EXT_d52605daa972,未命名湖泊_HYL_1354260,core722,High_Alpine_Long_Ice,Europe,46.40625,12.01642,10.05,7.84,0.29,967.0,0.55,False,593,0.0,NH,4.63,-4.73,14.04,5.025,Hanna1990_morphometric
+NLA_WQP:NLA12_VA-125,NLA12_VA-125,core722,Marginal_Ice_Warm_Monomictic,US_Northeast,36.67434057,-80.39017008,30.0,7.2,0.16,773.0,0.55,False,153,0.0,NH,13.4,3.12,23.39,5.866,Hanna1990_morphometric
+OLDPHY:VIRGINIA_5:SHR,Spring Hollow Reservoir,core722,Marginal_Ice_Warm_Monomictic,US_Central_South,37.224343,-80.1747415,36.14,28.19,0.41,434.0,0.55,False,170,23.54,NH,13.05,2.56,23.25,6.4,Hanna1990_morphometric
+NEWPHY:EXT_15395c2c0d1c,未命名湖泊_HYL_172119,core722,Marginal_Ice_Warm_Monomictic,Europe,42.52404,12.76697,18.07,11.8,1.39,369.0,0.55,False,394,0.0,NH,14.8,6.3,24.64,7.165,Hanna1990_morphometric
+NEWPHY:EXT_95f84928d088,Corrib,core722,Marginal_Ice_Warm_Monomictic,Europe,53.33202,-9.09588,13.54,8.6,159.93,5.0,0.55,False,698,0.0,NH,9.97,5.88,14.66,6.77,Hanna1990_morphometric
+NEWPHY:EXT_c75f101f220c,未命名湖泊_HYL_169986,core722,Marginal_Ice_Warm_Monomictic,Europe,46.1007,12.33588,32.56,24.5,6.48,380.0,0.55,False,569,0.0,NH,12.67,3.19,22.69,8.261,Hanna1990_morphometric
+OLDPHY:PILLA_153:17,Bourget,core722,Marginal_Ice_Warm_Monomictic,Europe,45.756,5.86,91.85,38.58,1.5,250.0,0.55,False,570,0.0,NH,10.37,1.92,19.09,13.777,Hanna1990_morphometric
+NEWPHY:EXT_d3ea5ef5412a,Alqueva Reservoir,core722,Marginal_Ice_Warm_Monomictic,Europe,38.2235,-7.4595,32.58,17.0,244.0,152.0,0.55,False,196,0.0,NH,17.84,10.01,26.29,11.556,Hanna1990_morphometric
+NEWPHY:EXT_35980f36f002,Trasimeno,core722,Marginal_Ice_Warm_Monomictic,Europe,43.15475,12.11292,13.25,5.56,1.5,250.0,0.55,False,421,0.0,NH,14.56,5.95,24.49,6.625,Hanna1990_morphometric
+NEWPHY:EXT_58f07a0a225a,未命名湖泊_HYL_172095,core722,Marginal_Ice_Warm_Monomictic,Europe,42.6128,25.31845,17.91,12.2,9.17,387.0,0.55,False,395,0.0,NH,12.43,2.07,23.17,8.531,Hanna1990_morphometric
+OLDPHY:HYL_9313,Beaver Lake,core722,Marginal_Ice_Warm_Monomictic,North America,36.318298,-93.943124,73.0,30.66,1.5,250.0,0.55,False,160,0.0,NH,14.34,2.64,25.54,10.95,Hanna1990_morphometric
+OLDPHY:PILLA_153:64,Iseo,core722,Marginal_Ice_Warm_Monomictic,Europe,45.71667,10.06667,114.43,48.06,1.5,250.0,0.55,False,551,0.0,NH,14.34,4.85,24.41,17.165,Hanna1990_morphometric
+OLDPHY:PILLA_153:112,Plusssee,core722,Marginal_Ice_Warm_Monomictic,Europe,54.18207820753278,10.444221496582031,28.0,6.72,1.05,22.0,0.55,False,704,0.0,NH,9.74,2.34,17.75,6.981,Hanna1990_morphometric
+NEWPHY:EXT_9534d010555f,未命名湖泊_HYL_171585,core722,Marginal_Ice_Warm_Monomictic,Europe,43.97803,11.26775,28.35,21.0,3.17,241.0,0.55,False,469,0.0,NH,12.51,4.02,22.33,7.733,Hanna1990_morphometric
+NEWPHY:EXT_1a7a5ab0952c,Lough Derg,core722,Marginal_Ice_Warm_Monomictic,Europe,53.07952,-8.2145,25.89,10.87,1.5,250.0,0.55,False,695,0.0,NH,9.77,5.32,14.86,7.216,Hanna1990_morphometric
+OLDPHY:SUP:CHILE_DGA_EULA_2021:CHILE_DGA_EULA_2021:LAKE_6,LAGO LANALHUE,core722,Marginal_Ice_Warm_Monomictic,South America,-37.91944444444445,-73.31305555555555,44.96,18.88,1.5,250.0,0.55,False,1,0.0,SH,11.02,6.94,15.51,7.216,Hanna1990_morphometric
+NEWPHY:EXT_c2433af47ded,未命名湖泊_HYL_163311,core722,Marginal_Ice_Warm_Monomictic,Europe,54.18315,-9.77936,11.66,9.0,8.98,4.0,0.55,False,699,0.0,NH,10.63,7.5,14.28,5.83,Hanna1990_morphometric
+NEWPHY:EXT_b44800779a46,未命名湖泊_HYL_165430,core722,Marginal_Ice_Warm_Monomictic,Europe,52.06928,-9.86967,19.67,15.2,4.63,17.0,0.55,False,692,0.0,NH,10.89,7.64,14.77,8.008,Hanna1990_morphometric
+NEWPHY:EXT_af8219209c14,未命名湖泊_HYL_162373,core722,Marginal_Ice_Warm_Monomictic,Europe,55.04635,-7.95618,22.36,16.2,2.43,39.0,0.55,False,710,0.0,NH,9.56,5.8,13.82,7.545,Hanna1990_morphometric
+NEWPHY:EXT_ae4252893d26,未命名湖泊_HYL_1362182,core722,Marginal_Ice_Warm_Monomictic,Europe,43.87219,11.83618,88.9,45.6,0.72,561.0,0.55,False,470,0.0,NH,13.23,4.67,23.09,13.335,Hanna1990_morphometric
+NEWPHY:EXT_e50b025761f3,未命名湖泊_HYL_13641,core722,Marginal_Ice_Warm_Monomictic,Europe,52.0338,-9.49947,21.96,9.22,1.5,250.0,0.55,False,693,0.0,NH,10.06,6.3,14.52,7.216,Hanna1990_morphometric
+OLDPHY:SUP:CHILE_DGA_EULA_2021:CHILE_DGA_EULA_2021:LAKE_3,LAGO VICHUQUEN,core722,Marginal_Ice_Warm_Monomictic,South America,-34.81944444444445,-72.06055555555555,29.79,21.7,10.55,4.0,0.55,False,0,0.0,SH,14.34,9.27,19.72,8.642,Hanna1990_morphometric
+OLDPHY:PILLA_153:18,Brunner,core722,Marginal_Ice_Warm_Monomictic,Oceania,-42.617,171.45,109.0,28.8,39.46,87.0,0.55,False,15,0.0,SH,11.54,8.1,14.97,16.35,Hanna1990_morphometric
+NEWPHY:EXT_63e9c814e4ea,Blue Mountain Lake,core722,Marginal_Ice_Warm_Monomictic,North America,35.09959357293851,-93.70044358414695,43.74,28.2,11.29,120.0,0.55,False,119,0.0,NH,16.02,5.05,26.63,8.697,Hanna1990_morphometric
+OLDPHY:HYL_9373,Lake Maumelle,core722,Marginal_Ice_Warm_Monomictic,North America,34.87859403280188,-92.56679887366572,10.02,5.3,0.1,99.0,0.55,False,117,0.0,NH,16.35,5.22,26.97,5.01,Hanna1990_morphometric
+OLDPHY:PILLA_153:14,Biwa,core722,Marginal_Ice_Warm_Monomictic,Unmatched,35.3095,136.1219444,65.1,27.34,1.5,250.0,0.55,False,139,0.0,NH,13.41,2.66,23.63,9.765,Hanna1990_morphometric
+OLDPHY:PILLA_153:121,Rotoma,core722,Marginal_Ice_Warm_Monomictic,Oceania,-38.055,176.587,83.0,35.6,10.78,318.0,0.55,False,3,0.0,SH,14.68,10.4,19.2,12.45,Hanna1990_morphometric
+OLDPHY:PILLA_153:138,Taupo,core722,Marginal_Ice_Warm_Monomictic,Oceania,-38.8069,175.9078,160.0,67.2,1.5,250.0,0.55,False,6,0.0,SH,10.6,5.9,15.71,24.0,Hanna1990_morphometric
+OLDPHY:PILLA_153:15,Blelham Tarn,core722,Marginal_Ice_Warm_Monomictic,Europe,54.237,-2.588,14.5,6.09,1.5,250.0,0.55,False,700,0.26,NH,9.04,4.06,14.65,7.216,Hanna1990_morphometric
+US_EXTRA:Sammamish,Lake Sammamish,core722,Marginal_Ice_Warm_Monomictic,Unmatched,47.6,-122.09,25.0,6.0,0.18,78.0,0.55,False,636,1.34,NH,8.91,1.6,16.56,5.931,Hanna1990_morphometric
+NEWPHY:EXT_7a63563ba4b0,未命名湖泊_HYL_1325851,core722,Marginal_Ice_Warm_Monomictic,Europe,53.1073,-6.26705,12.39,9.66,0.56,245.0,0.55,False,694,1.88,NH,10.06,6.07,14.63,6.195,Hanna1990_morphometric
+FI_SYKE_6748,Kakskerranjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.3559,22.21226,15.0,4.3,1.47,15.0,0.55,False,730,0.0,NH,6.19,-2.96,16.57,7.202,Hanna1990_morphometric
+FI_SYKE_290,Pyhäjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.71629,26.01023,66.25,17.5,12.83,29.0,0.55,False,736,0.0,NH,6.04,-3.57,16.76,9.938,Hanna1990_morphometric
+CH_1336,Lake Thun,core722,Temperate_Boreal_Seasonal_Ice,Alpine_Europe,46.67311579,7.76338946,207.5,87.15,1.5,250.0,0.55,False,600,0.0,NH,4.86,-3.71,13.71,31.125,Hanna1990_morphometric
+NLA_WQP:NLA22_MN-10100,NLA22_MN-10100,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,47.37229056,-94.95912837,24.03,5.77,0.78,411.0,0.55,False,643,0.0,NH,4.61,-12.54,20.29,6.792,Hanna1990_morphometric
+NEWPHY:EXT_a0e1f138f0da,Lake Wissota,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,44.961037,-91.32041,8.48,3.4,20.53,270.0,0.55,False,518,0.0,NH,6.11,-9.63,20.24,4.24,Hanna1990_morphometric
+US_EXTRA:Bear_UT,Bear Lake UT,core722,Temperate_Boreal_Seasonal_Ice,US_West_Mountain,42.0,-111.33,50.95,21.4,1.5,250.0,0.55,False,354,0.0,NH,5.65,-6.96,18.86,7.643,Hanna1990_morphometric
+NLA_WQP:NLA22_MN-10001,NLA22_MN-10001,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,46.05283,-92.47217,15.2,3.65,0.21,305.0,0.55,False,563,0.0,NH,5.46,-10.86,20.15,6.016,Hanna1990_morphometric
+FI_SYKE_1623,Nummijärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.58666,23.24678,19.62,8.24,1.5,250.0,0.55,False,731,0.0,NH,5.84,-3.75,16.59,7.216,Hanna1990_morphometric
+FI_SYKE_8815,Jämijärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.79801,22.75201,25.18,12.8,9.84,96.0,0.55,False,753,0.0,NH,4.67,-4.93,15.31,8.587,Hanna1990_morphometric
+OLDPHY:HYL_109551,Tainter Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,44.9775025,-91.8561033,8.52,6.65,3.5,260.0,0.55,False,519,0.0,NH,6.2,-9.64,20.41,4.26,Hanna1990_morphometric
+OLDPHY:HYL_746,Mille Lacs Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,46.238741,-93.643615,10.0,4.2,1.5,250.0,0.55,False,564,0.0,NH,5.55,-10.96,20.54,5.0,Hanna1990_morphometric
+NEWPHY:EXT_d067ed697418,Eagle,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,45.183688,-94.999598,14.0,4.9,3.19,341.0,0.55,False,524,0.0,NH,7.22,-8.66,21.75,7.0,Hanna1990_morphometric
+OLDPHY:HYL_8565,Lake Ashtabula,core722,Temperate_Boreal_Seasonal_Ice,US_Central_South,47.16012970091304,-98.01230217015522,10.0,3.2,0.32,415.0,0.55,False,621,0.0,NH,6.05,-10.31,21.31,5.0,Hanna1990_morphometric
+NEWPHY:EXT_72f0012fc779,Long Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,45.2519897,-91.403812,20.0,5.5,4.19,325.0,0.55,False,542,0.0,NH,5.36,-10.3,19.45,7.935,Hanna1990_morphometric
+OLDPHY:HYL_62,Lake Sakakawea,core722,Temperate_Boreal_Seasonal_Ice,US_West_Mountain,47.78411309279712,-102.32242236925842,32.0,13.44,1.5,250.0,0.55,False,649,0.0,NH,6.12,-9.04,21.03,7.216,Hanna1990_morphometric
+NEWPHY:EXT_a346ca69cb6a,Lake Redstone,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,43.606663,-90.0925,8.42,6.57,1.91,280.0,0.55,False,443,0.02,NH,7.6,-7.06,21.0,4.21,Hanna1990_morphometric
+NLA_WQP:NLA06608-1450,NLA06608-1450,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,43.61999552,-85.28224429,13.0,4.4,0.87,292.0,0.55,False,438,0.12,NH,7.88,-4.89,20.11,6.5,Hanna1990_morphometric
+NLA_WQP:NLA12_MN-107,NLA12_MN-107,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,45.10841972,-94.16285979,14.0,5.3,2.1,293.0,0.55,False,523,0.14,NH,7.02,-8.92,21.56,7.0,Hanna1990_morphometric
+NLA_WQP:NLA06608-EMAP:ME518L,NLA06608-EMAP:ME518L,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,45.354469,-67.922498,27.0,8.8,5.94,96.0,0.55,False,530,0.4,NH,5.82,-7.48,18.28,8.195,Hanna1990_morphometric
+FI_SYKE_2987,Simijärvi eli Iso-Simi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.16674,23.57046,41.5,10.1,2.23,40.0,0.55,False,725,0.66,NH,6.65,-1.97,16.57,7.485,Hanna1990_morphometric
+NLA_WQP:NLA22_VT-10006,NLA22_VT-10006,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,43.47263686,-72.70051209,24.28,7.0,0.32,325.0,0.55,False,433,0.76,NH,6.71,-5.82,18.73,6.255,Hanna1990_morphometric
+FI_SYKE_1960,Ormajärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.10481,24.97384,19.0,9.0,6.46,83.0,0.55,False,740,2.03,NH,4.96,-5.44,16.18,8.259,Hanna1990_morphometric
+NEWPHY:EXT_ba09aec23247,Lac Lavon,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,44.721107,-93.244999,8.5,3.2,0.23,283.0,0.55,False,494,2.38,NH,7.32,-8.38,21.6,4.25,Hanna1990_morphometric
+FI_SYKE_2337,Alajärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.96315,24.36527,17.11,9.4,6.33,79.0,0.55,False,739,2.58,NH,5.06,-5.29,16.24,8.244,Hanna1990_morphometric
+FI_SYKE_8865,Ruojärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.94733,23.15289,10.5,7.4,1.15,119.0,0.55,False,754,2.81,NH,4.31,-5.8,15.34,5.25,Hanna1990_morphometric
+FI_SYKE_9034,Kerteselkä,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.97895,24.81296,34.0,8.16,5.04,102.0,0.55,False,757,3.05,NH,4.19,-6.86,16.0,8.072,Hanna1990_morphometric
+FI_SYKE_7474,Mouhijärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.5054,22.78987,16.5,9.4,2.61,54.0,0.55,False,746,3.07,NH,5.17,-4.47,15.79,7.595,Hanna1990_morphometric
+OLDPHY:PILLA_153:24,Champlain: Mallet's Bay,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,44.582,-73.281,30.0,12.6,1.5,250.0,0.55,False,485,3.24,NH,7.0,-6.69,19.92,7.216,Hanna1990_morphometric
+OLDPHY:PILLA_153:36,Eagle,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,44.36278161,-68.25055703,29.25,9.9,1.72,83.0,0.55,False,479,3.72,NH,7.51,-2.54,17.17,7.308,Hanna1990_morphometric
+FI_SYKE_1435,Oinasjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.53619,23.78609,21.37,5.13,1.01,74.0,0.55,False,732,4.18,NH,5.6,-4.1,16.34,6.956,Hanna1990_morphometric
+FI_SYKE_1539,Parsilanjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.52842,24.34731,13.83,4.8,0.6,98.0,0.55,False,733,4.36,NH,5.44,-4.29,16.15,6.629,Hanna1990_morphometric
+CH_1324,Lake Aegeri,core722,Temperate_Boreal_Seasonal_Ice,Alpine_Europe,47.12268524,8.61845596,77.0,18.48,6.82,723.0,0.55,False,627,4.95,NH,6.59,-2.4,15.74,11.55,Hanna1990_morphometric
+OLDPHY:HYL_723,Pelican Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Central_South,48.0462687510548,-98.99760061741326,14.0,3.36,0.36,433.0,0.55,False,666,5.05,NH,5.39,-11.37,21.05,6.323,Hanna1990_morphometric
+FI_SYKE_8375,Iso kalliojärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.96699,23.77823,17.0,6.1,0.56,133.0,0.55,False,755,5.12,NH,4.23,-6.19,15.52,6.587,Hanna1990_morphometric
+NLA_WQP:NLA17_MN-10194,NLA17_MN-10194,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,47.52262,-93.66564,11.46,3.9,0.25,419.0,0.55,False,641,5.25,NH,4.16,-12.94,19.85,5.73,Hanna1990_morphometric
+NLA_WQP:NLA06608-1579,NLA06608-1579,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,41.68840425,-85.03064639,23.16,7.0,3.01,299.0,0.55,False,343,5.39,NH,9.89,-2.6,21.82,7.696,Hanna1990_morphometric
+FI_SYKE_21,Iso-Kukkanen,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.966,25.94961,33.0,10.4,8.18,67.0,0.55,False,742,6.01,NH,5.01,-5.81,16.59,8.441,Hanna1990_morphometric
+NEWPHY:EXT_49d2f0590612,Lake Geneva,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,42.565068,-88.5035821,24.0,5.76,3.9,256.0,0.55,False,393,6.55,NH,8.56,-5.26,21.34,7.882,Hanna1990_morphometric
+NEWPHY:EXT_f09bc40551ae,Crystal Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,43.806335,-88.017632,18.25,4.5,0.47,284.0,0.55,False,463,6.62,NH,7.55,-6.28,20.58,6.481,Hanna1990_morphometric
+US_EXTRA:Winnipesaukee,Lake Winnipesaukee,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,43.6,-71.33,24.56,5.89,0.19,155.0,0.55,False,431,6.64,NH,7.57,-5.0,19.67,5.96,Hanna1990_morphometric
+FI_SYKE_7678,Pyhäjärvi (N60 77.20),core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.48772,23.7244,41.0,29.7,303.61,90.0,0.55,False,748,6.74,NH,4.76,-5.67,16.01,11.792,Hanna1990_morphometric
+OLDPHY:PGDL_68:nhd_120052233,Rainy Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,48.571352357940825,-92.86988293299888,21.75,9.13,1.5,250.0,0.55,False,682,6.85,NH,3.75,-13.66,19.49,7.216,Hanna1990_morphometric
+NLA_WQP:NLA22_NH-10026,NLA22_NH-10026,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,43.58005458,-72.03851324,21.05,5.1,0.9,378.0,0.55,False,432,7.01,NH,6.95,-5.71,19.09,6.883,Hanna1990_morphometric
+OLDPHY:HYL_104510,Greenwood Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,47.999002,-90.174102,30.0,7.2,0.32,571.0,0.55,False,660,7.16,NH,3.45,-10.5,16.04,6.255,Hanna1990_morphometric
+NEWPHY:EXT_3d04462102ec,White Iron,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,47.868045,-91.789382,12.0,3.1,0.57,428.0,0.55,False,663,8.26,NH,3.51,-13.1,18.54,6.0,Hanna1990_morphometric
+NLA_WQP:NLA12_NH-109,NLA12_NH-109,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,42.99011487,-72.07432508,28.0,13.6,3.47,422.0,0.55,False,405,8.35,NH,8.03,-4.33,20.03,7.798,Hanna1990_morphometric
+FI_SYKE_8238,Vartenjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.94416,24.29025,16.82,4.9,0.22,114.0,0.55,False,756,10.53,NH,4.18,-6.56,15.75,6.042,Hanna1990_morphometric
+NLA_WQP:NLA06608-0038,NLA06608-0038,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,44.79759122,-71.86971736,13.84,4.7,0.33,358.0,0.55,False,510,10.65,NH,5.01,-8.27,17.58,6.273,Hanna1990_morphometric
+NLA_WQP:NLA06608-0113,NLA06608-0113,core722,Temperate_Boreal_Seasonal_Ice,US_Northeast,44.71864202,-72.23412171,12.0,5.9,0.93,396.0,0.55,False,484,11.91,NH,5.58,-7.49,18.03,6.0,Hanna1990_morphometric
+FI_SYKE_8117,Paalijärvi Matalajärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,61.62498,24.10327,14.7,5.7,1.74,140.0,0.55,False,749,12.3,NH,4.69,-6.02,16.15,7.315,Hanna1990_morphometric
+NEWPHY:EXT_15a1e2a2a404,Pewaukee Lake,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,43.072926,-88.3066899,13.75,4.8,9.43,259.0,0.55,False,418,13.62,NH,8.37,-5.14,21.14,6.875,Hanna1990_morphometric
+FI_SYKE_488,Sahajärvi eli Hautjärvi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.72632,25.47497,9.5,7.41,1.91,70.0,0.55,False,735,14.69,NH,5.85,-3.96,16.69,4.75,Hanna1990_morphometric
+FI_SYKE_2424,Mäkilampi,core722,Temperate_Boreal_Seasonal_Ice,Boreal_Europe,60.83365,23.57709,21.5,9.03,1.5,250.0,0.55,False,738,15.02,NH,5.08,-5.1,16.15,7.216,Hanna1990_morphometric
+OLDPHY:HYL_8773,Little Lac Courte Oreilles,core722,Temperate_Boreal_Seasonal_Ice,US_Midwest,45.895164,-91.4345634,27.5,6.6,0.23,393.0,0.55,False,562,15.45,NH,4.82,-10.66,18.81,6.067,Hanna1990_morphometric

@@ -1,0 +1,19 @@
+network,network_role,physical_lake_id,lake_name,ice_scale,z_sta,n_yr,mean_min_do,earlier10d_dMinDO,rho_minDO,earlier10d_dTbot,phase2_split
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS901,Greenland SS901 (IS),climate_zone_shared:IS,14.9,5,10.64,-0.123,-0.3,0.202,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS904,Greenland SS904 (IS),climate_zone_shared:IS,17.7,5,11.32,-0.038,-0.4,0.322,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS8,Greenland SS8 (Kelly),climate_zone_shared:Kelly,10.9,5,1.28,0.081,-0.3,0.907,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS903,Greenland SS903 (IS),climate_zone_shared:IS,28.8,4,11.27,0.111,0.8,0.4,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS905,Greenland SS905 (IS),climate_zone_shared:IS,20.3,5,11.59,0.206,0.6,0.149,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS906,Greenland SS906 (IS),climate_zone_shared:IS,18.2,5,10.33,0.233,0.6,0.303,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS1381,Greenland SS1381 (Kelly),climate_zone_shared:Kelly,20.8,5,5.9,0.895,0.1,0.5,INDEPENDENT_BLIND_EVAL
+West_Greenland_Arctic,arctic_high_lat_sensitivity,GL:SS2,Greenland SS2 (Kelly),climate_zone_shared:Kelly,12.1,4,7.45,1.51,0.4,1.213,INDEPENDENT_BLIND_EVAL
+Boreal_Europe_Finland,temperate_boreal_primary,FI:kyrosjarvi,Kyrösjärvi,individual_lake,20.8,7,5.71,-0.721,-0.218,-0.921,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:CR,Crystal Lake,individual_lake,19.0,35,2.16,-0.295,-0.255,0.321,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:TR,Trout Lake,individual_lake,32.0,37,0.77,-0.206,-0.565,0.444,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:SP,Sparkling Lake,individual_lake,18.0,37,0.21,-0.011,-0.094,0.496,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:BM,Big Muskellunge Lake,individual_lake,19.0,37,0.15,-0.005,-0.058,0.605,INDEPENDENT_BLIND_EVAL
+US_L1_Midwest,temperate_boreal_primary,US:white_bear,White Bear Lake,individual_lake,24.0,15,0.1,-0.0,-0.002,0.391,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:MO,Lake Monona,individual_lake,22.0,22,0.11,0.008,0.08,0.013,INDEPENDENT_BLIND_EVAL
+NTL_LTER_WI,temperate_boreal_primary,NTL:ME,Lake Mendota,individual_lake,24.5,23,0.13,0.009,-0.003,0.124,INDEPENDENT_BLIND_EVAL
+US_L1_Midwest,temperate_boreal_primary,US:minnetonka,Lake Minnetonka,individual_lake,22.5,23,0.15,0.016,0.221,0.245,OVERLAP_22_BENCHMARK
+Boreal_Europe_Finland,temperate_boreal_primary,FI:kuortaneenjarvi,Kuortaneenjärvi,individual_lake,15.0,12,6.03,0.432,0.173,,INDEPENDENT_BLIND_EVAL

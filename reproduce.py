@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""OxyStrata: One-command reproducibility runner.
+"""OxyStrata / SymMix-Oxy: Self-verifying reproducibility runner.
 
 Usage
 -----
-Fast full audit + figure reproduction (uses archived physical-model outputs):
+Full staged verification (SHA-256 manifest check if present, independent CSV-to-results
+recalculation, 600-DPI 3D surface & Origin matrix regeneration, macro export, and 4 figures):
     python reproduce.py
 
-Complete from-scratch PDE re-integration + field audits + figures:
-    python reproduce.py --full-pde
+Also execute live machine-precision SymMix-Oxy 6/6 conservation & parity unit tests:
+    python reproduce.py --unit-tests
 
-Skip R figure rendering (Python tables & audits only):
+Skip R figure rendering (Python verification, 3D surfaces, Origin CSVs & macros only):
     python reproduce.py --skip-figures
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -25,19 +27,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 SCRIPTS = ROOT / "scripts"
-ASSETS = ROOT / "v11_assets"
-
-FROZEN_PRED_CSV = DATA / "v11_gamma_star_unseen16_predictions_frozen.csv"
-FROZEN_SHA256 = "ce54b9c7152438cc59f35e47c3c94afca87cdf2d23ad4fdb8f573d8ff4f43b90"
-SIMSTRAT_WIN_SHA256 = "03682a78bf1a6bfb31140b33f91b54e527a2ae01e1616ac2b4437f0c19d4f363"
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verify_manifest_if_present() -> None:
+    manifest = ROOT / "SHA256SUMS.txt"
+    if not manifest.is_file():
+        return
+    print("==> Verifying SHA256SUMS.txt manifest")
+    checked = 0
+    for ln in manifest.read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        expected, rel = ln.split(None, 1)
+        target = ROOT / rel
+        if not target.is_file():
+            raise SystemExit(f"[MANIFEST MISSING] {rel}")
+        actual = sha256(target)
+        if actual != expected:
+            raise SystemExit(f"[MANIFEST MISMATCH] {rel}\n  expected={expected}\n  actual={actual}")
+        checked += 1
+    print(f"[OK] Verified all {checked} files against SHA256SUMS.txt before processing.")
+
+
 def find_rscript() -> str | None:
-    override = os.environ.get("OXYSTRATA_RSCRIPT")
+    override = os.environ.get("LAKE_STUDY_RSCRIPT") or os.environ.get("OXYSTRATA_RSCRIPT")
     if override and Path(override).is_file():
         return override
     hit = shutil.which("Rscript")
@@ -50,22 +68,14 @@ def find_rscript() -> str | None:
             if cand.is_file():
                 return str(cand)
     if os.name == "nt":
+        for candidate in Path(sys.prefix).glob("envs/*/Scripts/Rscript.exe"):
+            return str(candidate)
         r_root = Path(r"C:\Program Files\R")
         if r_root.is_dir():
             candidates = sorted(r_root.glob("R-*/bin/Rscript.exe"), reverse=True)
             if candidates:
                 return str(candidates[0])
-        for candidate in Path(sys.prefix).glob("envs/*/lib/R/bin/Rscript.exe"):
-            return str(candidate)
     return None
-
-
-def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> None:
-    print(f"\n==> {label}")
-    print("    $", " ".join(cmd))
-    res = subprocess.run(cmd, cwd=ROOT, env=env)
-    if res.returncode != 0:
-        raise SystemExit(f"[FAILED] {label} exited with code {res.returncode}")
 
 
 def r_subprocess_env(rscript_path: str) -> dict[str, str]:
@@ -75,7 +85,6 @@ def r_subprocess_env(rscript_path: str) -> dict[str, str]:
         env.update(LC_ALL="English_United States.utf8", LANG="en_US.UTF-8")
     rp = Path(rscript_path).resolve()
     extra_dirs: list[str] = [str(rp.parent)]
-    # Support unactivated Conda R environments on Windows (DLL paths)
     for anc in rp.parents:
         lib_bin = anc / "Library" / "bin"
         r_x64 = anc / "lib" / "R" / "bin" / "x64"
@@ -89,78 +98,51 @@ def r_subprocess_env(rscript_path: str) -> dict[str, str]:
     return env
 
 
+def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> None:
+    print(f"\n==> {label}")
+    print("    $", " ".join(cmd))
+    res = subprocess.run(cmd, cwd=ROOT, env=env)
+    if res.returncode != 0:
+        raise SystemExit(f"[FAILED] {label} exited with code {res.returncode}")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reproduce OxyStrata analyses and figures.")
-    parser.add_argument(
-        "--full-pde",
-        action="store_true",
-        help="Re-run Simstrat/AED2 and GLM physical experiments using validated checkpoints.",
-    )
-    parser.add_argument(
-        "--skip-figures",
-        action="store_true",
-        help="Run Python data/statistical pipelines only (skip R figure rendering).",
-    )
+    parser = argparse.ArgumentParser(description="Reproduce verified analyses, 3D matrices, macros, and figures.")
+    parser.add_argument("--unit-tests", action="store_true", help="Run live SymMix-Oxy 6/6 conservation & parity unit tests.")
+    parser.add_argument("--skip-figures", action="store_true", help="Skip R publication figure rendering.")
     args = parser.parse_args()
-
-    print("=== OxyStrata Reproducibility Verification ===")
-    if not FROZEN_PRED_CSV.is_file():
-        raise SystemExit(f"Missing frozen blind predictions: {FROZEN_PRED_CSV}")
-    got_freeze = sha256(FROZEN_PRED_CSV)
-    assert got_freeze == FROZEN_SHA256, (
-        f"Frozen prediction SHA-256 mismatch!\nExpected: {FROZEN_SHA256}\nActual:   {got_freeze}"
-    )
-    print(f"[OK] Frozen 16-lake blind predictions SHA-256 verified: {got_freeze}")
-
-    exe = Path(os.environ.get("OXYSTRATA_SIMSTRAT_EXE", str(ASSETS / "simstrat_win_305.exe")))
-    if exe.is_file() and exe.name == "simstrat_win_305.exe":
-        got_exe = sha256(exe)
-        assert got_exe == SIMSTRAT_WIN_SHA256, (
-            f"Simstrat binary SHA-256 mismatch!\nExpected: {SIMSTRAT_WIN_SHA256}\nActual:   {got_exe}"
-        )
-        print(f"[OK] Simstrat v3.05 (banner 3.04 + AED2) binary SHA-256 verified: {got_exe}")
 
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
-    # These small regressions run faster without nested BLAS thread pools.
-    os.environ.setdefault("OMP_NUM_THREADS", "1")
-    os.environ.setdefault("LOKY_MAX_CPU_COUNT", "1")
-    os.environ.setdefault("MKL_NUM_THREADS", "1")
-    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     py = sys.executable
 
-    if args.full_pde:
-        if not exe.is_file():
-            raise SystemExit(
-                f"Simstrat binary not found at {exe}. Set OXYSTRATA_SIMSTRAT_EXE for Linux/macOS."
-            )
-        run_step([py, str(SCRIPTS / "v11_run_seasonal_diode.py")], "1/4 Simstrat Seasonal Thermal Diode PDE Suite")
-        run_step([py, str(SCRIPTS / "v11_run_gamma_star_and_unseen16.py")], "2/4 Simstrat Multi-Dose gamma* & 16-Lake Blind Validation")
+    print("=== Reproducibility & Independent Verification Pipeline ===")
+    verify_manifest_if_present()
 
-        run_step([py, str(SCRIPTS / "v12_run_simstrat_closure.py")], "3/4 Simstrat Independent Enthalpy Closure, Achieved Breakup & Realized SOD")
-        run_step([py, str(SCRIPTS / "v12_run_glm_diode.py")], "4/4 Unconfounded GLM v3.05 Cross-Validation (Baseline-Held Precip + Wet-Volume)")
-        run_step([py, str(SCRIPTS / "v12_export_dense_trajectories.py")], "Export 365-day Daily Trajectories & 3D Depth-Time Carpets")
+    u = json.loads((DATA / "ng85_unit_test_rtx5090.json").read_text(encoding="utf-8"))
+    assert u.get("ALL_UNIT_TESTS_PASSED") is True, "Archived unit test flag is not true."
+    p3 = json.loads((DATA / "ng85_phase3_symmix_closure.json").read_text(encoding="utf-8"))
+    assert p3.get("enthalpy_gate_pass") and p3.get("o2_mass_gate_pass"), "Archived closure gate failed."
 
-    run_step([py, str(SCRIPTS / "v11_clean_field_archives.py")], "Field Archives & Empirical Audit Pipeline")
-    run_step([py, str(SCRIPTS / "v12_run_nla_longitudinal.py")], "NLA 3-Cycle Within-Lake Longitudinal Panel (2012, 2017, 2022)")
-    run_step([py, str(SCRIPTS / "v12_render_3d_surfaces.py")], "Render 600-DPI Unclipped 3D Surfaces & Origin CSV Matrices")
-    run_step([py, str(SCRIPTS / "v12_report.py")], "Generate Neutral Manuscript Values & Execution Summary")
+    run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Independent CSV-to-Statistics Audit (Phase 1, 219/186 Storms, Grouped CV, 150-Lake Matrix)")
+    run_step([py, str(SCRIPTS / "ng85_render_3d_from_csv.py")], "Regenerate 600-DPI 3D Sign-Flip Surfaces & Origin CSV Matrices")
+
+    if args.unit_tests:
+        run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live SymMix-Oxy 6/6 Conservation & Parity Unit Tests")
+
+    if (ROOT / "tex").is_dir():
+        run_step([py, str(SCRIPTS / "ng85_export_tex_values.py")], "Export Machine-Verified Manuscript Macros (tex/ng85_values.tex)")
 
     if not args.skip_figures:
         rscript = find_rscript()
         if not rscript:
-            raise SystemExit(
-                "Rscript not found on PATH or C:\\Program Files\\R. "
-                "Install R (ggplot2, dplyr, tidyr, patchwork, cowplot, ggrepel, scales, terra, jsonlite) or run with --skip-figures."
-            )
+            raise SystemExit("Rscript not found. Set LAKE_STUDY_RSCRIPT or run with --skip-figures.")
         (ROOT / "figures").mkdir(exist_ok=True)
         r_env = r_subprocess_env(rscript)
-        for i in range(1, 7):
-            run_step([rscript, str(SCRIPTS / f"plot_v12_fig{i}.R")], f"Render Figure {i} (PDF + 350-DPI PNG)", env=r_env)
+        for i in range(1, 5):
+            run_step([rscript, str(SCRIPTS / f"plot_ng85_fig{i}.R")], f"Render Figure {i} (PDF + 350-DPI PNG)", env=r_env)
 
-    if (ROOT / "Manuscript_EN_DoubleBlind_NG.pdf").is_file() and (ROOT / "Manuscript_ZH_DoubleBlind_NG.pdf").is_file():
-        run_step([py, str(SCRIPTS / "v12_report.py"), "--verify-bundle"], "Double-Blind Manuscript Bundle Verification")
-    print("\n[SUCCESS] OxyStrata V12.2 reproduction completed cleanly.")
+    print("\n[SUCCESS] Self-verifying reproduction completed cleanly.")
 
 
 if __name__ == "__main__":

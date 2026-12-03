@@ -1,0 +1,85 @@
+{
+  "crs": "EPSG:4326", 
+  "rasters": {
+    "ng85_sat_taupo_nz_wgs84": {
+      "requested_bbox": [
+        175.6, 
+        -39.05, 
+        176.25, 
+        -38.55
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        175.6, 
+        -39.05409090909091, 
+        176.25, 
+        -38.545909090909085
+      ], 
+      "file": "v12_gis_wgs84/ng85_sat_taupo_nz_wgs84.png", 
+      "size": [
+        1100, 
+        860
+      ]
+    }, 
+    "ng85_sat_arctic_fennoscandia_wgs84": {
+      "requested_bbox": [
+        20.4, 
+        68.75, 
+        21.8, 
+        69.5
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        20.400000000000002, 
+        68.64136363636364, 
+        21.800000000000004, 
+        69.60863636363636
+      ], 
+      "file": "v12_gis_wgs84/ng85_sat_arctic_fennoscandia_wgs84.png", 
+      "size": [
+        1100, 
+        760
+      ]
+    }, 
+    "ng85_world_shaded_relief_wgs84": {
+      "requested_bbox": [
+        -180.0, 
+        -56.0, 
+        180.0, 
+        76.0
+      ], 
+      "service": "World_Shaded_Relief", 
+      "bbox": [
+        -179.99999999999997, 
+        -64.99999999999999, 
+        179.99999999999997, 
+        84.99999999999999
+      ], 
+      "file": "v12_gis_wgs84/ng85_world_shaded_relief_wgs84.png", 
+      "size": [
+        2400, 
+        1000
+      ]
+    }, 
+    "ng85_sat_wisconsin_ntl_wgs84": {
+      "requested_bbox": [
+        -90.15, 
+        45.75, 
+        -89.2, 
+        46.28
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        -90.15000000000002, 
+        45.68681818181818, 
+        -89.20000000000002, 
+        46.34318181818182
+      ], 
+      "file": "v12_gis_wgs84/ng85_sat_wisconsin_ntl_wgs84.png", 
+      "size": [
+        1100, 
+        760
+      ]
+    }
+  }
+}
