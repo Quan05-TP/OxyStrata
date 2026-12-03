@@ -1,21 +1,25 @@
-# V12.1 audit results
+# OxyStrata V12.2 Scientific Audit & Reproducibility Summary
 
-Winter fixed-pulse median flux anomalies were -7.0 and +31.5 W/m² in unbracketed and matched groups. Retained storage medians were +0.40 and +27.83 MJ/m².
+## 1. Simstrat v3.05 Independent Enthalpy Budget, Achieved Ice-Free Breakup & Realized SOD
+- **Winter surface heat-flux suppression (native `HA/HW/HK/HV/Rad0`, no subtraction)**: 12 unbracketed weak winter responders (median **135.4 ice-d/yr**, **0.479 m** ice, **100%** of window days >1 cm) have median native `HA = +4.3`, `HW = -4.9`, `HK = +0.06`, `HV = 0`, `Rad0 = +15.2`, `Qnet = +13.8 W m^-2`, versus 10 open/thin-ice basins (median **0.004 m**, **4%** ice-days, `Qnet = -36.3 W m^-2`).
+- **Independent enthalpy-vs-flux balance (14-day isolated A pulse windows)**: Open/thin-ice 10 basins show median integrated surface flux `+39.23 MJ m^-2` vs. independently computed water enthalpy change `+37.29 MJ m^-2` (median `|residual| = 1.54 MJ m^-2`); ice-sealed 12 basins show integrated water-interface flux `-6.75 MJ m^-2`, water enthalpy `+0.26 MJ m^-2`, ice latent heat `+18.43 MJ m^-2` (overall median `|water residual| = 1.19 MJ m^-2`).
+- **Isolated single-year pulses (zero carryover, 2017/2019/2021)**: Fixed forcing `Overturn − Onset` is **22/22 positive** across 3-yr lake means (**61/66** lake-years at +30 d, **54/66** at +90 d): `+5.44 MJ m^-2` (+30 d, `P = 4.77\times 10^{-7}`), `+4.78 MJ m^-2` (+90 d, `P = 4.77\times 10^{-7}`), `+3.82 MJ m^-2` (+180 d, `P = 1.57\times 10^{-5}`), `+0.91 MJ m^-2` (+365 d, `P = 0.166`).
+- **Pre-onset (`OpenMix`) vs. achieved strictly ice-free breakup audit**: In 2019 matched 25 MJ storage (`17` pairs, day-30 heat `+5.79 MJ m^-2`, `P = 1.53\times 10^{-4}`; day-30 cumulative anoxia `-74.0` median `0.0 % vol d`, `9` nonzero pairs, `P = 0.301`), `7` pairs were strictly ice-free (`+8.34 MJ m^-2`) and `10` contained residual ice (`5` partial, `5` full; `+4.00 MJ m^-2`). Under an explicit lake-year achieved strictly-ice-free breakup test (before actual lake-year onset), `24/66` lake-years (`12` lakes; seasonal-ice subset `12` lake-years / `7` lakes) supported a 7-day ice-free window (`+5.11 MJ m^-2`, `8/12`, `P = 0.052`; seasonal-ice `+0.75 MJ m^-2`, `P = 1.000`), and `13/66` (`7` lakes; seasonal-ice `3` lake-years / `2` lakes) supported a 14-day ice-free window (`+19.48 MJ m^-2`, `P = 0.016`).
+- **Realized vs. prescribed AED2 SOD (`+50% Kd`, 22 lakes)**: Median deviations across `γ = 0, 0.25, 0.50, 0.85, 1.38` are `+2.4%, +1.0%, -0.04%, -2.4%, -6.0%` (`γ = 1.38` median `1.645`, range `1.222–1.786`, Arrhenius T factor `-0.2%`, Michaelis–Menten DO factor `-94.5%`).
 
-GLM formed ice in 14 lakes. Maximum baseline drawdown was 0.638 m. Fixed-boundary day-30 OpenMix minus Onset was +6.63 MJ/m². Day-90 common-boundary agreement was weak (rho -0.058).
+## 2. Independent Unconfounded GLM v3.05 Cross-Validation (Baseline-Held Precipitation Phase & Wet-Volume Integration)
+- **Structural confirmation (`OpenMix − Onset`, 3-yr isolated fixed forcing, 396 archived rows)**: GLM reproduces day-7 (`+9.07 MJ m^-2`, `13/22`, `P = 0.011`, `ρ = 0.563`) and day-30 (`+6.13 MJ m^-2`, `13/22`, `P = 0.014`, `ρ = 0.456`; fixed baseline GLM thermocline `+6.67 MJ m^-2`, `14/22`, `P = 0.0083`).
+- **Regime subsets & dual-model matched 25 MJ**: Deep `≥25 m` (`n=9`): `ρ = 0.533` (Simstrat `+10.67`, `P = 0.012`; GLM `+9.51`, `P = 0.074`); open/thin-ice (`n=6`): `ρ = 0.143` (Simstrat `+15.52`, `P = 0.031`; GLM `+13.56`, `P = 0.062`). Dual-model 25 MJ matched (`n=10`): Simstrat `+7.36` (`P = 0.0039`), GLM `+2.22` (`P = 0.375`), lake-level `ρ = -0.20`, MAE `8.52 MJ m^-2`.
+- **Honest persistence & sediment sensitivity**: GLM native ice forms in `14/22` lakes (median `79.7 d/yr` among ice-forming lakes; `23.0 d/yr` across all 22; max drawdown `0.638 m`). Direct paired Simstrat-vs-GLM difference tests give `P = 0.849` at day 90 and `P = 0.443` in summer. 2019 sediment sensitivity (`benthic_mode=1`): own-boundary `+6.66 -> +6.39 MJ m^-2` (`13/22` decrease, paired `P = 0.924`); reference-boundary `+3.80 -> +5.75 MJ m^-2` (paired `P = 0.610`).
 
-Matched in both models (n=9), mean contrasts were +6.75 and +6.09 MJ/m². The 2019 sediment-on change was -3.2474% (-3.4% from the displayed +4.66 and +4.50 means), paired P=0.899.
+## 3. Exploratory 10-Year Three-Cycle US EPA NLA Longitudinal Panel (2012, 2017, 2022)
+- `200` repeat-cycle lakes (`450` visits; `z_th`: `175` lakes / `387` visits; `192` spanning 5 yr, `8` spanning 10 yr): all 12 focal two-way FE intervals span zero (6 Chl-vs-Color difference tests `P = 0.310–0.985`).
 
-Three analytical survey cycles contributed. The thermocline difference had 175 finite endpoints. Sign reversals with intervals spanning zero: ln_color, H17 (+0.010 to -0.077), ln_chla, z_th (+0.080 to -0.632), ln_color, bottom_anoxia (+0.017 to -0.022)
+## 4. GIS, Blind Audit & Bundle Verification
+- ArcGIS `arcpy` WGS84 geodesic Rotoiti–Rotoma = **15.0010 km**; exact returned Esri bounding boxes stored in `v12_gis_wgs84/wgs84_metadata.json` with zero local drive paths.
+- Frozen 16-lake blind prediction SHA-256 unchanged: `ce54b9c7152438cc59f35e47c3c94afca87cdf2d23ad4fdb8f573d8ff4f43b90` (regional Spearman: NZ `0.929`, US `0.333`).
 
-In Simstrat, 9 winter, 18 pre-onset and 21 onset pulses matched the isolated target. The 17 joint pre-onset/onset matches averaged +5.79 MJ/m² (P=0.0001526). Cumulative anoxia gave P=0.301.
-
-The 2019 GLM matched result across 13 lakes was +4.09 MJ/m² (P=0.0681). Across the 9 common matches the respective exact tests gave P=0.01172 and P=0.007812. Neuchâtel had opposite fixed-forcing day-30 contrasts (Simstrat +11.2707, GLM -7.9133 MJ/m²).
-
-At the highest elasticity, the prescribed sediment oxygen-demand ratio was 1.750 and the realized median was 1.645 (IQR 1.585–1.734). Realized uptake depends on oxygen and temperature.
-
-Lake fixed effects across 200 lakes and 450 visits gave bottom-oxygen slopes of -0.441 (chlorophyll, P=0.1005) and -0.065 (colour, P=0.7541) using cluster t with 199 df. Adding cycle effects gave -0.426 for chlorophyll (P=0.1226).
-
-Thermocline first differences used one endpoint pair per lake. HC3 with residual t (170 df) gave -0.440 (P=0.2382) and -0.558 (P=0.0675) for chlorophyll and colour.
-
-Frozen prediction SHA-256: ce54b9c7152438cc59f35e47c3c94afca87cdf2d23ad4fdb8f573d8ff4f43b90.
+## 5. Double-Blind Manuscript Bundle Verification
+- `Manuscript_EN_DoubleBlind_NG.pdf`: 15 pages, 0 `%` comments, 0 LaTeX/Package/BibTeX warnings, 0 overfull boxes, double-blind source & PDF clean, SHA-256 `bc7ad05370724e92d5fff9e8e362cae55be6873c0ce475a04e98cecaad5cb5ea`
+- `Manuscript_ZH_DoubleBlind_NG.pdf`: 15 pages, 0 `%` comments, 0 LaTeX/Package/BibTeX warnings, 0 overfull boxes, double-blind source & PDF clean, SHA-256 `ea29eb69154ad5e3e432bc05501e3df39cba48f4323a64e5f262b80761eeb537`
+- Checked bilingual macro/citation alignment: 553 literal `\V{...}` calls (413 distinct keys, excluding 9 parameterized Table 1 template placeholders expanding to +54 row calls) and 31 identical resolved BibTeX references.

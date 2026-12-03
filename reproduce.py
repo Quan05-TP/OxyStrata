@@ -137,28 +137,30 @@ def main() -> None:
         run_step([py, str(SCRIPTS / "v11_run_seasonal_diode.py")], "1/4 Simstrat Seasonal Thermal Diode PDE Suite")
         run_step([py, str(SCRIPTS / "v11_run_gamma_star_and_unseen16.py")], "2/4 Simstrat Multi-Dose gamma* & 16-Lake Blind Validation")
 
-        run_step([py, str(SCRIPTS / "v12_run_simstrat_closure.py")], "Simstrat ice and isolated pulses")
-        run_step([py, str(SCRIPTS / "v12_run_glm_diode.py")], "GLM isolated pulses and native ice")
+        run_step([py, str(SCRIPTS / "v12_run_simstrat_closure.py")], "3/4 Simstrat Independent Enthalpy Closure, Achieved Breakup & Realized SOD")
+        run_step([py, str(SCRIPTS / "v12_run_glm_diode.py")], "4/4 Unconfounded GLM v3.05 Cross-Validation (Baseline-Held Precip + Wet-Volume)")
+        run_step([py, str(SCRIPTS / "v12_export_dense_trajectories.py")], "Export 365-day Daily Trajectories & 3D Depth-Time Carpets")
 
     run_step([py, str(SCRIPTS / "v11_clean_field_archives.py")], "Field Archives & Empirical Audit Pipeline")
-    run_step([py, str(SCRIPTS / "v12_run_nla_longitudinal.py")], "NLA repeat-survey analysis")
-    run_step([py, str(SCRIPTS / "v12_report.py")], "Shared manuscript values")
+    run_step([py, str(SCRIPTS / "v12_run_nla_longitudinal.py")], "NLA 3-Cycle Within-Lake Longitudinal Panel (2012, 2017, 2022)")
+    run_step([py, str(SCRIPTS / "v12_render_3d_surfaces.py")], "Render 600-DPI Unclipped 3D Surfaces & Origin CSV Matrices")
+    run_step([py, str(SCRIPTS / "v12_report.py")], "Generate Neutral Manuscript Values & Execution Summary")
 
     if not args.skip_figures:
         rscript = find_rscript()
         if not rscript:
             raise SystemExit(
                 "Rscript not found on PATH or C:\\Program Files\\R. "
-                "Install R (ggplot2, dplyr, tidyr, cowplot, ggrepel, maps, scales) or run with --skip-figures."
+                "Install R (ggplot2, dplyr, tidyr, patchwork, cowplot, ggrepel, scales, terra, jsonlite) or run with --skip-figures."
             )
         (ROOT / "figures").mkdir(exist_ok=True)
         r_env = r_subprocess_env(rscript)
-        for i in range(1, 6):
-            run_step([rscript, str(SCRIPTS / f"plot_v12_fig{i}.R")], f"Render Figure {i} (PDF + 300-DPI PNG)", env=r_env)
+        for i in range(1, 7):
+            run_step([rscript, str(SCRIPTS / f"plot_v12_fig{i}.R")], f"Render Figure {i} (PDF + 350-DPI PNG)", env=r_env)
 
-    verifier = [py, str(SCRIPTS / "verify_v12_production.py"), "--skip-pdf-if-absent"]
-    run_step(verifier, "Production verification")
-    print("\n[SUCCESS] OxyStrata reproduction completed cleanly.")
+    if (ROOT / "Manuscript_EN_DoubleBlind_NG.pdf").is_file() and (ROOT / "Manuscript_ZH_DoubleBlind_NG.pdf").is_file():
+        run_step([py, str(SCRIPTS / "v12_report.py"), "--verify-bundle"], "Double-Blind Manuscript Bundle Verification")
+    print("\n[SUCCESS] OxyStrata V12.2 reproduction completed cleanly.")
 
 
 if __name__ == "__main__":

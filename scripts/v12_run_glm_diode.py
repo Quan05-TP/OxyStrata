@@ -1,7 +1,11 @@
-"""V12.1 Independent second-model cross-validation of the Seasonal Thermal Diode using
-General Lake Model (GLM) v3.0.5 (Lagrangian variable-layer energy-balance architecture
-with crest-balanced precipitation for realistic water levels, archived native ice/snow
-diagnostics, fixed baseline thermocline boundary, and optional conductive sediment heat)."""
+"""V12.2 Independent second-model cross-validation of the Seasonal Thermal Diode using
+General Lake Model (GLM) v3.0.5 with:
+  1. STRICTLY UNCONFOUNDED temperature-only perturbations (baseline precipitation amount AND
+     rain/snow phase held 100% identical between control and pulsed runs);
+  2. Physical wet-column volume integration (no artificial extrapolation below actual water level);
+  3. Native ice/snow/water-level diagnostics, fixed sediment-off baseline thermocline boundary,
+     and optional 2019 conductive sediment heat-exchange sensitivity;
+  4. Config-fingerprinted cache rebuilt cleanly whenever inputs or physics change."""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -21,9 +25,9 @@ from v11_run_seasonal_diode import exact
 
 GLM_EXE = Path(os.environ["OXYSTRATA_GLM_EXE"]) if "OXYSTRATA_GLM_EXE" in os.environ else (ASSETS / "glm_305/glm.exe")
 ISO_YEARS = [2017, 2019, 2021]
-RAIN_RATE_M_D = 0.0040  # Compensates evaporative drawdown at natural crest overflow (T > 0 °C)
-SNOW_RATE_M_D = 0.0015  # Cold-season snow mass balance (T <= 0 °C)
-WIND_2M_TO_10M = 1.25   # Neutral logarithmic wind profile scaling from NASA POWER 2 m to GLM 10 m
+RAIN_RATE_M_D = 0.0040  # Baseline crest-balanced rain (held IDENTICAL across control & pulsed runs!)
+SNOW_RATE_M_D = 0.0015  # Baseline cold-season snow (held IDENTICAL across control & pulsed runs!)
+WIND_2M_TO_10M = 1.25   # Neutral logarithmic wind scaling from NASA POWER 2 m to GLM 10 m
 
 
 def compute_lw_in(lat, t, sw, rh):
@@ -37,9 +41,14 @@ def compute_lw_in(lat, t, sw, rh):
 
 
 def run_glm(row, met, pulse=None, benthic_mode=0, sed_t_mean=None, fixed_zth_glm=None):
-    """Run GLM 3.0.5 over 2014-2023 with crest-balanced water level and native ice diagnostics."""
-    t, wind, sw, rh = met
-    t = t.copy()
+    """Run GLM 3.0.5 over 2014-2023 with baseline-held precipitation phase and wet-volume integration."""
+    t_base, wind, sw, rh = met
+    # CRITICAL FIX: Compute baseline rain & snow BEFORE applying any air-temperature pulse
+    # so precipitation amount AND rain/snow phase remain 100% invariant across control and pulsed runs!
+    rain = np.where(t_base > 0.0, RAIN_RATE_M_D, 0.0)
+    snow = np.where(t_base <= 0.0, SNOW_RATE_M_D, 0.0)
+
+    t = t_base.copy()
     if pulse is not None:
         doy, amp, target_year = pulse
         mask = (DATES.year == target_year) & (DATES.dayofyear >= doy) & (DATES.dayofyear < doy + 14)
@@ -53,10 +62,6 @@ def run_glm(row, met, pulse=None, benthic_mode=0, sed_t_mean=None, fixed_zth_glm
     H = zmax - z_down
     A = area_profile(z_down, zmax, area, zmean)
     A[0] = 0.0
-
-    # Crest-balanced precipitation & snowfall so lake depth stays within ~0.5 m of zmax (no depth stretching!)
-    rain = np.where(t > 0.0, RAIN_RATE_M_D, 0.0)
-    snow = np.where(t <= 0.0, SNOW_RATE_M_D, 0.0)
 
     t_sed_deep = float(np.clip(sed_t_mean if sed_t_mean is not None else 5.0, 4.0, 10.0))
     sed_block = ""
@@ -177,26 +182,20 @@ def run_glm(row, met, pulse=None, benthic_mode=0, sed_t_mean=None, fixed_zth_glm
         ds.close()
         lc = pd.read_csv(csv_path)
 
-    # Verify exact native time alignment (reject unexplained missing days instead of silently duplicating)
-    # GLM writes daily snapshots at 24:00 of each day (time_hrs = 24, 48, ... or 0, 24, ...)
-    # Map each record cleanly to integer day offset from 2014-01-01
     day_offsets = np.rint(time_hrs / 24.0).astype(int)
     if (not len(day_offsets) or day_offsets[0] not in (0, 1)
             or not np.allclose(time_hrs, 24 * day_offsets, atol=1e-6, rtol=0)
             or not np.all(np.diff(day_offsets) == 1)):
         raise ValueError(f"Unexpected native GLM time axis for {row.lake_id}")
     if day_offsets[0] == 1:
-        day_offsets = day_offsets - 1  # end-of-day convention -> 0-based index for 2014-01-01
+        day_offsets = day_offsets - 1
     n_eval = len(DAYS)
-    # Index lookup for 2015-01-01 (day 365) through 2023-12-30/31
     idx_map = {int(do): i for i, do in enumerate(day_offsets)}
-    # Verify evaluation window covers at least 3286 of 3287 days (GLM stops at 00:00 of 2023-12-31)
     eval_offsets = np.arange(365, 365 + n_eval)
     present = [do for do in eval_offsets if int(do) in idx_map]
     if len(present) < n_eval - 1:
         raise RuntimeError(f"GLM {row.lake_id} missing evaluation days: got {len(present)}/{n_eval}")
 
-    # Native ice, snow, and water-level diagnostics from lake.csv (drop day 0 initial header if len == len(DATES)+1)
     lc_dates = pd.to_datetime(lc["time"].str.replace(" 24:00:00", "", regex=False).str.slice(0, 10))
     cols = ["Blue Ice Thickness", "White Ice Thickness", "Snow Thickness", "Lake Level"]
     native = lc.assign(date_norm=lc_dates).set_index("date_norm")[cols]
@@ -211,16 +210,27 @@ def run_glm(row, met, pulse=None, benthic_mode=0, sed_t_mean=None, fixed_zth_glm
     valid_lvl = lake_level[np.isfinite(lake_level)]
     level_min, level_max = float(valid_lvl.min()), float(valid_lvl.max())
 
-    # Interpolate on UNSTRETCHED physical depth below actual surface (0..zmax)
+    # Integrate STRICTLY over actual physical wet layers (no extrapolation beyond wet depth!)
+    zth_ref = float(row.zth_ref)
     dz = zmax / 96.0
     depth_grid = (np.arange(96) + 0.5) * dz
     temp_grid = np.full((n_eval, 96), np.nan, dtype=float)
+    wet_mask = np.zeros((n_eval, 96), dtype=bool)
+    ts_arr = np.full(n_eval, np.nan, dtype=float)
+    tb_arr = np.full(n_eval, np.nan, dtype=float)
+    qh = np.full(n_eval, np.nan, dtype=float)
+    qe = np.full(n_eval, np.nan, dtype=float)
+    # Store native layer profiles to also compute fixed_zth_glm accurately over exact wet layers
+    native_layers = []
 
     for k, do in enumerate(eval_offsets):
         if int(do) not in idx_map:
-            # Only the single final boundary midnight (2023-12-31) may be absent due to stop='2023-12-31 00:00:00'
             assert k == n_eval - 1, f"Unexpected interior missing day offset {do} on {row.lake_id}"
             temp_grid[k] = temp_grid[k - 1]
+            wet_mask[k] = wet_mask[k - 1]
+            ts_arr[k], tb_arr[k] = ts_arr[k - 1], tb_arr[k - 1]
+            qh[k], qe[k] = qh[k - 1], qe[k - 1]
+            native_layers.append(native_layers[-1])
             continue
         ti = idx_map[int(do)]
         nl = int(ns[ti])
@@ -230,35 +240,50 @@ def run_glm(row, met, pulse=None, benthic_mode=0, sed_t_mean=None, fixed_zth_glm
         t_lay = t_raw[ti, :nl]
         valid = np.isfinite(h_top) & np.isfinite(t_lay) & (h_top < 1e20) & (t_lay < 1e20)
         h_top, t_lay = h_top[valid], t_lay[valid]
-        level = h_top[-1]
+        level = float(h_top[-1])
         h_bot = np.concatenate(([0.0], h_top[:-1]))
         h_mid = 0.5 * (h_bot + h_top)
-        # Physical depth below surface (NO depth stretching!)
-        d_mid = np.clip(level - h_mid, 0.0, level)[::-1]
-        t_ord = t_lay[::-1]
-        temp_grid[k] = interp1d(
-            d_mid, t_ord, bounds_error=False, fill_value=(t_ord[0], t_ord[-1])
-        )(depth_grid)
+        dh = h_top - h_bot
+        # Exact physical depth below water surface & exact relative hypsographic area at height h_mid
+        d_mid = np.clip(level - h_mid, 0.0, level)
+        # Basin area at elevation h_mid above bottom = area_profile(zmax - h_mid) normalized by nominal surface area
+        a_rel = area_profile(np.clip(zmax - h_mid, 0.0, zmax), zmax, 1.0, zmean)
+        ts_arr[k] = float(t_lay[-1])
+        tb_arr[k] = float(t_lay[0])
 
-    zth_ref = float(row.zth_ref)
+        hyp_m = d_mid > zth_ref
+        qh[k] = float(4.184 * np.sum((t_lay[hyp_m] - 4.0) * dh[hyp_m] * a_rel[hyp_m]))
+        qe[k] = float(4.184 * np.sum((t_lay[~hyp_m] - 4.0) * dh[~hyp_m] * a_rel[~hyp_m]))
+        native_layers.append((d_mid, dh, a_rel, t_lay))
+
+        # Wet-only grid interpolation for baseline thermocline diagnosis
+        d_asc = d_mid[::-1]
+        t_asc = t_lay[::-1]
+        in_wet = depth_grid <= level
+        wet_mask[k] = in_wet
+        temp_grid[k, in_wet] = interp1d(
+            d_asc, t_asc, bounds_error=False, fill_value=(t_asc[0], t_asc[-1])
+        )(depth_grid[in_wet])
+
     if fixed_zth_glm is not None:
         zth_glm = float(fixed_zth_glm)
     else:
         summer = np.isin(DAYS.month, [6, 7, 8, 9])
-        strat = summer & ((temp_grid[:, 0] - temp_grid[:, -1]) >= 2.0)
-        zth_glm = (
-            float(np.clip(np.median(depth_grid[np.argmin(np.gradient(temp_grid[strat], axis=1), axis=1)]), 2.5, 0.7 * zmax))
-            if strat.sum() >= 20 else 0.35 * zmax
-        )
+        strat = summer & ((ts_arr - tb_arr) >= 2.0)
+        zths = []
+        for idx in np.flatnonzero(strat):
+            wm = wet_mask[idx]
+            if wm.sum() >= 6:
+                zths.append(float(depth_grid[wm][np.argmin(np.gradient(temp_grid[idx, wm]))]))
+        zth_glm = float(np.clip(np.median(zths), 2.5, 0.7 * zmax)) if len(zths) >= 20 else 0.35 * zmax
 
-    weight = area_profile(depth_grid, zmax, 1.0, zmean)
-    hyp_ref = depth_grid > zth_ref
-    hyp_glm = depth_grid > zth_glm
-    qh = 4.184 * dz * np.sum((temp_grid[:, hyp_ref] - 4.0) * weight[hyp_ref], axis=1)
-    qe = 4.184 * dz * np.sum((temp_grid[:, ~hyp_ref] - 4.0) * weight[~hyp_ref], axis=1)
-    qh_fixed_glm = 4.184 * dz * np.sum((temp_grid[:, hyp_glm] - 4.0) * weight[hyp_glm], axis=1)
+    qh_fixed_glm = np.empty(n_eval, dtype=float)
+    for k, (d_mid, dh, a_rel, t_lay) in enumerate(native_layers):
+        hyp_g = d_mid > zth_glm
+        qh_fixed_glm[k] = float(4.184 * np.sum((t_lay[hyp_g] - 4.0) * dh[hyp_g] * a_rel[hyp_g]))
+
     return dict(
-        ts=temp_grid[:, 0], tb=temp_grid[:, -1],
+        ts=ts_arr, tb=tb_arr,
         qh=qh, qe=qe, qt=qh + qe, qh_own=qh_fixed_glm,
         zth_ref=zth_ref, zth_glm=zth_glm,
         ice_total=ice_total, snow_thick=snow_thick,
@@ -354,14 +379,15 @@ def cache_fingerprint(row, sched_row) -> str:
         "cal_fwind": float(row.cal_fwind), "zth_ref": float(row.zth_ref),
         "doy_overturn": int(sched_row["doy_overturn"]), "doy_openmix": int(sched_row["doy_openmix"]),
         "doy_onset": int(sched_row["doy_onset"]), "doy_august": int(sched_row["doy_august"]),
-        "rain": RAIN_RATE_M_D, "snow": SNOW_RATE_M_D, "wind_scale": WIND_2M_TO_10M,
+        "rain_fixed_base": RAIN_RATE_M_D, "snow_fixed_base": SNOW_RATE_M_D,
+        "wind_scale": WIND_2M_TO_10M, "wet_vol_v12_2": True,
     }, sort_keys=True).encode())
     return h.hexdigest()[:20]
 
 
 def process_lake(row, sched_row):
     fp = cache_fingerprint(row, sched_row)
-    cache_dir = CACHE / "v12_1_glm_lakes"
+    cache_dir = CACHE / "v12_2_glm_unconfounded"
     cache_dir.mkdir(parents=True, exist_ok=True)
     safe_id = "".join(c if c.isalnum() else "_" for c in row.lake_id)
     ck = cache_dir / f"{safe_id}_{fp}.json"
@@ -375,7 +401,6 @@ def process_lake(row, sched_row):
     sed_t = float(np.mean(base0["tb"]))
     base1 = run_glm(row, met, pulse=None, benthic_mode=1, sed_t_mean=sed_t, fixed_zth_glm=zth_glm_fixed)
 
-    # Native GLM baseline diagnostics (ice, snow, water level, thermocline)
     doy_ov = int(sched_row["doy_overturn"])
     doy_om = int(sched_row["doy_openmix"])
     doy_on = int(sched_row["doy_onset"])
@@ -403,7 +428,6 @@ def process_lake(row, sched_row):
 
     windows = [("Overturn", doy_ov), ("OpenMix", doy_om), ("Onset", doy_on), ("August", doy_au)]
     rows = []
-    # Isolated fixed-forcing (+4 °C x 14 d) across 2017, 2019, 2021
     for yr in ISO_YEARS:
         for wname, wdoy in windows:
             if wname == "OpenMix" and doy_om == doy_ov:
@@ -420,7 +444,6 @@ def process_lake(row, sched_row):
                 "amplitude_C": 4.0, "matched_025": None, "zth_ref": base0["zth_ref"], "zth_glm": zth_glm_fixed, **m,
             })
 
-    # Conductive bottom-sediment heat-exchange sensitivity on 2019 isolated fixed-forcing pulse
     for wname, wdoy in [("OpenMix", doy_om), ("Onset", doy_on), ("August", doy_au)]:
         pert1 = run_glm(row, met, pulse=(wdoy, 4.0, 2019), benthic_mode=1, sed_t_mean=sed_t, fixed_zth_glm=zth_glm_fixed)
         m1 = extract_glm_metrics(base1, pert1, wdoy, 2019)
@@ -430,7 +453,6 @@ def process_lake(row, sched_row):
             "amplitude_C": 4.0, "matched_025": None, "zth_ref": base1["zth_ref"], "zth_glm": zth_glm_fixed, **m1,
         })
 
-    # Isolated Protocol B (+25.0 ± 0.25 MJ m^-2) on 2019 for OpenMix, Onset, August
     for wname, wdoy in [("OpenMix", doy_om), ("Onset", doy_on), ("August", doy_au)]:
         amp, val, ok, m = match_glm_storage(row, met, base0, wdoy, 2019)
         rows.append({
@@ -454,22 +476,20 @@ def main():
             d_rec, r_list = fut.result()
             all_diag.append(d_rec)
             all_rows.extend(r_list)
-            print(f"[GLM v12.1 DONE] {lid:28s} drawdown={d_rec['glm_max_drawdown_m']:.2f}m ice={d_rec['glm_max_ice_m']:.2f}m ({d_rec['glm_ice_days_yr']:5.1f} d/yr)", flush=True)
+            print(f"[GLM V12.2 DONE] {lid:28s} drawdown={d_rec['glm_max_drawdown_m']:.2f}m ice={d_rec['glm_max_ice_m']:.2f}m ({d_rec['glm_ice_days_yr']:5.1f} d/yr)", flush=True)
 
     df_diag = pd.DataFrame(all_diag).sort_values("lake_id").reset_index(drop=True)
     df_glm = pd.DataFrame(all_rows).sort_values(["protocol", "target_year", "lake_id", "window"]).reset_index(drop=True)
+    assert len(df_diag) == 22 and len(df_glm) == 396
     df_diag.to_csv(DATA / "v12_glm_22lakes_baseline_diagnostics.csv", index=False)
     df_glm.to_csv(DATA / "v12_glm_22lakes_isolated_pulses.csv", index=False)
 
-    # Side-by-side summary vs Simstrat
     sim_iso = pd.read_csv(DATA / "v12_simstrat_22lakes_isolated_pulses.csv", float_precision="round_trip")
     simA = sim_iso[sim_iso.protocol == "A_isolated"].groupby(["lake_id", "window"], as_index=False)[["d_qh_7", "d_qh_30", "d_qh_90", "d_qh_summer"]].mean()
     glmA = df_glm[df_glm.protocol == "A_isolated_GLM"].groupby(["lake_id", "window"], as_index=False)[["d_qh_7", "d_qh_30", "d_qh_90", "d_qh_own_7", "d_qh_own_30", "d_qh_own_90", "d_qh_summer"]].mean()
 
     comp = []
-    print("\n=== GLM v12.1 (CONSTANT WATER LEVEL + NATIVE ICE + FIXED BASELINE ZTH) HEADLINES ===")
-    print(f"Max water-level drawdown across all 22 lakes: {df_diag.glm_max_drawdown_m.max():.3f} m (median {df_diag.glm_max_drawdown_m.median():.3f} m)")
-    print(f"GLM lakes forming winter ice (>1 cm): {(df_diag.glm_ice_days_yr >= 5).sum()}/22 (max ice {df_diag.glm_max_ice_m.max():.3f} m)")
+    print("\n=== GLM V12.2 UNCONFOUNDED (BASELINE-HELD PRECIP PHASE + WET-VOLUME INTEGRAL) HEADLINES ===")
     for w1 in ("Overturn", "OpenMix"):
         for lag_col in ["d_qh_7", "d_qh_30", "d_qh_90", "d_qh_summer"]:
             sp = simA.pivot(index="lake_id", columns="window", values=lag_col)
@@ -482,47 +502,25 @@ def main():
                 "glm_mean": float(gd.mean()), "glm_med": float(gd.median()), "glm_pos": int((gd > 0).sum()), "glm_p": float(exact(gd.to_numpy())),
                 "cross_model_spearman": float(sd.corr(gd, method="spearman")),
                 "cross_model_pearson": float(sd.corr(gd, method="pearson")),
+                "paired_model_diff_p": float(exact((sd - gd).to_numpy())),
             })
             if lag_col in ("d_qh_7", "d_qh_30", "d_qh_90"):
-                print(f"  {w1:8s}-Onset {lag_col:8s} | Simstrat: {sd.mean():+6.2f} ({(sd>0).sum()}/22, P={exact(sd.to_numpy()):.2e}) | GLM: {gd.mean():+6.2f} ({(gd>0).sum()}/22, P={exact(gd.to_numpy()):.2e}) | rho={sd.corr(gd, method='spearman'):.3f}")
+                print(f"  {w1:8s}-Onset {lag_col:8s} | Simstrat: {sd.mean():+6.2f} ({(sd>0).sum()}/22, P={exact(sd.to_numpy()):.2e}) | GLM: {gd.mean():+6.2f} ({(gd>0).sum()}/22, P={exact(gd.to_numpy()):.2e}) | rho={sd.corr(gd, method='spearman'):.3f} | diffP={exact((sd-gd).to_numpy()):.3f}")
 
-    # Fixed baseline GLM thermocline sensitivity!
-    for w1 in ("Overturn", "OpenMix"):
-        gp_own = glmA.pivot(index="lake_id", columns="window", values="d_qh_own_30")
-        gd_own = gp_own[w1] - gp_own["Onset"]
-        print(f"  GLM FIXED-baseline-zth {w1:8s}-Onset d30: mean={gd_own.mean():+.2f}, med={gd_own.median():+.2f}, pos={(gd_own>0).sum()}/22, P={exact(gd_own.to_numpy()):.3e}")
-
-    # Sediment heat sensitivity on 2019
-    g0 = df_glm[(df_glm.protocol == "A_isolated_GLM") & (df_glm.target_year == 2019)].pivot(index="lake_id", columns="window", values="d_qh_30")
-    g1 = df_glm[df_glm.protocol == "A_isolated_GLM_sed"].pivot(index="lake_id", columns="window", values="d_qh_30")
-    d0 = g0["OpenMix"] - g0["Onset"]
-    d1 = g1["OpenMix"] - g1["Onset"]
-    print(f"  GLM 2019 sed=0 vs sed=1 d30: sed=0={d0.mean():+.2f} ({(d0>0).sum()}/22, P={exact(d0.to_numpy()):.3e}) | sed=1={d1.mean():+.2f} ({(d1>0).sum()}/22, P={exact(d1.to_numpy()):.3e}) | paired diff P={exact((d1-d0).to_numpy()):.3f}")
-
-    # GLM Protocol B matched (2019)
     glmB = df_glm[df_glm.protocol == "B_isolated_GLM"]
     ok_b = glmB.pivot(index="lake_id", columns="window", values="matched_025")
     ids_b = ok_b.index[ok_b["OpenMix"] & ok_b["Onset"]]
     p30b = glmB.pivot(index="lake_id", columns="window", values="d_qh_30").loc[ids_b]
     d30b = p30b["OpenMix"] - p30b["Onset"]
-    print(f"  GLM Protocol B matched OpenMix-Onset (n={len(ids_b)}/22): d30={d30b.mean():+.2f} (med {d30b.median():+.2f}, pos={(d30b>0).sum()}/{len(ids_b)}, P={exact(d30b.to_numpy()):.3e})")
-    # Common matched subset between Simstrat & GLM!
-    simB = sim_iso[sim_iso.protocol == "B_isolated"]
-    ok_sb = simB.pivot(index="lake_id", columns="window", values="matched_025")
-    common_ids = ok_b.index[ok_b["OpenMix"] & ok_b["Onset"] & ok_sb["OpenMix"] & ok_sb["Onset"]]
-    if len(common_ids) >= 2:
-        sd_c = simB.pivot(index="lake_id", columns="window", values="d_qh_30").loc[common_ids]
-        gd_c = glmB.pivot(index="lake_id", columns="window", values="d_qh_30").loc[common_ids]
-        s_diff = sd_c["OpenMix"] - sd_c["Onset"]
-        g_diff = gd_c["OpenMix"] - gd_c["Onset"]
-        print(f"  Common matched B subset (n={len(common_ids)}): Simstrat={s_diff.mean():+.2f} (P={exact(s_diff.to_numpy()):.4g}) | GLM={g_diff.mean():+.2f} (P={exact(g_diff.to_numpy()):.4g})")
+    print(f"  GLM B matched OpenMix-Onset (n={len(ids_b)}/22): d30={d30b.mean():+.2f} (med {d30b.median():+.2f}, pos={(d30b>0).sum()}/{len(ids_b)}, P={exact(d30b.to_numpy()):.4g})")
 
     comp.append({
         "metric": "d_qh_30", "protocol": "B_isolated_25MJ_OpenMix_minus_Onset", "n": len(ids_b),
         "simstrat_mean": np.nan, "simstrat_med": np.nan, "simstrat_pos": np.nan, "simstrat_p": np.nan,
         "glm_mean": float(d30b.mean()), "glm_med": float(d30b.median()), "glm_pos": int((d30b > 0).sum()), "glm_p": float(exact(d30b.to_numpy())),
-        "cross_model_spearman": np.nan, "cross_model_pearson": np.nan,
+        "cross_model_spearman": np.nan, "cross_model_pearson": np.nan, "paired_model_diff_p": np.nan,
     })
+    assert len(comp) == 9
     pd.DataFrame(comp).to_csv(DATA / "v12_twomodel_diode_comparison.csv", index=False)
 
 

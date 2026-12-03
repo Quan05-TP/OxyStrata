@@ -1,0 +1,106 @@
+{
+  "crs": "EPSG:4326", 
+  "rotoiti_rotoma_geodesic_km": 15.001, 
+  "rasters": {
+    "sat_nz_rotorua_taupo_wgs84": {
+      "requested_bbox": [
+        175.6, 
+        -38.95, 
+        176.75, 
+        -37.9
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        175.60000000000002, 
+        -38.97386363636363, 
+        176.75000000000003, 
+        -37.876136363636355
+      ], 
+      "file": "v12_gis_wgs84/sat_nz_rotorua_taupo_wgs84.png", 
+      "size": [
+        1100, 
+        1050
+      ]
+    }, 
+    "topo_swiss_alpine_wgs84": {
+      "requested_bbox": [
+        6.4, 
+        45.75, 
+        9.3, 
+        47.35
+      ], 
+      "service": "World_Terrain_Base", 
+      "bbox": [
+        6.400000000000003, 
+        45.510833333333345, 
+        9.300000000000004, 
+        47.58916666666668
+      ], 
+      "file": "v12_gis_wgs84/topo_swiss_alpine_wgs84.png", 
+      "size": [
+        1200, 
+        860
+      ]
+    }, 
+    "sat_swiss_alpine_wgs84": {
+      "requested_bbox": [
+        6.4, 
+        45.75, 
+        9.3, 
+        47.35
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        6.400000000000003, 
+        45.510833333333345, 
+        9.300000000000004, 
+        47.58916666666668
+      ], 
+      "file": "v12_gis_wgs84/sat_swiss_alpine_wgs84.png", 
+      "size": [
+        1200, 
+        860
+      ]
+    }, 
+    "sat_biwa_japan_wgs84": {
+      "requested_bbox": [
+        135.75, 
+        34.95, 
+        136.45, 
+        35.55
+      ], 
+      "service": "World_Imagery", 
+      "bbox": [
+        135.75, 
+        34.95, 
+        136.45, 
+        35.55
+      ], 
+      "file": "v12_gis_wgs84/sat_biwa_japan_wgs84.png", 
+      "size": [
+        1050, 
+        900
+      ]
+    }, 
+    "world_shaded_relief_wgs84": {
+      "requested_bbox": [
+        -180.0, 
+        -64.0, 
+        180.0, 
+        76.0
+      ], 
+      "service": "World_Shaded_Relief", 
+      "bbox": [
+        -179.99999999999997, 
+        -68.99999999999999, 
+        179.99999999999997, 
+        80.99999999999999
+      ], 
+      "file": "v12_gis_wgs84/world_shaded_relief_wgs84.png", 
+      "size": [
+        2400, 
+        1000
+      ]
+    }
+  }
+}

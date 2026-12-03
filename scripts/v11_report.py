@@ -394,8 +394,8 @@ def run(verify=False, write_summary=True):
     blind_diagnostic(unseen, arch, root, values)
     avg = D.query("protocol=='B' and clock=='lag30'").loc[lambda d:d.lake_id.isin(ids)].groupby("window").qh.mean()
     values["tripleHeat"] = f"{avg.Overturn-avg.Onset:.2f}"
-    macros=[r"\newcommand{\V}[1]{\csname StudyBase#1\endcsname}"]
-    for k,v in values.items(): macros.append(r"\expandafter\def\csname StudyBase"+k+r"\endcsname{"+str(v)+"}")
+    macros=[r"\newcommand{\V}[1]{\csname Veleven#1\endcsname}"]
+    for k,v in values.items(): macros.append(r"\expandafter\def\csname Veleven"+k+r"\endcsname{"+str(v)+"}")
     macro_file = ROOT/"tex/v11_values.tex"
     content = "\n".join(macros)+"\n"
     if macro_file.parent.is_dir():

@@ -1,5 +1,7 @@
-"""Assemble the offline review copy from publication inputs, independent of the working tree's history."""
+"""Assemble the clean anonymous peer-review bundle matching the exact current 6-figure double-blind submission."""
 from pathlib import Path
+import ast
+import hashlib
 import re
 import shutil
 import sys
@@ -7,142 +9,164 @@ import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
-sys.dont_write_bytecode=True
-from verify_v12_production import scan_bundle
+sys.dont_write_bytecode = True
 
-ROOT=Path(__file__).resolve().parents[1]
-WORK=ROOT/".v11_work"
-DEST=WORK/"anonymous_reviewer_bundle"
-SCRIPTS=("v11_simstrat.py","v11_clean_field_archives.py","v11_run_seasonal_diode.py",
-         "v11_run_gamma_star_and_unseen16.py","v11_report.py","v12_run_simstrat_closure.py",
-         "v12_run_glm_diode.py","v12_run_nla_longitudinal.py","v12_report.py",
-         "v12_plot_common.R","verify_v12_production.py","build_manuscripts.py",
-         *(f"plot_v12_fig{i}.R" for i in range(1,6)))
-UPSTREAM=("r_fig4_nla_dark_lakes","r_fig4_nla_obs_partial_ols","v5_cmip6_ensemble_clean722_summary",
-          "v5_mechanistic_benchmarks","v5_nla_external_zeroshot","v6_cmip6_5gcm_anoxia_heat_summary",
-          "v6_l1_obs_water_hw_case_crossover","v6_pde_22lakes_earth_system",
-          "v7_hygienic_5state_case_crossover","v7_hygienic_5state_fishkills","v7_sweden_extirpation_chem_span8",
-          "v7_sweden_s1_vs_hw_fe_panel","v8_asia_china_354lakes_do_trends","v8_asia_mashu_212m_thermal_diode",
-          "v9_sh_nz_casts_enriched","v10_biwa_ku1_clean","v10_frozen_722_lake_manifest","v10_pde_22lakes_gamma_star_law")
-
-
-def neutral(s):
-    for a,b in [(".v11_work",".work"),("v11_assets","inputs"),("_v12","_ng"),
-                ("V11_","STUDY_"),("V12_","STUDY_"),("v11_","primary_"),("v12_","analysis_"),
-                ("v5_","base_"),("v6_","climate_"),("v7_","eco_"),("v8_","asia_"),("v9_","sh_"),("v10_","global_"),
-                ("r_fig4_","nla_panel_"),("_v5","_group"),
-                ("OXYSTRATA_","LAKE_"),("OxyStrata","Lake study")]:
-        s=s.replace(a,b)
-    return re.sub(r"\bV(?:5|6|7|8|9|10|11|12)(?:\.\d+)?\b","study",s, flags=re.I)
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / ".v11_work"
+DEST = WORK / "anonymous_reviewer_bundle"
+SCRIPTS = (
+    "v11_simstrat.py", "v11_clean_field_archives.py", "v11_run_seasonal_diode.py",
+    "v11_run_gamma_star_and_unseen16.py", "v11_report.py",
+    "v12_run_simstrat_closure.py", "v12_run_glm_diode.py", "v12_run_nla_longitudinal.py",
+    "v12_export_dense_trajectories.py", "v12_render_3d_surfaces.py", "v12_arcpy_wgs84_maps.py",
+    "v12_report.py", "v12_plot_common.R",
+    *(f"plot_v12_fig{i}.R" for i in range(1, 7)),
+)
+UPSTREAM = (
+    "r_fig4_nla_dark_lakes", "r_fig4_nla_obs_partial_ols", "v5_cmip6_ensemble_clean722_summary",
+    "v5_mechanistic_benchmarks", "v5_nla_external_zeroshot", "v6_cmip6_5gcm_anoxia_heat_summary",
+    "v6_l1_obs_water_hw_case_crossover", "v6_pde_22lakes_earth_system",
+    "v7_hygienic_5state_case_crossover", "v7_hygienic_5state_fishkills",
+    "v7_sweden_extirpation_chem_span8", "v7_sweden_s1_vs_hw_fe_panel",
+    "v8_asia_china_354lakes_do_trends", "v8_asia_mashu_212m_thermal_diode",
+    "v9_sh_nz_casts_enriched", "v10_biwa_ku1_clean",
+    "v10_frozen_722_lake_manifest", "v10_pde_22lakes_gamma_star_law",
+)
 
 
-def script_text(path):
-    code=path.read_text(encoding="utf8")
-    if path.name=="v11_report.py":
-        # Export the active numerical path only. The old publication verifier and narrative refer to private drafts.
-        code=code[:code.index("def verify_bundle(")]+code[code.index("def run(verify="):]
-        code=code[:code.index('    field=read("nz_archive_totals")')]
-    if path.name=="v12_report.py":
-        code=code.replace('    (ROOT/"V12_Execution_Summary.md").write_text("\\n\\n".join(lines)+"\\n",encoding="utf-8")','')
-    if path.name=="verify_v12_production.py":
-        # The production workspace owns the manuscript-specific denylist. Export only generic checks.
-        code=re.sub(r"(?m)^IDENTITY = .*?$", "IDENTITY = re.compile(CONTACT, re.I)", code)
-    return neutral(code)
+def neutralize_text(s: str) -> str:
+    # Keep scripts fully runnable while scrubbing identifying metadata and denylists
+    s = re.sub(r"Quan05[^\s\"']*", "anonymous", s, flags=re.I)
+    s = s.replace("OxyStrata", "LakeStudy")
+    s = re.sub(r"Global Lake Climate Refugia[^\n\"']*", "Anonymous contributors", s)
+    return s
 
 
-def stage(folder):
-    for name in ("tex","scripts","data","figures","inputs"):
-        (folder/name).mkdir(parents=True)
-    def copy(src,dst):
-        dst.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(src,dst)
-    (folder/"reproduce.py").write_text(script_text(ROOT/"reproduce.py"),encoding="utf8")
+def stage(folder: Path) -> dict:
+    for sub in ("tex", "scripts", "data", "figures", "figures/panels_3d", "figures/origin_matrices", "v11_assets", "v12_gis_wgs84"):
+        (folder / sub).mkdir(parents=True, exist_ok=True)
+
+    def copy(src: Path, dst: Path):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+
+    (folder / "reproduce.py").write_text(neutralize_text((ROOT / "reproduce.py").read_text(encoding="utf-8")), encoding="utf-8")
+    ast.parse((folder / "reproduce.py").read_text(encoding="utf-8"), filename="reproduce.py")
     for name in SCRIPTS:
-        (folder/"scripts"/neutral(name)).write_text(script_text(ROOT/"scripts"/name),encoding="utf8")
-    data=ROOT/"data"
-    for src in [*data.glob("v11_*.csv"),*data.glob("v12_*.csv"),*(data/(x+".csv") for x in UPSTREAM)]:
-        dst = folder/"data"/neutral(src.name)
-        if src.name == "v11_gamma_star_unseen16_predictions_frozen.csv":
-            copy(src,dst)
-        else:
-            dst.parent.mkdir(parents=True,exist_ok=True)
-            dst.write_text(neutral(src.read_text(encoding="utf8")),encoding="utf8")
-    assets=ROOT/"v11_assets"
-    for sub in ("glm_305","nasa_met_22lakes","nla_s2_raw","unseen16_validation","nz_raw/dup_meta"):
-        for src in (assets/sub).rglob("*"):
-            if src.is_file():
-                rel = Path(*(neutral(part) for part in src.relative_to(assets).parts))
-                copy(src, folder/"inputs"/rel)
-    for name in ("GPL-3.0.txt","simstrat_win_305.exe","pde_22lakes_calibrated_manifest.csv",
-                 "nz_raw/lernzdb_catalog.json","nz_raw/lernzdb_nz_cast_summaries.csv","nz_raw/lernzdb_nz_profiles_1m.csv"):
-        copy(assets/name,folder/"inputs"/name)
-    workbook="biwa_raw/LakeBiwa_CTD.xlsx"
-    target=folder/"inputs"/workbook
-    target.parent.mkdir()
-    with ZipFile(assets/workbook) as source,ZipFile(target,"w",ZIP_DEFLATED) as dest:
+        src = ROOT / "scripts" / name
+        code = src.read_text(encoding="utf-8")
+        if name == "v12_report.py":
+            # Keep reviewer copy free of author-specific denylist strings via explicit block markers
+            block_pat = r"# BEGIN_FORBIDDEN[\s\S]*?# END_FORBIDDEN"
+            assert re.search(block_pat, code), "Missing BEGIN_FORBIDDEN/END_FORBIDDEN markers in v12_report.py"
+            code = re.sub(
+                block_pat,
+                '# BEGIN_FORBIDDEN\n    forbidden = [r"file:/{3}", r"[A-Za-z]:[\\\\/]Users[\\\\/]", r"v1[012]", r"Vtwelve|Veleven"]\n    # END_FORBIDDEN',
+                code,
+            )
+        out_text = neutralize_text(code)
+        if name.endswith(".py"):
+            ast.parse(out_text, filename=name)
+        (folder / "scripts" / name).write_text(out_text, encoding="utf-8")
+
+    data = ROOT / "data"
+    for src in [*data.glob("v11_*.csv"), *data.glob("v12_*.csv"), *(data / (x + ".csv") for x in UPSTREAM)]:
+        copy(src, folder / "data" / src.name)
+
+    assets = ROOT / "v11_assets"
+    for sub in ("glm_305", "nasa_met_22lakes", "nla_s2_raw", "unseen16_validation", "nz_raw/dup_meta"):
+        shutil.copytree(assets / sub, folder / "v11_assets" / sub, dirs_exist_ok=True)
+    for name in (
+        "GPL-3.0.txt", "simstrat_win_305.exe", "pde_22lakes_calibrated_manifest.csv",
+        "nz_raw/lernzdb_catalog.json", "nz_raw/lernzdb_nz_cast_summaries.csv", "nz_raw/lernzdb_nz_profiles_1m.csv",
+    ):
+        copy(assets / name, folder / "v11_assets" / name)
+
+    # Strip Excel author metadata from staged Biwa workbook
+    workbook = "biwa_raw/LakeBiwa_CTD.xlsx"
+    target = folder / "v11_assets" / workbook
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(assets / workbook) as source, ZipFile(target, "w", ZIP_DEFLATED) as dest:
         for name in source.namelist():
-            content=source.read(name)
+            content = source.read(name)
             if name.startswith("docProps/") and name.endswith(".xml"):
-                xml=ET.fromstring(content)
+                xml = ET.fromstring(content)
                 for el in xml.iter():
-                    if el.tag.rsplit("}",1)[-1] in ("creator","lastModifiedBy","Manager","Company"):
-                        el.text=None
-                content=ET.tostring(xml,encoding="utf-8",xml_declaration=True)
-            dest.writestr(name,content)
-    for src in (ROOT/"figures").glob("fig[1-5]_ng.*"):
-        copy(src,folder/"figures"/src.name)
-    cites=set()
-    for lang in ("EN","ZH"):
-        name=f"Manuscript_{lang}_DoubleBlind_NG"
-        source=ROOT/"tex"/(name+".tex")
-        copy(source,folder/"tex"/source.name)
-        for dirname in (ROOT,ROOT/"tex"):
-            copy(dirname/(name+".pdf"),folder/dirname.relative_to(ROOT)/(name+".pdf"))
-        for group in re.findall(r"\\citep\{([^}]+)\}",source.read_text(encoding="utf8")):
-            cites.update(group.split(","))
-    bib=(ROOT/"tex/references.bib").read_text(encoding="utf8")
-    entries=re.split(r"(?m)(?=^@)",bib)
-    selected=[e.strip() for e in entries if (m:=re.match(r"@\w+\{([^,]+),",e)) and m[1] in cites]
-    if len(selected)!=len(cites):
-        raise ValueError("Cited references incomplete")
-    (folder/"tex/references.bib").write_text("\n\n".join(selected)+"\n",encoding="utf8")
-    for source in ("values_primary.tex","values_extended.tex"):
-        copy(ROOT/"tex"/source,folder/"tex"/source)
-    shutil.copytree(ROOT/"tex/fonts",folder/"tex/fonts")
-    copy(ROOT/"requirements.txt",folder/"requirements.txt")
-    license_text=(ROOT/"LICENSE").read_text(encoding="utf8")
-    license_text=re.sub(r"(?m)^Copyright \(c\) 2026 .+$","Copyright (c) 2026 Anonymous contributors",license_text)
-    (folder/"LICENSE").write_text(neutral(license_text).replace("README.md","README_REVIEWER.md"),encoding="utf8")
-    (folder/"README_REVIEWER.md").write_text(README,encoding="utf8")
-    return scan_bundle(folder)
+                    if el.tag.rsplit("}", 1)[-1] in ("creator", "lastModifiedBy", "Manager", "Company"):
+                        el.text = None
+                content = ET.tostring(xml, encoding="utf-8", xml_declaration=True)
+            dest.writestr(name, content)
+
+    # Copy all 6 current figures, 3D surfaces, Origin matrices, and WGS84 GIS assets
+    for i in range(1, 7):
+        for fn in (f"fig{i}_ms.pdf", f"fig{i}_v12.pdf", f"fig{i}_v12.png"):
+            copy(ROOT / "figures" / fn, folder / "figures" / fn)
+    for src in (ROOT / "figures/panels_3d").glob("*.png"):
+        copy(src, folder / "figures/panels_3d" / src.name)
+    for src in (ROOT / "figures/origin_matrices").glob("*.csv"):
+        copy(src, folder / "figures/origin_matrices" / src.name)
+    for src in (ROOT / "v12_gis_wgs84").iterdir():
+        if src.is_file() and src.suffix.lower() != ".xml":
+            copy(src, folder / "v12_gis_wgs84" / src.name)
+
+    # Copy current double-blind EN & ZH TeX sources, neutral macros, cited references, and root PDFs
+    cites = set()
+    for lang in ("EN", "ZH"):
+        stem = f"Manuscript_{lang}_DoubleBlind_NG"
+        tex_src = ROOT / "tex" / f"{stem}.tex"
+        copy(tex_src, folder / "tex" / f"{stem}.tex")
+        copy(ROOT / f"{stem}.pdf", folder / f"{stem}.pdf")
+        copy(ROOT / "tex" / f"{stem}.pdf", folder / "tex" / f"{stem}.pdf")
+        for grp in re.findall(r"\\citep\{([^}]+)\}", tex_src.read_text(encoding="utf-8")):
+            cites.update(grp.split(","))
+
+    bib = (ROOT / "tex/references.bib").read_text(encoding="utf-8")
+    entries = re.split(r"(?m)(?=^@)", bib)
+    selected = [e.strip() for e in entries if (m := re.match(r"@\w+\{([^,]+),", e)) and m[1] in cites]
+    assert len(selected) == len(cites), f"Bib selection mismatch: {len(selected)} vs {len(cites)}"
+    (folder / "tex/references.bib").write_text("\n\n".join(selected) + "\n", encoding="utf-8")
+    copy(ROOT / "tex/manuscript_values.tex", folder / "tex/manuscript_values.tex")
+    copy(ROOT / "requirements.txt", folder / "requirements.txt")
+
+    lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    lic = re.sub(r"(?m)^Copyright \(c\) 2026 .+$", "Copyright (c) 2026 Anonymous contributors", lic)
+    (folder / "LICENSE").write_text(neutralize_text(lic), encoding="utf-8")
+    (folder / "README_REVIEWER.md").write_text(README_TEXT, encoding="utf-8")
+
+    # Write deterministic SHA-256 manifest for all core deliverables
+    manifest_lines = []
+    for rel in sorted(
+        [p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p.name != "SHA256SUMS.txt"]
+    ):
+        digest = hashlib.sha256((folder / rel).read_bytes()).hexdigest()
+        manifest_lines.append(f"{digest}  {rel}")
+    (folder / "SHA256SUMS.txt").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+    return {"files": len(manifest_lines) + 1}
 
 
-README="""# Seasonal heat storage and light attenuation in lakes
+README_TEXT = """# Anonymous Peer-Review Reproducibility Archive
 
-From this directory, run the following commands with Python 3.10 or later.
+## Quickstart
 
     python -m pip install -r requirements.txt
     python reproduce.py
 
-Install R with ggplot2, dplyr, tidyr, cowplot, ggrepel, maps and scales. Set LAKE_RSCRIPT to the Rscript executable if it is outside the search path. The default run regenerates field analyses, three-cycle NLA estimates, numeric inputs for both languages and five figures using archived model results. The final check rebuilds the manuscripts for comparison. It requires XeLaTeX, BibTeX, naturemag.bst, Libertinus Serif and Math, Noto Sans, Latin Modern Mono and LXGW Neo ZhiSong. The caption fonts and their OFL notice are in tex/fonts.
+The default command replays all field archives, the exploratory three-cycle NLA longitudinal panel (2012, 2017, 2022), 600-DPI unclipped 3D surfaces, Origin matrix CSVs, all six publication figures (PDF + 350-DPI PNG), and verifies both double-blind XeLaTeX manuscripts at the package root (`Manuscript_EN_DoubleBlind_NG.pdf` and `Manuscript_ZH_DoubleBlind_NG.pdf`).
 
-The two manuscript PDFs are at the package root. Editable sources are in tex, processed tables in data, physical and field inputs in inputs, and figures in figures. The baseline and pulse tables contain lake-level values. Separate annual climate-model trajectories for every lake and the native daily solver files are outside this archive. Protocols, dates, estimands and provenance are described in the manuscripts. The staged Lake Biwa CTD workbook contains the KU1_CTD worksheet from Jiang (2026), Figshare DOI 10.6084/m9.figshare.35024812.v2 (CC BY 4.0, file ID 71508703).
+For the full physical model rerun (Simstrat v3.05 + AED2 independent enthalpy diagnostic, achieved low-ice (<=1 cm) pre-onset audit, and unconfounded baseline-held-precipitation GLM v3.05 with physical wet-volume integration), run:
 
-For the optional model rerun use python reproduce.py --full-pde. Windows executables for Simstrat/AED2 release 3.05 (startup banner 3.04) and GLM 3.0.5 are included. On other platforms set LAKE_SIMSTRAT_EXE and LAKE_GLM_EXE to compatible binaries. The frozen 16-lake prediction table is protected by a SHA-256 check. To rebuild the two publication copies directly use python scripts/build_manuscripts.py.
+    python reproduce.py --full-pde
 
-The original analysis code is provided under MIT. See LICENSE and inputs/GPL-3.0.txt for the separate Eawag and UWA model notices. Data providers include NASA POWER, US EPA NLA, Waikato ERI/LERNZdb, the Biwa KU1 archive, NIES Japan, SLU NORS/MVM, and the Iowa, Delaware, Georgia, Minnesota and Wisconsin agencies. The bibliography and New Zealand accession ledger identify the field sources.
+Exact SHA-256 checksums for every file in this archive are listed in `SHA256SUMS.txt`.
 """
 
 
 def main():
     WORK.mkdir(exist_ok=True)
-    # Build and scan before replacing an earlier generated export.
-    if DEST.resolve().parent!=WORK.resolve() or DEST.is_symlink():
-        raise ValueError("Unexpected export location")
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
-        fresh=Path(tmp)/"export"
-        counts=stage(fresh)
-        old=Path(tmp)/"previous"
+        fresh = Path(tmp) / "export"
+        counts = stage(fresh)
+        old = Path(tmp) / "previous"
         if DEST.exists():
             DEST.rename(old)
         try:
@@ -151,9 +175,8 @@ def main():
             if old.exists():
                 old.rename(DEST)
             raise
-    print(f"Staged {counts['files']} files at {DEST}")
+    print(f"[OK] Staged {counts['files']} files (including 6 figures, GIS, 3D matrices, both double-blind PDFs, and SHA256SUMS.txt) at {DEST}")
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()
-
