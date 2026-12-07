@@ -30,10 +30,15 @@ CORE_SCRIPTS = (
     "03_phase2a_wind_storm_falsification.py",
     "03b_phase2a_glm_shared_storms.py",
     "04_phase2b_coupled_do_falsification.py",
-    "06a_phase3_symmix_oxy_150lakes.py",
-    "06b_phase3_simstrat_150lakes.py",
-    "06c_phase3_glm_150lakes.py",
-    "07_phase3_3model_synthesis.py",
+    "05a_sample_280lakes_hydrolakes.py",
+    "05b_fetch_280lakes_native_weather.py",
+    "05c_audit_freshwater_and_countries.py",
+    "05d_audit_geometry_and_freshwater_v2.py",
+    "05e_audit_final_whole_basin_261.py",
+    "06a_phase3_geogate_280lakes.py",
+    "06b_phase3_simstrat_280lakes.py",
+    "06c_phase3_glm_280lakes.py",
+    "07_phase3_3model_synthesis_280.py",
 )
 
 ECO_DATA = ("v11_l1_strata.csv", "v11_us_kills.csv", "v11_sweden_fe.csv")
@@ -86,22 +91,37 @@ def stage(folder: Path) -> dict:
         ast.parse(out_txt, filename=name)
         (folder / "scripts" / "ng85_core" / name).write_text(out_txt, encoding="utf-8")
 
+    probe_dir = ROOT / "scripts" / "probe_repair"
+    if probe_dir.is_dir():
+        (folder / "scripts" / "probe_repair").mkdir(parents=True, exist_ok=True)
+        for src in sorted(probe_dir.glob("*.py")):
+            out_txt = neutralize_text(src.read_text(encoding="utf-8"))
+            ast.parse(out_txt, filename=src.name)
+            (folder / "scripts" / "probe_repair" / src.name).write_text(out_txt, encoding="utf-8")
+
     data = ROOT / "data"
-    for src in [*sorted(data.glob("ng85_*.csv")), *sorted(data.glob("ng85_*.json"))]:
-        copy(src, folder / "data" / src.name)
+    for pat in ("ng85_*.csv", "ng85_*.json", "ng90_*.csv", "ng90_*.json"):
+        for src in sorted(data.glob(pat)):
+            # Exclude obsolete 150-lake Phase 3 files from anonymous 280-lake submission bundle
+            if "150lakes" in src.name or src.name in ("ng85_phase3_symmix_annual.csv", "ng85_phase3_simstrat_annual.csv", "ng85_phase3_glm_annual.csv", "ng85_phase3_3model_paired_deltas.csv", "ng85_phase3_3model_synthesis_report.json", "ng85_phase3_stratification_diode.csv", "ng85_phase3_focal_daily_complete.csv", "ng85_phase3_symmix_closure.json"):
+                continue
+            copy(src, folder / "data" / src.name)
     for name in ECO_DATA:
         copy(data / name, folder / "data" / name)
 
     for i in range(1, 5):
         for fn in (f"fig{i}_ms.pdf", f"fig{i}_v12.pdf", f"fig{i}_v12.png"):
             copy(ROOT / "figures" / fn, folder / "figures" / fn)
-    for src in sorted((ROOT / "figures" / "panels_3d").glob("ng85_*.png")):
-        copy(src, folder / "figures" / "panels_3d" / src.name)
-    for src in sorted((ROOT / "figures" / "origin_matrices").glob("ng85_*.csv")):
-        copy(src, folder / "figures" / "origin_matrices" / src.name)
-    for src in sorted((ROOT / "v12_gis_wgs84").glob("ng85_*")):
-        if src.is_file() and src.suffix.lower() != ".xml":
-            copy(src, folder / "v12_gis_wgs84" / src.name)
+    for src in sorted((ROOT / "figures" / "panels_3d").glob("ng85_3d_signflip_*.png")):
+        if src.name in ("ng85_3d_signflip_simstrat.png", "ng85_3d_signflip_geogate.png"):
+            copy(src, folder / "figures" / "panels_3d" / src.name)
+    for src in sorted((ROOT / "figures" / "origin_matrices").glob("ng85_matrix_3d_*.csv")):
+        if "symmix" not in src.name:
+            copy(src, folder / "figures" / "origin_matrices" / src.name)
+    for pat in ("ng85_*", "ng90_*"):
+        for src in sorted((ROOT / "v12_gis_wgs84").glob(pat)):
+            if src.is_file() and src.suffix.lower() != ".xml" and "150lakes" not in src.name:
+                copy(src, folder / "v12_gis_wgs84" / src.name)
 
     cites: set[str] = set()
     for lang in ("EN", "ZH"):
@@ -151,18 +171,18 @@ README_TEXT = """# Anonymous Peer-Review Reproducibility Archive
 
 Running `python reproduce.py` in a freshly extracted copy of this archive:
 1. Verifies every file against `SHA256SUMS.txt` before processing.
-2. Runs `scripts/ng85_verify_from_csv.py` to independently recompute observational FE slopes, 219-storm and 186-storm common-support benchmarks, all 8 row-level grouped-CV MAE reductions, and 150-lake three-model regime medians directly from the staged CSV tables.
+2. Runs `scripts/ng85_verify_from_csv.py` to independently recompute observational FE slopes, repaired 139-lake cross-regime probe counts, 219-storm and 186-storm common-support benchmarks, row-level thermal/ice and grouped-CV MAE reductions, and audited 261-lake three-model regime medians directly from the staged CSV tables.
 3. Regenerates the twin 600-DPI 3D oxygen sign-flip surfaces (`figures/panels_3d/`) and Origin-compatible CSV matrices (`figures/origin_matrices/`) via `scripts/ng85_render_3d_from_csv.py`.
 4. Exports all machine-verified manuscript macros (`tex/ng85_values.tex`) via `scripts/ng85_export_tex_values.py`.
 5. Renders all four publication figures (`figures/fig1_v12.{pdf,png}` -- `fig4_v12.{pdf,png}`) via R (`ggplot2`, `dplyr`, `tidyr`, `patchwork`, `cowplot`, `ggrepel`, `scales`, `terra`, `jsonlite`, `maps`).
 
 ## Optional Live Solver Conservation Tests & Full Hydrodynamic Replays
 
-To also execute the live 6/6 machine-precision `SymMix-Oxy` conservation, timestep-convergence and parity unit tests (requires PyTorch; CPU or CUDA):
+To also execute the live 6/6 machine-precision `GeoGate-Oxy` conservation, timestep-convergence and parity unit tests (requires PyTorch; CPU or CUDA):
 
     python reproduce.py --unit-tests
 
-Full from-scratch hydrodynamic replays (`scripts/ng85_core/06a..06c_*.py`) additionally require external gridded meteorological arrays (NASA POWER MERRA-2 / NCEP-NCAR NPZ) and external `Simstrat v3.05 + AED2` and `GLM v3.05` executables. All generated annual and daily simulation outputs are archived in `data/ng85_*.csv` for direct verification.
+Full from-scratch hydrodynamic replays (`scripts/ng85_core/06a..06c_*.py`) and observational probe rebuilds (`scripts/probe_repair/01..03_*.py`) additionally require external gridded meteorological arrays (NASA POWER MERRA-2 / NCEP-NCAR NPZ), public network APIs (SYKE OData, LERNZdb), and external `Simstrat v3.05 + AED2` and `GLM v3.05` executables. All generated annual, daily and repaired observational outputs are archived in `data/ng85_*.csv` and `data/ng90_*.csv` for direct verification.
 
 Double-blind compiled manuscripts are included at the archive root (`Manuscript_EN_DoubleBlind_NG.pdf` and `Manuscript_ZH_DoubleBlind_NG.pdf`).
 """

@@ -539,8 +539,8 @@ def run_gpu_chunked_all(station_specs, visits_map, w_dates, w_didx, w_air, w_win
     s0 = so.make_initial_state(g, T0=2.5, S0=0.0, O2_0=11.5, T_sed0=4.5, ice0=180.0, snow0=10.0)
     e0_vec = so.total_enthalpy_mjm2(g, s0, sed_active=True).cpu().numpy()
     m0_vec = so.total_o2_mass_gm2(g, s0).cpu().numpy()
-    # STRICT COMMON PHYSICAL WIND: wind_scale = 1.0 on verified WS10M!
-    oxy_p = dict(f_sed20=fsed_v, r_w20=rw_v, p_max20=0.0, k_hyp=5e-7, sed_active=True, reaer_scale=1.0, wind_scale=1.0)
+    # STRICT COMMON PHYSICAL WIND: wind_scale = 1.0 on verified WS10M + textbook Hondzo-Stefan K_hyp(A0)!
+    oxy_p = dict(f_sed20=fsed_v, r_w20=rw_v, p_max20=0.0, k_hyp="hondzo_stefan", sed_active=True, reaer_scale=1.0, wind_scale=1.0)
     f_gpu = dict(
         tas=tas_m, sfcwind=wind_m, rsds=sw_m, rlds=rlds_m, hurs=rh_m,
         pr=np.zeros((max_days, B), dtype=np.float64), ps_elev_kPa=pk_m,
@@ -647,6 +647,11 @@ def main():
 
     lb_info = pd.read_csv(SOD_D / "lakebed_us_info.csv").set_index("lake_id")
     m13 = pd.read_parquet(ROOT / "data_local/13k_lakes.parquet")[["lat", "lon", "area_enr_km2", "kd_enr_m1", "elev_enr_m"]].dropna(subset=["lat", "lon"])
+    hl_path = pathlib.Path("/root/autodl-tmp/thermomix_v6_nature_20261130/data/hydrolakes_1427k_clean.npz")
+    hl_z = np.load(hl_path) if hl_path.exists() else None
+    hl_lat = hl_z["lat"].astype(np.float64) if hl_z is not None else None
+    hl_lon = hl_z["lon"].astype(np.float64) if hl_z is not None else None
+    hl_area = hl_z["area_km2"].astype(np.float64) if hl_z is not None else None
     wz_path = V5_D / "weather_v5_merra2_ceres_1948_2025.npz"
     wz = np.load(wz_path, allow_pickle=True)
     w_dates = pd.to_datetime(wz["dates"])
@@ -679,6 +684,17 @@ def main():
                     elev = float(m13["elev_enr_m"].iloc[j13])
                 if np.isfinite(m13["kd_enr_m1"].iloc[j13]) and 0.1 <= m13["kd_enr_m1"].iloc[j13] <= 4.0:
                     kd = float(m13["kd_enr_m1"].iloc[j13]); kd_src = f"13k_lakes_d={d13[j13]:.1f}km"
+            if A0 == 2.0e6 and hl_lat is not None:
+                near = (np.abs(hl_lat - lat) < 0.25) & (np.abs(hl_lon - lon) < 0.5)
+                if np.any(near):
+                    idx_n = np.flatnonzero(near)
+                    dists = haversine_km(lat, lon, hl_lat[idx_n], hl_lon[idx_n])
+                    ok_d = dists <= 15.0
+                    if np.any(ok_d):
+                        k_best = idx_n[ok_d][int(np.argmin(dists[ok_d]))]
+                        if np.min(dists[ok_d]) > 3.0:
+                            k_best = idx_n[ok_d][int(np.argmax(hl_area[idx_n[ok_d]]))]
+                        A0 = float(max(hl_area[k_best], 0.1)) * 1e6
         dw = haversine_km(lat, lon, w_lat, w_lon)
         wj = int(np.argmin(dw))
         stations.append({
@@ -939,12 +955,20 @@ def main():
     sim_loyo, sim_loyo_p = run_grouped_cv("LOYO", sim_by_p, sim_p_idxs, "Simstrat_AED2")
 
     sym0_lno.to_csv(OUT / "phase2b_v3_symmix_gamma0_lno.csv", index=False)
+    sym0_lolo.to_csv(OUT / "phase2b_v3_symmix_gamma0_lolo.csv", index=False)
     sym_lno.to_csv(OUT / "phase2b_v3_symmix_kd_lno.csv", index=False)
     sym_lolo.to_csv(OUT / "phase2b_v3_symmix_kd_lolo.csv", index=False)
     sym_loyo.to_csv(OUT / "phase2b_v3_symmix_kd_loyo.csv", index=False)
     sim_lno.to_csv(OUT / "phase2b_v3_simstrat_lno.csv", index=False)
     sim_lolo.to_csv(OUT / "phase2b_v3_simstrat_lolo.csv", index=False)
     sim_loyo.to_csv(OUT / "phase2b_v3_simstrat_loyo.csv", index=False)
+
+    # Export row-level zero-calibration thermal & ice-off table for BOTH GeoGate-Oxy and Simstrat+AED2
+    # so bias/MAE/RMSE/r for ice-off (n=262), T_bot (n=247), and Q_h (n=247) are 100% CSV-verifiable!
+    th_cols = ["network", "physical_lake_id", "year", "obs_iceoff_doy", "pred_iceoff_doy", "obs_ls_t_bot", "pred_ls_t_bot_vis", "obs_ls_qh", "pred_ls_qh_vis"]
+    t_geo = sym_by_p[0][th_cols].copy(); t_geo.insert(0, "model", "GeoGate_Oxy")
+    t_sim = sim_by_p[0][th_cols].copy(); t_sim.insert(0, "model", "Simstrat_AED2")
+    pd.concat([t_geo, t_sim], ignore_index=True).to_csv(OUT / "phase2b_v3_zero_cal_thermal_ice.csv", index=False)
 
     def per_network_breakdown(cv_df):
         out = {}

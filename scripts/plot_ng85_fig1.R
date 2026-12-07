@@ -19,20 +19,28 @@ make_raster_layer <- function(png_path, bbox) {
 }
 
 # Read ArcPy-generated WGS84 shapefiles & Esri raster extents
-df_150 <- read_wgs84_shp("v12_gis_wgs84/ng85_cohort_150lakes_wgs84.shp")
-df_p1  <- read_wgs84_shp("v12_gis_wgs84/ng85_phase1_16lakes_wgs84.shp")
-df_b5  <- read_wgs84_shp("v12_gis_wgs84/ng85_phase2a_5buoys_wgs84.shp")
-coh    <- read.csv("data/ng85_phase3_cohort_150lakes.csv", stringsAsFactors = FALSE)
-# Ensure full regime strings (DBF truncates long strings or renames columns cleanly; attach from CSV by row order)
-df_150$regime_full <- coh$regime
-df_150$lake_name_full <- coh$lake_name
-df_150$lake_id_full <- coh$lake_id
+df_280   <- read_wgs84_shp("v12_gis_wgs84/ng90_cohort_280lakes_wgs84.shp")
+df_probe <- read_wgs84_shp("v12_gis_wgs84/ng90_repaired_probe_139lakes_wgs84.shp")
+df_p1    <- read_wgs84_shp("v12_gis_wgs84/ng85_phase1_16lakes_wgs84.shp")
+df_b5    <- read_wgs84_shp("v12_gis_wgs84/ng85_phase2a_5buoys_wgs84.shp")
+coh      <- read.csv("data/ng90_cohort_280lakes_global.csv", stringsAsFactors = FALSE)
+# Ensure full regime strings (DBF truncates long strings cleanly; attach from CSV by row order)
+df_280$regime_full    <- coh$regime
+df_280$lake_name_full <- coh$lake_name
+df_280$lake_id_full   <- coh$lake_id
+
+n_lk <- nrow(coh)
+n_non_useu <- sum(!as.logical(coh$is_us_or_europe))
+pct_non_useu <- 100 * n_non_useu / n_lk
+n_wc <- length(unique(coh$wj))
+max_d <- max(coh$w_dist_km, na.rm = TRUE)
+rc <- table(coh$regime)
 
 REG_LABS <- c(
-  Temperate_Boreal_Seasonal_Ice     = "Temperate / Boreal seasonal-ice (n = 70)",
-  Arctic_Subarctic_Short_Isolation  = "Arctic / Subarctic short-isolation (n = 30)",
-  High_Alpine_Long_Ice              = "High-Alpine long-ice (n = 20)",
-  Marginal_Ice_Warm_Monomictic      = "Marginal-ice / Warm-monomictic (n = 30)"
+  Temperate_Boreal_Seasonal_Ice     = sprintf("Temperate / Boreal seasonal-ice (n = %d)", rc[["Temperate_Boreal_Seasonal_Ice"]]),
+  Arctic_Subarctic_Short_Isolation  = sprintf("Arctic / Subarctic short-isolation (n = %d)", rc[["Arctic_Subarctic_Short_Isolation"]]),
+  High_Alpine_Long_Ice              = sprintf("High-Alpine long-ice (n = %d)", rc[["High_Alpine_Long_Ice"]]),
+  Marginal_Ice_Warm_Monomictic      = sprintf("Marginal-ice / Warm-monomictic (n = %d)", rc[["Marginal_Ice_Warm_Monomictic"]])
 )
 REG_COLS <- c(
   Temperate_Boreal_Seasonal_Ice     = PAL_BLUE,
@@ -40,7 +48,7 @@ REG_COLS <- c(
   High_Alpine_Long_Ice              = PAL_GOLD,
   Marginal_Ice_Warm_Monomictic      = PAL_RED
 )
-df_150$regime_f <- factor(df_150$regime_full, levels = names(REG_LABS))
+df_280$regime_f <- factor(df_280$regime_full, levels = names(REG_LABS))
 
 gis_meta <- fromJSON("v12_gis_wgs84/ng85_wgs84_metadata.json")
 bb_world <- as.numeric(gis_meta$rasters$ng85_world_shaded_relief_wgs84$bbox)
@@ -55,13 +63,14 @@ zoom_rings <- data.frame(
   cy = c(46.03, 69.17, -38.81)
 )
 
-# Panel a: Global WGS84 ArcPy map of 150-lake 4-regime matrix + 16 Phase-1 obs lakes + 5 HF buoys
+# Panel a: Global WGS84 ArcPy map of 280-lake globally balanced cohort (52.1% non-US/EU) + 139 probe + 16 Phase-1 + 5 HF buoys
 pa <- ggplot() +
   make_raster_layer("v12_gis_wgs84/ng85_world_shaded_relief_wgs84.png", bb_world) +
   geom_polygon(data = world_poly, aes(long, lat, group = group), fill = NA, colour = "#7D8C94", linewidth = 0.16, alpha = 0.55) +
-  geom_point(data = df_150, aes(X, Y, fill = regime_f), shape = 21, colour = "white", stroke = 0.25, size = 2.15, alpha = 0.92) +
-  geom_point(data = df_p1, aes(X, Y), shape = 23, fill = PAL_PEACH, colour = PAL_INK, stroke = 0.48, size = 2.6) +
-  geom_point(data = df_b5, aes(X, Y), shape = 24, fill = "white", colour = PAL_INK, stroke = 0.55, size = 2.3) +
+  geom_point(data = df_probe, aes(X, Y), shape = 22, fill = NA, colour = "#1C2B33", stroke = 0.42, size = 2.0, alpha = 0.72) +
+  geom_point(data = df_280, aes(X, Y, fill = regime_f), shape = 21, colour = "white", stroke = 0.24, size = 2.05, alpha = 0.92) +
+  geom_point(data = df_p1, aes(X, Y), shape = 23, fill = PAL_PEACH, colour = PAL_INK, stroke = 0.48, size = 2.55) +
+  geom_point(data = df_b5, aes(X, Y), shape = 24, fill = "white", colour = PAL_INK, stroke = 0.55, size = 2.25) +
   geom_point(data = zoom_rings, aes(cx, cy), shape = 21, fill = NA, colour = PAL_RED, stroke = 1.1, size = 5.4) +
   geom_label_repel(
     data = zoom_rings, aes(cx, cy, label = region),
@@ -75,8 +84,8 @@ pa <- ggplot() +
   coord_fixed(ratio = 1.0, xlim = c(-180, 180), ylim = c(-56, 76), expand = FALSE) +
   labs(
     tag = "a",
-    title = "Global WGS84 four-regime 150-lake cohort and multi-network observational anchors (ArcPy EPSG:4326)",
-    subtitle = "Circles: 150 lakes (3-model matrix, max forcing dist 26.7 km)  |  Peach diamonds: 16 observational lakes (264 station-yr)  |  White triangles: 5 HF buoy lakes (219 storms)",
+    title = sprintf("Audited %d-lake freshwater benchmark (%.1f%% outside US & Europe) and field anchors (EPSG:4326)", n_lk, pct_non_useu),
+    subtitle = sprintf("Circles: %d exorheic lakes (%d native MERRA-2 cells, max dist %.1f km)  |  Squares: 139 probe lakes  |  Diamonds: 16 primary lakes  |  Triangles: 5 HF buoys", n_lk, n_wc, max_d),
     x = NULL, y = NULL
   ) +
   guides(fill = guide_legend(nrow = 2, override.aes = list(size = 3.0))) +
@@ -125,14 +134,14 @@ pts_nz <- data.frame(X = c(175.908), Y = c(-38.807), lbl = c("Lake Taupō (160 m
 pd <- sat_panel("v12_gis_wgs84/ng85_sat_taupo_nz_wgs84.png", bb_nz, c(175.60, 176.25), c(-39.05, -38.55),
                 pts_nz, "lbl", "d", "Lake Taupō, NZ", "Marginal-ice / Warm-mono (WGS84)", PAL_RED)
 
-# Panel e: Dense 365-day focal seasonal trajectories (matched Fsed = -40 mmol/m2/d, 2019)
-fd <- read.csv("data/ng85_phase3_focal_daily_complete.csv", stringsAsFactors = FALSE) |>
-  filter(fsed_mmol == -40, lake_id %in% c("NTL:TR", "NEWPHY:EXT_61e16f03a477", "NLA_WQP:NLA12_VA-125")) |>
+# Panel e: Dense 365-day focal seasonal trajectories (matched Fsed = -40 mmol/m2/d, 2019, 3 continents!)
+fd <- read.csv("data/ng90_phase3_geogate_280lakes_focal_daily.csv", stringsAsFactors = FALSE) |>
+  filter(fsed_mmol == -40, lake_id %in% c("NTL:TR", "HL_137999", "OLDPHY:PILLA_153:14")) |>
   mutate(
     lake_lbl = factor(
       lake_id,
-      levels = c("NTL:TR", "NEWPHY:EXT_61e16f03a477", "NLA_WQP:NLA12_VA-125"),
-      labels = c("Trout Lake (46.0°N, Temp/Bor)", "WFL56 (69.2°N, High-Arctic)", "VA-125 (36.7°N, Warm-Mono)")
+      levels = c("NTL:TR", "HL_137999", "OLDPHY:PILLA_153:14"),
+      labels = c("Trout Lake (46°N, US)", "Siberia HL137999 (68°N, RU)", "Lake Biwa (35°N, JP)")
     ),
     scen_f = factor(
       scenario,
@@ -151,8 +160,8 @@ pe <- ggplot(fd, aes(x = doy, y = o2_inv_gm2, colour = scen_f, linetype = scen_f
   scale_x_continuous(breaks = c(1, 91, 182, 274, 365), labels = c("Jan", "Apr", "Jul", "Oct", "Dec")) +
   labs(
     tag = "e",
-    title = "Dense 365-day SymMix-Oxy trajectories (2019, Fsed = −40 mmol m⁻² d⁻¹)",
-    subtitle = "Earlier ice-off lifts spring O2 in seasonal-ice lakes (Trout, WFL56) but suppresses overturning in VA-125;\nAug 1–5 +6 °C summer heatwave (peach bar) barely perturbs deep hypolimnetic O2",
+    title = "Dense 365-day GeoGate-Oxy trajectories (2019, Fsed = −40 mmol m⁻² d⁻¹)",
+    subtitle = "Earlier ice-off shifts spring O2 in seasonal-ice lakes (Trout, Siberia) while warming collapses Biwa overturning;\nAug 1–5 +6 °C summer heatwave (peach bar) leaves oxygenated deep O2 virtually unchanged",
     x = "Day of year (2019)", y = expression(bold("Hypolimnetic O"[2]*" inventory (g m"^-2*")"))
   ) +
   theme(legend.position = "bottom", strip.text = element_text(size = 8.0), plot.margin = margin(6, 14, 6, 8))
@@ -210,8 +219,8 @@ pf_top <- ggplot(ev_do, aes(x = earlier_10d)) +
   coord_cartesian(xlim = c(-2.5, 2.5)) +
   labs(
     tag = "f",
-    title = "Spring O2 rise aligns with mixing, not solubility",
-    subtitle = "Station-year anomalies across NTL-LTER WI, US L1 & Finland;\nearlier ice-off lifts bottom DO saturation (+4.45 pp per 10 d, n=246)"
+    title = "Spring DO rises without detectable solubility shift",
+    subtitle = "Station-year anomalies across NTL-LTER WI, US L1 & Finland;\nearlier ice-off associates with higher DO saturation (+4.45 pp per 10 d, n=246)"
   ) +
   theme_void(base_family = "Segoe UI") +
   theme(

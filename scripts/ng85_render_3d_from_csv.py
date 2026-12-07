@@ -44,13 +44,13 @@ def main() -> None:
     FIG_3D.mkdir(parents=True, exist_ok=True)
     FIG_ORG.mkdir(parents=True, exist_ok=True)
 
-    pd3 = pd.read_csv(DATA / "ng85_phase3_3model_paired_deltas.csv")
-    coh = pd.read_csv(DATA / "ng85_phase3_cohort_150lakes.csv")
-    sym_ann = pd.read_csv(DATA / "ng85_phase3_symmix_annual.csv")
-    sim_ann = pd.read_csv(DATA / "ng85_phase3_simstrat_annual.csv")
+    pd3 = pd.read_csv(DATA / "ng90_phase3_3model_paired_deltas_280lakes.csv")
+    coh = pd.read_csv(DATA / "ng90_cohort_280lakes_global.csv")
+    geo_ann = pd.read_csv(DATA / "ng90_phase3_geogate_280lakes_annual.csv")
+    sim_ann = pd.read_csv(DATA / "ng90_phase3_simstrat_280lakes_annual.csv")
 
     ice_map = {}
-    for mod, ann in [("SymMix_Oxy", sym_ann), ("Simstrat_AED2", sim_ann)]:
+    for mod, ann in [("GeoGate_Oxy", geo_ann), ("Simstrat_AED2", sim_ann)]:
         c40 = ann[(ann["scenario"] == "CTRL") & (ann["fsed_mmol"] == -40)]
         ice_map[mod] = c40.groupby("lake_id")["ice_days"].mean().to_dict()
 
@@ -58,9 +58,11 @@ def main() -> None:
     ice_grid = np.linspace(0, 260, 45)
     fsed_grid = np.linspace(15, 80, 35)
 
+    n_lk = int(len(coh))
+    n_pairs = n_lk * 3
     for mod, short_nm, title_nm in [
-        ("Simstrat_AED2", "simstrat", "Simstrat+AED2 (k-epsilon, 150 lakes x 3 Fsed)"),
-        ("SymMix_Oxy", "symmix", "SymMix-Oxy (32-layer FV, 150 lakes x 3 Fsed)"),
+        ("Simstrat_AED2", "simstrat", f"Simstrat+AED2 (k-epsilon, {n_lk} lakes x 3 Fsed)"),
+        ("GeoGate_Oxy", "geogate", f"GeoGate-Oxy (32-layer FV, {n_lk} lakes x 3 Fsed)"),
     ]:
         sub = pd3[(pd3["model"] == mod) & (pd3["scenario"] == "WINT_WARM_4C")].copy()
         sub["ice_ctrl"] = sub["lake_id"].map(ice_map[mod]).fillna(0.0)
@@ -83,13 +85,13 @@ def main() -> None:
         ax = fig.add_subplot(111, projection="3d")
         fig.patch.set_facecolor("white")
         ax.set_facecolor("white")
-        vmax = 6.5
+        vmax = 2.5
         surf = ax.plot_surface(
             X, Y, Z_net, cmap=cmap_div, vmin=-vmax, vmax=vmax,
-            rstride=1, cstride=1, linewidth=0.14, edgecolor=(0.2, 0.2, 0.2, 0.16), antialiased=True, alpha=0.94
+            rstride=1, cstride=1, linewidth=0.14, edgecolor=(0.2, 0.2, 0.2, 0.16), antialiased=True, alpha=0.95
         )
-        z_floor = min(float(np.nanmin(Z_net)) - 1.5, -10.5)
-        ax.contourf(X, Y, Z_net, zdir="z", offset=z_floor, levels=np.linspace(-vmax, vmax, 25), cmap=cmap_div, alpha=0.38)
+        z_floor = min(float(np.nanmin(Z_net)) - 1.0, -5.5)
+        ax.contourf(X, Y, np.clip(Z_net, -vmax, vmax), zdir="z", offset=z_floor, levels=np.linspace(-vmax, vmax, 25), cmap=cmap_div, alpha=0.65)
         try:
             ax.contour(X, Y, Z_net, zdir="z", offset=z_floor, levels=[0.0], colors=[PAL_INK], linewidths=1.35, linestyles="--")
         except Exception:
@@ -109,7 +111,7 @@ def main() -> None:
         cbar.set_label("Net $\\Delta$O$_2$,min (g O$_2$ m$^{-2}$)\n(blue = O$_2$ gain; red = loss)", fontsize=7.8, fontweight="bold")
         cbar.ax.tick_params(labelsize=7.3)
         fig.suptitle(title_nm, fontsize=10.0, fontweight="bold", color=PAL_INK, y=0.96)
-        ax.set_title("Weighted-median surface over 450 lake x Fsed pairs (+4 C winter-spring); dashed = zero flip", fontsize=7.7, color=PAL_MUTED, pad=4)
+        ax.set_title(f"Weighted-median surface over {n_pairs} lake x Fsed pairs (+4 C winter-spring); dashed = zero flip", fontsize=7.7, color=PAL_MUTED, pad=4)
         plt.subplots_adjust(left=0.02, right=0.94, top=0.88, bottom=0.05)
         fig.savefig(FIG_3D / f"ng85_3d_signflip_{short_nm}.png", dpi=600, facecolor="white")
         plt.close(fig)

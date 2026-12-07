@@ -1,18 +1,22 @@
-"""SymMix-Oxy: Coupled 32-Layer Conservative Finite-Volume Thermal + Ice/Snow +
+"""GeoGate-Oxy (formerly SymMix-Oxy): Coupled 32-Layer Conservative Finite-Volume Thermal + Ice/Snow +
 Finite-Heat-Capacity Benthic Sediment + Prognostic Dissolved Oxygen Solver (FP64, CPU & Fused CUDA).
 
-Features:
+Core Geophysical + Differentiable-Gate Design:
   1. Strict 30-minute Strang-split substeps (default substeps=48 -> dt_sub=1800 s, dt_th=900 s).
-  2. Exact hypsography-weighted layer benthic contact area A_b[i] (sum(A_b) == A0) and
+  2. Differentiable sigmoid aspect-ratio entrainment gate (`GeoGate-eta`):
+     eta(h / L_eff) = sigmoid((-c0 - h / L_eff) * c1) coupled to exact potential-energy entrainment.
+  3. Textbook Hondzo & Stefan (1993) area-scaled interior hypolimnetic eddy diffusivity:
+     K_hyp(A0) = clip(1.0e-6 * (A0_km2 ** 0.56), 5e-7, 3e-5) m^2 s^-1 (zero per-lake calibration).
+  4. Exact hypsography-weighted layer benthic contact area A_b[i] (sum(A_b) == A0) and
      exact bank/bed shortwave partitioning (sum(w_i + b_i) == 1 to machine precision).
-  3. Implicit 2x2 finite-heat-capacity benthic sediment layer T_sed[B, N] coupled to every
+  5. Implicit 2x2 finite-heat-capacity benthic sediment layer T_sed[B, N] coupled to every
      water cell via A_b[i], closing Water + Ice + Snow + Sediment enthalpy to ~1e-11 MJ m^-2.
-  4. Conservative 32-layer prognostic dissolved oxygen O2[B, N] (g O2 m^-3 == mg L^-1) sharing
+  6. Conservative 32-layer prognostic dissolved oxygen O2[B, N] (g O2 m^-3 == mg L^-1) sharing
      the IDENTICAL vertical transport operator (FV diffusion, non-tunneling surface convection,
      buoyancy stack pooling, wind mechanical entrainment) with heat and salt, plus analytical
      ice-suppressed surface reaeration, exact non-negative Michaelis-Menten layer benthic SOD
      (scaled by A_b[i]/V[i]) + water respiration + optional photic production (~1e-11 g O2 m^-2 closure).
-  5. Single-launch fused FP64 NVRTC CUDA kernel `step_day_fused_tso` running all `substeps`
+  7. Single-launch fused FP64 NVRTC CUDA kernel `step_day_fused_tso` running all `substeps`
      in registers/local memory (100x fewer kernel launches; bit-consistent with CPU reference).
 """
 from __future__ import annotations
@@ -74,11 +78,26 @@ DEFAULT_OXY_PARAMS = dict(
     f_sed20=1.20,
     r_w20=0.04,
     p_max20=0.0,
-    k_hyp=5.0e-7,
+    k_hyp="hondzo_stefan",
     sed_active=True,
     reaer_scale=1.0,
     wind_scale=1.0,
 )
+
+# Hondzo & Stefan (1993, J. Hydraul. Eng.) basin-area internal-wave hypolimnetic diffusivity scaling
+HS93_K0_M2S = 1.0e-6
+HS93_AREA_EXP = 0.56
+HS93_KHYP_MIN = 5.0e-7
+HS93_KHYP_MAX = 3.0e-5
+
+
+def hondzo_stefan_khyp(A0_m2):
+    """Area-scaled hypolimnetic eddy diffusivity K_hyp(A0) = clip(1e-6 * A0_km2^0.56, 5e-7, 3e-5) m^2 s^-1."""
+    if torch.is_tensor(A0_m2):
+        a_km2 = (A0_m2 / 1.0e6).clamp(0.1, 200.0)
+        return (HS93_K0_M2S * a_km2.pow(HS93_AREA_EXP)).clamp(HS93_KHYP_MIN, HS93_KHYP_MAX)
+    a_km2 = np.clip(np.asarray(A0_m2, dtype=np.float64) / 1.0e6, 0.1, 200.0)
+    return np.clip(HS93_K0_M2S * (a_km2 ** HS93_AREA_EXP), HS93_KHYP_MIN, HS93_KHYP_MAX)
 
 
 def eos_anomaly(T, S=0.0):
@@ -1271,7 +1290,10 @@ def prepare_column(g, kd, oxy_params=None, *, dt_day=86400.0, substeps=48):
     w_frac = (vis * wv + (1.0 - vis) * wn).contiguous()
     b_frac = (vis * bv + (1.0 - vis) * bn).contiguous()
 
-    k_hyp = _vector(p["k_hyp"], g)
+    if p["k_hyp"] is None or (isinstance(p["k_hyp"], str) and p["k_hyp"].lower() in ("hondzo_stefan", "hs93", "auto")):
+        k_hyp = hondzo_stefan_khyp(g["A0"]).to(dtype=torch.float64, device=g["H"].device).contiguous()
+    else:
+        k_hyp = _vector(p["k_hyp"], g)
     t_low, t_cp, t_invd = _diffusion_tridiag(g, dt_th, PARAMETERS["diffusivity"] + k_hyp)
     s_low, s_cp, s_invd = _diffusion_tridiag(g, dt_th, PARAMETERS["salt_diffusivity"] + k_hyp)
     o_low, o_cp, o_invd = _diffusion_tridiag(g, dt_th, PARAMETERS["o2_diffusivity"] + k_hyp)
@@ -1312,7 +1334,7 @@ def make_initial_state(g, T0=4.0, S0=0.0, O2_0=11.0, T_sed0=4.0, ice0=0.0, snow0
 
 
 def _parse_eta_spec(eta_spec):
-    if eta_spec == "symmix_frozen" or eta_spec == FROZEN_SYMMIX_ETA_EXPR:
+    if eta_spec in ("symmix_frozen", "geogate_frozen") or eta_spec == FROZEN_SYMMIX_ETA_EXPR:
         return 1, FROZEN_SYMMIX_C0, FROZEN_SYMMIX_C1
     if eta_spec == "const_eta0":
         return 0, FROZEN_CONST_ETA0_VAL, 0.0

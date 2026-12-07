@@ -38,7 +38,8 @@ def csv_to_wgs84_shp(csv_path, lon_col, lat_col, out_name):
 
 def main():
     print("ArcGIS version:", arcpy.GetInstallInfo()["Version"])
-    csv_to_wgs84_shp(os.path.join(DATA, "ng85_phase3_cohort_150lakes.csv"), "lon", "lat", "ng85_cohort_150lakes_wgs84.shp")
+    csv_to_wgs84_shp(os.path.join(DATA, "ng90_cohort_280lakes_global.csv"), "lon", "lat", "ng90_cohort_280lakes_wgs84.shp")
+    csv_to_wgs84_shp(os.path.join(DATA, "ng90_repaired_probe_139lakes_gis.csv"), "lon", "lat", "ng90_repaired_probe_139lakes_wgs84.shp")
     csv_to_wgs84_shp(os.path.join(DATA, "ng85_phase1_16lakes_gis.csv"), "lon", "lat", "ng85_phase1_16lakes_wgs84.shp")
     csv_to_wgs84_shp(os.path.join(DATA, "ng85_phase2a_5buoys_gis.csv"), "lon", "lat", "ng85_phase2a_5buoys_wgs84.shp")
 

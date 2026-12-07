@@ -63,6 +63,8 @@ data/*
 !data/v12_*.csv
 !data/ng85_*.csv
 !data/ng85_*.json
+!data/ng90_*.csv
+!data/ng90_*.json
 !figures/fig[1-6]_v12.pdf
 !figures/fig[1-6]_v12.png
 !figures/panels_3d/

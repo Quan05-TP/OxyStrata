@@ -307,7 +307,7 @@ def main():
     ]
     model_preds = {}
     for name, es, subs in configs:
-        res = so.rollout_daily(g, s0, f_batch, kd_v, oxy_params=dict(k_hyp=5e-7, sed_active=True), eta_spec=es, substeps=subs, record_profiles=True)
+        res = so.rollout_daily(g, s0, f_batch, kd_v, oxy_params=dict(k_hyp="hondzo_stefan", sed_active=True), eta_spec=es, substeps=subs, record_profiles=True)
         model_preds[name] = res["T_prof"]  # [3, B, 32]
 
     # Run independent Simstrat v3.05 across all B storm events in parallel on westc CPU cores!

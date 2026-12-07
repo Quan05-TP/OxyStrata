@@ -22,7 +22,7 @@ fmt_p_hu <- function(p) {
   r_hu(p, 3)
 }
 
-# Panel a: Multi-network field evidence with EXACT lake-CR1 t-ratios using qt(0.975, df = n_lakes - 1)!
+# Panel a: Multi-network field evidence (16 primary lakes, 3 networks)
 p1 <- fromJSON("data/ng85_phase1_audit_report.json")
 pb_p1 <- p1$pooled_temperate_boreal
 aft_io <- p1$censored_onset_mle_temperate_boreal$anoxia_lt1mgl_jun1_random_intercept_all_lakes
@@ -85,24 +85,33 @@ pa <- ggplot(p1_rows, aes(x = t, y = label, colour = grp)) +
   ) +
   theme(legend.position = "bottom", axis.text.y = element_text(size = 7.7, face = "bold"), plot.margin = margin(6, 12, 6, 8))
 
-# Panel b: 120 Seasonal-Ice Lakes 3-Model Deep Heat Injection
-da <- read.csv("data/ng85_phase3_3model_paired_deltas.csv", stringsAsFactors = FALSE) |>
+# Panel b: Seasonal-Ice Lakes (audited exorheic freshwater cohort) 3-Model Deep Heat Injection
+coh2 <- read.csv("data/ng90_cohort_280lakes_global.csv", stringsAsFactors = FALSE)
+rc2 <- table(coh2$regime)
+n_si <- rc2[["Temperate_Boreal_Seasonal_Ice"]] + rc2[["Arctic_Subarctic_Short_Isolation"]] + rc2[["High_Alpine_Long_Ice"]]
+da <- read.csv("data/ng90_phase3_3model_paired_deltas_280lakes.csv", stringsAsFactors = FALSE) |>
   filter(fsed_mmol == -40, scenario %in% c("WINT_WARM_4C", "SUMMER_HW5_6C")) |>
   mutate(
-    mod_f = factor(model, levels = c("SymMix_Oxy", "Simstrat_AED2", "GLM_v305"),
-                   labels = c("SymMix-Oxy", "Simstrat+AED2", "GLM v3.05")),
+    mod_f = factor(model, levels = c("GeoGate_Oxy", "Simstrat_AED2", "GLM_v305"),
+                   labels = c("GeoGate-Oxy", "Simstrat+AED2", "GLM v3.05")),
     scen_f = factor(scenario, levels = c("WINT_WARM_4C", "SUMMER_HW5_6C"),
                     labels = c("Winter–spring +4 °C\n(8-yr paired)", "Summer 5-d HW +6 °C\n(isolated 2019)")),
     reg_short = factor(regime,
       levels = c("Temperate_Boreal_Seasonal_Ice", "Arctic_Subarctic_Short_Isolation", "High_Alpine_Long_Ice", "Marginal_Ice_Warm_Monomictic"),
-      labels = c("Temp/Bor\n(n=70)", "Arctic\n(n=30)", "Alpine\n(n=20)", "Warm-Mono\n(n=30)"))
+      labels = c(sprintf("Temp/Bor\n(n=%d)", rc2[["Temperate_Boreal_Seasonal_Ice"]]),
+                 sprintf("Arctic\n(n=%d)", rc2[["Arctic_Subarctic_Short_Isolation"]]),
+                 sprintf("Alpine\n(n=%d)", rc2[["High_Alpine_Long_Ice"]]),
+                 sprintf("Warm-Mono\n(n=%d)", rc2[["Marginal_Ice_Warm_Monomictic"]])))
   )
 
-pb <- ggplot(da |> filter(regime != "Marginal_Ice_Warm_Monomictic"),
-             aes(x = mod_f, y = d_ls_qh_mjm2, fill = scen_f, colour = scen_f)) +
+da_si <- da |> filter(regime != "Marginal_Ice_Warm_Monomictic")
+med_w4 <- da_si |> filter(scenario == "WINT_WARM_4C") |> group_by(mod_f, reg_short) |> summarise(m = median(d_ls_qh_mjm2, na.rm = TRUE), .groups = "drop")
+qh_min <- min(med_w4$m); qh_max <- max(med_w4$m)
+
+pb <- ggplot(da_si, aes(x = mod_f, y = d_ls_qh_mjm2, fill = scen_f, colour = scen_f)) +
   geom_hline(yintercept = 0, colour = "#7D8C94", linetype = "dashed", linewidth = 0.4) +
   geom_violin(position = position_dodge(0.82), alpha = 0.35, linewidth = 0.45, trim = TRUE, scale = "width") +
-  geom_jitter(position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.82), size = 0.75, alpha = 0.38) +
+  geom_jitter(position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.82), size = 0.65, alpha = 0.34) +
   geom_boxplot(position = position_dodge(0.82), width = 0.18, outlier.shape = NA, fill = "white", linewidth = 0.55) +
   facet_wrap(~reg_short, nrow = 1) +
   scale_fill_manual(values = c("Winter–spring +4 °C\n(8-yr paired)" = PAL_RED, "Summer 5-d HW +6 °C\n(isolated 2019)" = PAL_SKY), name = NULL) +
@@ -110,46 +119,59 @@ pb <- ggplot(da |> filter(regime != "Marginal_Ice_Warm_Monomictic"),
   coord_cartesian(ylim = c(-18, 66)) +
   labs(
     tag = "b",
-    title = "Three-model deep heat injection (120 seasonal-ice lakes)",
-    subtitle = "Sustained winter–spring +4 °C (8-yr) vs. isolated 2019 5-d +6 °C HW;\nall 3 solvers converge on positive deep heat (+2.3 to +28.0 MJ/m²)",
+    title = sprintf("Three-model deep heat injection (%d seasonal-ice lakes)", n_si),
+    subtitle = sprintf("Sustained winter–spring +4 °C (8-yr) vs. isolated 2019 5-d +6 °C HW;\nall 3 solvers show positive regime medians (%+.1f to %+.1f MJ/m²)", qh_min, qh_max),
     x = NULL, y = expression(bold("Late-summer hypolimnetic "*Delta*Q[h]*" (MJ m"^-2*")"))
   ) +
   theme(legend.position = "bottom", axis.text.x = element_text(angle = 18, hjust = 1, size = 7.7), plot.margin = margin(6, 12, 6, 10))
 
-# Panel c: Stratification diode scatter (threshold-only legend; NO categorical polymictic label!)
-diode <- read.csv("data/ng85_phase3_stratification_diode.csv", stringsAsFactors = FALSE) |>
+# Panel c: Zero-floor-free initially oxygenated stratification diode (Fsed = -15 mmol/m2/d, 280 lakes!)
+diode_raw <- read.csv("data/ng90_phase3_stratification_diode_280lakes.csv", stringsAsFactors = FALSE) |>
+  filter(fsed_mmol == -15) |>
   mutate(
-    mod_f = factor(model, levels = c("SymMix_Oxy", "Simstrat_AED2"), labels = c("SymMix-Oxy (5/150 > 0.15)", "Simstrat+AED2 (30/150 > 0.15)")),
+    oxy_ok = (ctrl_oxy_ge_05 == "True" | ctrl_oxy_ge_05 == TRUE),
+    ex_015 = (exceeds_015_hw10 == "True" | exceeds_015_hw10 == TRUE),
     abs_ddo = abs(d_hw10_do_bot),
-    status = ifelse(exceeds_015_hw10 == "True" | exceeds_015_hw10 == TRUE, "Exceeds ±0.15 mg/L", "Within ±0.15 mg/L")
-  )
+    status = ifelse(ex_015, "Exceeds ±0.15 mg/L", "Within ±0.15 mg/L")
+  ) |>
+  filter(oxy_ok)
 
-pc <- ggplot(diode, aes(x = ctrl_dt_strat_C, y = abs_ddo, colour = status, fill = status)) +
+g_sub <- diode_raw |> filter(model == "GeoGate_Oxy")
+s_sub <- diode_raw |> filter(model == "Simstrat_AED2")
+lbl_g <- sprintf("GeoGate-Oxy (oxy n=%d; %d > 0.15)", nrow(g_sub), sum(g_sub$ex_015))
+lbl_s <- sprintf("Simstrat+AED2 (oxy n=%d; %d > 0.15)", nrow(s_sub), sum(s_sub$ex_015))
+diode_raw$mod_f <- factor(diode_raw$model, levels = c("GeoGate_Oxy", "Simstrat_AED2"), labels = c(lbl_g, lbl_s))
+
+s_ex_dt <- median(s_sub$ctrl_dt_strat_C[s_sub$ex_015], na.rm = TRUE)
+s_sh_dt <- median(s_sub$ctrl_dt_strat_C[!s_sub$ex_015], na.rm = TRUE)
+
+pc <- ggplot(diode_raw, aes(x = ctrl_dt_strat_C, y = abs_ddo, colour = status, fill = status)) +
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0, ymax = 0.15, fill = PAL_SAND, alpha = 0.55) +
   geom_hline(yintercept = 0.15, colour = PAL_RED, linetype = "dashed", linewidth = 0.55) +
-  geom_point(shape = 21, size = 1.9, stroke = 0.28, alpha = 0.80) +
+  geom_point(shape = 21, size = 1.85, stroke = 0.25, alpha = 0.80) +
   facet_wrap(~mod_f, nrow = 1) +
   scale_colour_manual(values = c("Within ±0.15 mg/L" = PAL_BLUE, "Exceeds ±0.15 mg/L" = PAL_RED), name = NULL) +
   scale_fill_manual(values = c("Within ±0.15 mg/L" = PAL_SKY, "Exceeds ±0.15 mg/L" = PAL_PEACH), name = NULL) +
   scale_y_continuous(trans = "pseudo_log", breaks = c(0, 0.15, 0.5, 1, 2, 4)) +
   labs(
     tag = "c",
-    title = "Stratification shields deep O2 under +6 °C HW (150 lakes)",
-    subtitle = "Simstrat |ΔDO|>0.15 exceptions (n=30) cluster in weakly stratified basins\n(median CTRL ΔT = 0.31 °C vs. 14.43 °C in remaining n=120 basins)",
+    title = "Floor-free shielding under +6 °C HW (CTRL DO ≥ 0.5 mg/L)",
+    subtitle = sprintf("Low-demand oxygenated subset (Fsed = −15): Simstrat |ΔDO|>0.15 exceptions cluster in weakly\nstratified basins (median ΔT = %.2f °C vs. %.2f °C in shielded basins)", s_ex_dt, s_sh_dt),
     x = expression(bold("Baseline late-summer surface-to-bottom "*Delta*"T (°C)")),
     y = expression(bold("|10-d "*Delta*"DO"[bot]*"| (mg L"^-1*")"))
   ) +
-  theme(legend.position = "bottom", strip.text = element_text(size = 8.0), plot.margin = margin(6, 14, 6, 8))
+  theme(legend.position = "bottom", strip.text = element_text(size = 7.7), plot.margin = margin(6, 14, 6, 8))
 
 # Panel d: Shared buoy-storm benchmark directly from raw CSV (219/219 for dh3 & T3; EXACT common n=186 for z_th3!)
 st_raw <- read.csv("data/ng85_phase2a_3model_storms.csv", stringsAsFactors = FALSE)
+p2a_w <- fromJSON("data/ng85_phase2a_wind_storm_summary.json")$paired_comparisons$sub48_SymMix_minus_Const_dh3
 zcols <- c("SymMix_eta_sub48_err_zth3", "Const_eta0_sub48_err_zth3", "GLM_err_zth3", "Simstrat_kEps_err_zth3")
 st_com <- st_raw[complete.cases(st_raw[, zcols]), ]
 
 st_df <- tibble(
   mod_f = factor(
-    rep(c("SymMix-η\n(30-min)", "Const-η0\n(ablation)", "GLM v3.05\n(Lagrangian)", "Simstrat\n(k–ε)"), times = 3),
-    levels = c("SymMix-η\n(30-min)", "Const-η0\n(ablation)", "GLM v3.05\n(Lagrangian)", "Simstrat\n(k–ε)")
+    rep(c("GeoGate-η\n(30-min)", "Const-η0\n(ablation)", "GLM v3.05\n(Lagrangian)", "Simstrat\n(k–ε)"), times = 3),
+    levels = c("GeoGate-η\n(30-min)", "Const-η0\n(ablation)", "GLM v3.05\n(Lagrangian)", "Simstrat\n(k–ε)")
   ),
   metric = factor(
     rep(c("3-d Δh_ML MAE (m)\n(n = 219)", "3-d Profile T RMSE (°C)\n(n = 219)", "3-d z_th MAE (m)\n(common n = 186)"), each = 4),
@@ -166,13 +188,15 @@ st_df <- tibble(
 pd <- ggplot(st_df, aes(x = metric, y = val, fill = mod_f)) +
   geom_col(position = position_dodge(0.78), width = 0.68, colour = PAL_INK, linewidth = 0.3) +
   geom_text(aes(label = lbl), position = position_dodge(0.78), vjust = -0.35, size = 2.45, fontface = "bold", colour = PAL_INK) +
-  scale_fill_manual(values = c("SymMix-η\n(30-min)" = PAL_BLUE, "Const-η0\n(ablation)" = PAL_SAND,
+  scale_fill_manual(values = c("GeoGate-η\n(30-min)" = PAL_BLUE, "Const-η0\n(ablation)" = PAL_SAND,
                                "GLM v3.05\n(Lagrangian)" = PAL_GOLD, "Simstrat\n(k–ε)" = PAL_PEACH), name = NULL) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
   labs(
     tag = "d",
     title = "Shared-storm mixing benchmark (219 buoy storms)",
-    subtitle = "SymMix-η cuts Δh_ML MAE by −0.62 m vs. Const-η0 (CI [−1.11, −0.17])\nand leads Δh_ML & T RMSE; GLM leads common-support z_th (1.02 vs. 1.06 m)",
+    subtitle = sprintf("GeoGate-η cuts Δh_ML MAE by %+.2f m vs. Const-η0 (CI [%.2f, %.2f])\nand leads Δh_ML & T RMSE; GLM leads common-support z_th (%.2f vs. %.2f m)",
+                       p2a_w$mean_diff, p2a_w$lake_boot_ci95[1], p2a_w$lake_boot_ci95[2],
+                       mean(st_com$GLM_err_zth3), mean(st_com$SymMix_eta_sub48_err_zth3)),
     x = NULL, y = "Error (m or °C)"
   ) +
   theme(legend.position = "bottom", legend.text = element_text(size = 7.7), plot.margin = margin(6, 12, 6, 10))

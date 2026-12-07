@@ -1,0 +1,612 @@
+{
+  "counts": {
+    "total_repaired_casts_1982_2025": 15862,
+    "bottom_casts_non_meromictic": 14983,
+    "syke_casts_repaired": 10738,
+    "nz_casts_verified": 492,
+    "su5_lakes": 139,
+    "su5_lakeyears": 2724,
+    "su5_unique_merra_series": 81,
+    "su5_by_regime": {
+      "Arctic_Subarctic": 83,
+      "High_Alpine_Ice": 3,
+      "Temperate_Boreal_Ice": 39,
+      "Warm_Monomictic_Marginal": 14
+    },
+    "su5_by_network": {
+      "Biwa_Japan": 1,
+      "Eawag_Swiss": 12,
+      "LERNZdb_NZ": 6,
+      "SYKE_Finland": 120
+    },
+    "common_2000_2025_lakes": 121,
+    "common_2000_2025_lakeyears": 1702
+  },
+  "models": {
+    "full_rel_depth": {
+      "N": 2724,
+      "L": 139,
+      "G_series": 81,
+      "dof": 2569,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1459,
+          "n_lakes": 83,
+          "n_series": 53,
+          "slope": -0.00083,
+          "se_series": 0.04286,
+          "p_series": 0.9845
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 963,
+          "n_lakes": 39,
+          "n_series": 18,
+          "slope": -0.03637,
+          "se_series": 0.03485,
+          "p_series": 0.3114
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 48,
+          "n_lakes": 3,
+          "n_series": 1,
+          "slope": -0.15718,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 254,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.25349,
+          "se_series": 0.07403,
+          "p_series": 0.007579
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.25265,
+        "se_series": 0.08221,
+        "ci95": [
+          -0.41625,
+          -0.08905
+        ],
+        "p_series": 0.002894
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03553,
+        "se_series": 0.05475,
+        "ci95": [
+          -0.14449,
+          0.07343
+        ],
+        "p_series": 0.5182
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.21712,
+        "se_series": 0.07855,
+        "ci95": [
+          -0.37344,
+          -0.0608
+        ],
+        "p_series": 0.007082
+      },
+      "Warm_minus_Arctic_wild_boot_p": 0.0224
+    },
+    "strict_85pct_synced": {
+      "N": 2578,
+      "L": 128,
+      "G_series": 76,
+      "dof": 2434,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1344,
+          "n_lakes": 73,
+          "n_series": 48,
+          "slope": -0.00444,
+          "se_series": 0.04449,
+          "p_series": 0.9209
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 944,
+          "n_lakes": 38,
+          "n_series": 18,
+          "slope": -0.03646,
+          "se_series": 0.03696,
+          "p_series": 0.3378
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 45,
+          "n_lakes": 3,
+          "n_series": 1,
+          "slope": -0.32222,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 245,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.26341,
+          "se_series": 0.0719,
+          "p_series": 0.005208
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.25897,
+        "se_series": 0.08128,
+        "ci95": [
+          -0.42088,
+          -0.09705
+        ],
+        "p_series": 0.002102
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03201,
+        "se_series": 0.05732,
+        "ci95": [
+          -0.14621,
+          0.08218
+        ],
+        "p_series": 0.5782
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.22695,
+        "se_series": 0.07749,
+        "ci95": [
+          -0.38133,
+          -0.07258
+        ],
+        "p_series": 0.004507
+      }
+    },
+    "unflagged_syke_rel_depth": {
+      "N": 2708,
+      "L": 138,
+      "G_series": 81,
+      "dof": 2554,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1457,
+          "n_lakes": 83,
+          "n_series": 53,
+          "slope": -0.00173,
+          "se_series": 0.04027,
+          "p_series": 0.966
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 949,
+          "n_lakes": 38,
+          "n_series": 18,
+          "slope": -0.03784,
+          "se_series": 0.03439,
+          "p_series": 0.2866
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 48,
+          "n_lakes": 3,
+          "n_series": 1,
+          "slope": -0.15718,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 254,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.25349,
+          "se_series": 0.07403,
+          "p_series": 0.007579
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.25176,
+        "se_series": 0.0809,
+        "ci95": [
+          -0.41275,
+          -0.09077
+        ],
+        "p_series": 0.002576
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03611,
+        "se_series": 0.05247,
+        "ci95": [
+          -0.14053,
+          0.06832
+        ],
+        "p_series": 0.4933
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.21565,
+        "se_series": 0.07836,
+        "ci95": [
+          -0.37158,
+          -0.05972
+        ],
+        "p_series": 0.007321
+      }
+    },
+    "common_2000_2025_rel_depth": {
+      "N": 1702,
+      "L": 121,
+      "G_series": 77,
+      "dof": 1565,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 885,
+          "n_lakes": 71,
+          "n_series": 49,
+          "slope": 0.04145,
+          "se_series": 0.04293,
+          "p_series": 0.3391
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 576,
+          "n_lakes": 34,
+          "n_series": 18,
+          "slope": 0.02817,
+          "se_series": 0.04396,
+          "p_series": 0.5302
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 13,
+          "n_lakes": 2,
+          "n_series": 1,
+          "slope": 0.21006,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 228,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.2284,
+          "se_series": 0.0739,
+          "p_series": 0.01291
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.26985,
+        "se_series": 0.08263,
+        "ci95": [
+          -0.43443,
+          -0.10527
+        ],
+        "p_series": 0.001639
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.01327,
+        "se_series": 0.06084,
+        "ci95": [
+          -0.13446,
+          0.10791
+        ],
+        "p_series": 0.8279
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.25658,
+        "se_series": 0.08425,
+        "ci95": [
+          -0.42437,
+          -0.08878
+        ],
+        "p_series": 0.003192
+      },
+      "Warm_minus_Arctic_wild_boot_p": 0.0224
+    },
+    "same_lakes_full_rel_depth": {
+      "N": 2560,
+      "L": 121,
+      "G_series": 77,
+      "dof": 2423,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1361,
+          "n_lakes": 71,
+          "n_series": 49,
+          "slope": 0.02083,
+          "se_series": 0.04644,
+          "p_series": 0.6558
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 911,
+          "n_lakes": 34,
+          "n_series": 18,
+          "slope": -0.01455,
+          "se_series": 0.02359,
+          "p_series": 0.5455
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 34,
+          "n_lakes": 2,
+          "n_series": 1,
+          "slope": -0.29644,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 254,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.25349,
+          "se_series": 0.07403,
+          "p_series": 0.007579
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.27432,
+        "se_series": 0.08403,
+        "ci95": [
+          -0.44167,
+          -0.10696
+        ],
+        "p_series": 0.001645
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03538,
+        "se_series": 0.05174,
+        "ci95": [
+          -0.13843,
+          0.06767
+        ],
+        "p_series": 0.4961
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.23894,
+        "se_series": 0.07433,
+        "ci95": [
+          -0.38697,
+          -0.0909
+        ],
+        "p_series": 0.001918
+      }
+    },
+    "lake_specific_detrend_exact_dof": {
+      "N": 2724,
+      "L": 139,
+      "G_series": 81,
+      "dof": 2434,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1459,
+          "n_lakes": 83,
+          "n_series": 53,
+          "slope": 0.00776,
+          "se_series": 0.04614,
+          "p_series": 0.8671
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 963,
+          "n_lakes": 39,
+          "n_series": 18,
+          "slope": -0.03081,
+          "se_series": 0.03689,
+          "p_series": 0.4151
+        },
+        "High_Alpine_Ice": {
+          "n_ly": 48,
+          "n_lakes": 3,
+          "n_series": 1,
+          "slope": -0.16866,
+          "se_series": 0.0,
+          "p_series": 0.0
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 254,
+          "n_lakes": 14,
+          "n_series": 10,
+          "slope": -0.267,
+          "se_series": 0.07714,
+          "p_series": 0.007146
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": -0.27475,
+        "se_series": 0.08626,
+        "ci95": [
+          -0.44641,
+          -0.1031
+        ],
+        "p_series": 0.002062
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03857,
+        "se_series": 0.05855,
+        "ci95": [
+          -0.1551,
+          0.07795
+        ],
+        "p_series": 0.5119
+      },
+      "Warm_minus_Temp": {
+        "diff": -0.23618,
+        "se_series": 0.08225,
+        "ci95": [
+          -0.39985,
+          -0.07251
+        ],
+        "p_series": 0.005224
+      }
+    },
+    "swiss_removed_full_rel_depth": {
+      "N": 2430,
+      "L": 127,
+      "G_series": 73,
+      "dof": 2291,
+      "regimes": {
+        "Arctic_Subarctic": {
+          "n_ly": 1459,
+          "n_lakes": 83,
+          "n_series": 53,
+          "slope": -0.00083,
+          "se_series": 0.04286,
+          "p_series": 0.9845
+        },
+        "Temperate_Boreal_Ice": {
+          "n_ly": 912,
+          "n_lakes": 37,
+          "n_series": 16,
+          "slope": -0.03449,
+          "se_series": 0.03575,
+          "p_series": 0.3499
+        },
+        "Warm_Monomictic_Marginal": {
+          "n_ly": 59,
+          "n_lakes": 7,
+          "n_series": 4,
+          "slope": 0.24878,
+          "se_series": 0.97623,
+          "p_series": 0.8153
+        }
+      },
+      "Warm_minus_Arctic": {
+        "diff": 0.24962,
+        "se_series": 0.79856,
+        "ci95": [
+          -1.34228,
+          1.84151
+        ],
+        "p_series": 0.7555
+      },
+      "Temp_minus_Arctic": {
+        "diff": -0.03366,
+        "se_series": 0.05527,
+        "ci95": [
+          -0.14383,
+          0.07652
+        ],
+        "p_series": 0.5445
+      },
+      "Warm_minus_Temp": {
+        "diff": 0.28327,
+        "se_series": 0.79819,
+        "ci95": [
+          -1.30788,
+          1.87443
+        ],
+        "p_series": 0.7237
+      }
+    }
+  },
+  "warm_spring_strict_precast": {
+    "warm_t_ws_precast__do_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -0.42674,
+      "se": 0.13245,
+      "p": 0.01046
+    },
+    "warm_t_ws_precast__c_sat_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -0.07224,
+      "se": 0.02587,
+      "p": 0.02095
+    },
+    "warm_t_ws_precast__aou_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": 0.3545,
+      "se": 0.13958,
+      "p": 0.03172
+    },
+    "warm_t_ws_precast__do_sat_pct": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -3.01721,
+      "se": 1.17011,
+      "p": 0.02977
+    },
+    "warm_t_win_precast__do_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -0.36191,
+      "se": 0.11817,
+      "p": 0.01351
+    },
+    "warm_t_win_precast__c_sat_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -0.06707,
+      "se": 0.02109,
+      "p": 0.01119
+    },
+    "warm_t_win_precast__aou_bot": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": 0.29484,
+      "se": 0.12693,
+      "p": 0.04527
+    },
+    "warm_t_win_precast__do_sat_pct": {
+      "N": 248,
+      "L": 15,
+      "G": 10,
+      "slope": -2.5602,
+      "se": 1.0699,
+      "p": 0.04036
+    }
+  },
+  "hw5_all_visits_strict_precast": {
+    "all_visits_strong_dT>=5__t_surf": {
+      "N": 3421,
+      "L": 136,
+      "G": 80,
+      "n_hw_pos": 567,
+      "slope": 0.13448,
+      "se": 0.0111,
+      "p": 1.05e-19
+    },
+    "all_visits_strong_dT>=5__do_bot": {
+      "N": 3421,
+      "L": 136,
+      "G": 80,
+      "n_hw_pos": 567,
+      "slope": -0.0001,
+      "se": 0.00604,
+      "p": 0.9872
+    },
+    "all_visits_strong_dT>=5__t_bot": {
+      "N": 3421,
+      "L": 136,
+      "G": 80,
+      "n_hw_pos": 567,
+      "slope": 0.00873,
+      "se": 0.00685,
+      "p": 0.2059
+    },
+    "all_visits_weak_dT<3__t_surf": {
+      "N": 463,
+      "L": 42,
+      "G": 32,
+      "n_hw_pos": 25,
+      "slope": 0.01036,
+      "se": 0.04808,
+      "p": 0.8308
+    },
+    "all_visits_weak_dT<3__do_bot": {
+      "N": 463,
+      "L": 42,
+      "G": 32,
+      "n_hw_pos": 25,
+      "slope": 0.05339,
+      "se": 0.05234,
+      "p": 0.3155
+    },
+    "all_visits_weak_dT<3__t_bot": {
+      "N": 463,
+      "L": 42,
+      "G": 32,
+      "n_hw_pos": 25,
+      "slope": 0.05458,
+      "se": 0.04094,
+      "p": 0.1922
+    }
+  }
+}

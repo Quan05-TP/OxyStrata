@@ -1,32 +1,38 @@
 {
-  "n_events_total": 219,
-  "n_glm_ok": 219,
-  "runtime_sec": 2.13,
-  "common_forcing": "Identical 219 real HF buoy 3-day wind storms, WS10M=1.0, exact power-law hypsography, zero rain/snow",
+  "n_events": 219,
+  "n_common_zth3": 186,
   "models": {
     "SymMix_eta_sub48": {
-      "dh1_mae_m": 1.4802,
-      "dh3_mae_m": 1.7861,
-      "T3_rmse_C": 0.9165,
-      "zth3_mae_m": 1.0399
+      "n_dh3": 219,
+      "mae_dh3_m": 1.861,
+      "rmse_T3_C": 0.9335,
+      "n_zth3": 213,
+      "mae_zth3_all_m": 1.0481,
+      "mae_zth3_common_m": 1.0672
     },
     "Const_eta0_sub48": {
-      "dh1_mae_m": 1.664,
-      "dh3_mae_m": 2.4042,
-      "T3_rmse_C": 1.1781,
-      "zth3_mae_m": 1.2731
+      "n_dh3": 219,
+      "mae_dh3_m": 2.4799,
+      "rmse_T3_C": 1.1937,
+      "n_zth3": 206,
+      "mae_zth3_all_m": 1.2609,
+      "mae_zth3_common_m": 1.2231
+    },
+    "GLM": {
+      "n_dh3": 219,
+      "mae_dh3_m": 2.2594,
+      "rmse_T3_C": 1.8715,
+      "n_zth3": 200,
+      "mae_zth3_all_m": 1.075,
+      "mae_zth3_common_m": 1.0161
     },
     "Simstrat_kEps": {
-      "dh1_mae_m": 1.6232,
-      "dh3_mae_m": 2.8071,
-      "T3_rmse_C": 1.7862,
-      "zth3_mae_m": 1.3427
-    },
-    "GLM_v305": {
-      "dh1_mae_m": 2.9583,
-      "dh3_mae_m": 2.2594,
-      "T3_rmse_C": 1.8715,
-      "zth3_mae_m": 1.075
+      "n_dh3": 219,
+      "mae_dh3_m": 2.8071,
+      "rmse_T3_C": 1.7862,
+      "n_zth3": 186,
+      "mae_zth3_all_m": 1.3427,
+      "mae_zth3_common_m": 1.3427
     }
   }
 }

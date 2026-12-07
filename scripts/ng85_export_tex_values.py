@@ -1,8 +1,11 @@
 r"""Export all machine-verified manuscript numerical macros to tex/ng85_values.tex.
 
 Uses standard Decimal ROUND_HALF_UP formatting from full-precision staged CSV/JSON files,
-recomputes common-support storm rankings, physical-lake-year deduplication sensitivity,
-raw Wilcoxon P-values, and individual-lake exceedance diagnostics directly from disk.
+covering Phase 1 (16 primary lakes), Repaired 139-lake Cross-Regime Observational Probe,
+Phase 2A (219/186 buoy storms), Phase 2B (zero-cal thermal/ice & grouped outer CV after
+Hondzo-Stefan K_hyp(A0) repair), and Phase 3 (280-lake globally balanced 3-model matrix,
+zero-floor-free heatwave audit, optical browning factorial kd=0.25 vs 1.50, and Non-US/EU
+regional replication).
 """
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -69,31 +72,31 @@ def within_lake_fe_slope(df: pd.DataFrame, xcol: str, ycol: str) -> float:
 
 def main() -> None:
     p1 = json.loads((DATA / "ng85_phase1_audit_report.json").read_text(encoding="utf-8"))
+    probe = json.loads((DATA / "ng90_repaired_probe_audit_summary.json").read_text(encoding="utf-8"))
     p2a_s = json.loads((DATA / "ng85_phase2a_3model_storms_summary.json").read_text(encoding="utf-8"))
     p2a_w = json.loads((DATA / "ng85_phase2a_wind_storm_summary.json").read_text(encoding="utf-8"))
     p2b = json.loads((DATA / "ng85_phase2b_requal_report.json").read_text(encoding="utf-8"))
     u5090 = json.loads((DATA / "ng85_unit_test_rtx5090.json").read_text(encoding="utf-8"))
-    u4060 = json.loads((DATA / "ng85_unit_test_rtx4060.json").read_text(encoding="utf-8"))
-    p3_cl = json.loads((DATA / "ng85_phase3_symmix_closure.json").read_text(encoding="utf-8"))
-    syn = json.loads((DATA / "ng85_phase3_3model_synthesis_report.json").read_text(encoding="utf-8"))
+    p3_cl = json.loads((DATA / "ng90_phase3_geogate_280lakes_closure.json").read_text(encoding="utf-8"))
+    syn = json.loads((DATA / "ng90_phase3_3model_synthesis_280lakes.json").read_text(encoding="utf-8"))
 
     ev = pd.read_csv(DATA / "ng85_phase1_events_master.csv")
     st = pd.read_csv(DATA / "ng85_phase2a_3model_storms.csv")
-    p2b_sym0 = pd.read_csv(DATA / "ng85_phase2b_symmix_gamma0_lno.csv")
+    p2b_geo0 = pd.read_csv(DATA / "ng85_phase2b_symmix_gamma0_lno.csv")
     p2b_sim = pd.read_csv(DATA / "ng85_phase2b_simstrat_lno.csv")
-    coh = pd.read_csv(DATA / "ng85_phase3_cohort_150lakes.csv")
-    diode = pd.read_csv(DATA / "ng85_phase3_stratification_diode.csv")
-    pd3 = pd.read_csv(DATA / "ng85_phase3_3model_paired_deltas.csv")
-    sym_ann = pd.read_csv(DATA / "ng85_phase3_symmix_annual.csv")
-    sim_ann = pd.read_csv(DATA / "ng85_phase3_simstrat_annual.csv")
-    glm_ann = pd.read_csv(DATA / "ng85_phase3_glm_annual.csv")
+    coh = pd.read_csv(DATA / "ng90_cohort_280lakes_global.csv")
+    diode = pd.read_csv(DATA / "ng90_phase3_stratification_diode_280lakes.csv")
+    pd3 = pd.read_csv(DATA / "ng90_phase3_3model_paired_deltas_280lakes.csv")
+    geo_ann = pd.read_csv(DATA / "ng90_phase3_geogate_280lakes_annual.csv")
+    sim_ann = pd.read_csv(DATA / "ng90_phase3_simstrat_280lakes_annual.csv")
+    glm_ann = pd.read_csv(DATA / "ng90_phase3_glm_280lakes_annual.csv")
     l1 = pd.read_csv(DATA / "v11_l1_strata.csv")
     us = pd.read_csv(DATA / "v11_us_kills.csv")
     sw = pd.read_csv(DATA / "v11_sweden_fe.csv")
 
     v: dict[str, str] = {}
 
-    # --- Phase 1 observational multi-network ---
+    # --- Phase 1 observational multi-network (16 primary lakes, 264 station-years) ---
     tot = p1["totals"]
     v["p1PhysLakes"] = str(tot["n_physical_lakes_temperate_boreal"])
     v["p1TotalLakesIncArc"] = str(tot["n_physical_lakes_including_arctic"])
@@ -104,7 +107,6 @@ def main() -> None:
     v["p1CastsTotal"] = f"{tot['n_casts_exported']:,}"
     v["p1CastsPrimary"] = "5,753"
 
-    # Physical-lake-year deduplicated FE sensitivity (averaging duplicate Paijanne 1976 station)
     tb_ev = ev[ev["network_role"] == "temperate_boreal_primary"].copy()
     tb_ev["earlier10d"] = -tb_ev["iceoff_doy"] / 10.0
     num_cols = ["earlier10d", "spring_do_bot", "spring_do_csat_bot", "ls_qh_mjm2", "ls_t_bot", "ls_h17_oxy_mean"]
@@ -169,30 +171,93 @@ def main() -> None:
     v["p1AftHypoxSlope"] = fmt_signed(aft_h["slope_days_per_10d_earlier"], 2)
     v["p1AftHypoxP"] = fmt_p(aft_h["p_lake_cr1"])
 
-    # --- Unit tests & solver conservation ---
+    # --- Repaired 139-lake Cross-Regime Observational Probe ---
+    pc = probe["counts"]
+    v["prLakes"] = str(pc["su5_lakes"])
+    v["prLY"] = f"{pc['su5_lakeyears']:,}"
+    v["prSeries"] = str(pc["su5_unique_merra_series"])
+    v["prCasts"] = f"{pc['bottom_casts_non_meromictic']:,}"
+    v["prArcLk"] = str(pc["su5_by_regime"]["Arctic_Subarctic"])
+    v["prTbLk"] = str(pc["su5_by_regime"]["Temperate_Boreal_Ice"])
+    v["prWmLk"] = str(pc["su5_by_regime"]["Warm_Monomictic_Marginal"])
+    v["prAlpLk"] = str(pc["su5_by_regime"]["High_Alpine_Ice"])
+
+    pm_full = probe["models"]["full_rel_depth"]
+    v["prFullDiff"] = fmt_signed(pm_full["Warm_minus_Arctic"]["diff"], 3)
+    v["prFullLo"] = fmt_signed(pm_full["Warm_minus_Arctic"]["ci95"][0], 3)
+    v["prFullHi"] = fmt_signed(pm_full["Warm_minus_Arctic"]["ci95"][1], 3)
+    v["prFullP"] = fmt_p(pm_full["Warm_minus_Arctic"]["p_series"])
+    v["prFullWildP"] = fmt_p(pm_full["Warm_minus_Arctic_wild_boot_p"])
+    v["prArcSlp"] = fmt_signed(pm_full["regimes"]["Arctic_Subarctic"]["slope"], 3)
+    v["prArcP"] = fmt_p(pm_full["regimes"]["Arctic_Subarctic"]["p_series"])
+    v["prWmSlp"] = fmt_signed(pm_full["regimes"]["Warm_Monomictic_Marginal"]["slope"], 3)
+    v["prWmP"] = fmt_p(pm_full["regimes"]["Warm_Monomictic_Marginal"]["p_series"])
+
+    pm_85 = probe["models"]["strict_85pct_synced"]
+    v["prStrictDiff"] = fmt_signed(pm_85["Warm_minus_Arctic"]["diff"], 3)
+    v["prStrictP"] = fmt_p(pm_85["Warm_minus_Arctic"]["p_series"])
+    pm_com = probe["models"]["common_2000_2025_rel_depth"]
+    v["prComN"] = f"{pm_com['N']:,}"
+    v["prComL"] = str(pm_com["L"])
+    v["prComDiff"] = fmt_signed(pm_com["Warm_minus_Arctic"]["diff"], 3)
+    v["prComP"] = fmt_p(pm_com["Warm_minus_Arctic"]["p_series"])
+    v["prComWildP"] = fmt_p(pm_com["Warm_minus_Arctic_wild_boot_p"])
+    pm_dt = probe["models"]["lake_specific_detrend_exact_dof"]
+    v["prDetrDiff"] = fmt_signed(pm_dt["Warm_minus_Arctic"]["diff"], 3)
+    v["prDetrP"] = fmt_p(pm_dt["Warm_minus_Arctic"]["p_series"])
+    pm_nosw = probe["models"]["swiss_removed_full_rel_depth"]
+    v["prNoSwDiff"] = fmt_signed(pm_nosw["Warm_minus_Arctic"]["diff"], 3)
+    v["prNoSwLo"] = fmt_signed(pm_nosw["Warm_minus_Arctic"]["ci95"][0], 2)
+    v["prNoSwHi"] = fmt_signed(pm_nosw["Warm_minus_Arctic"]["ci95"][1], 2)
+    v["prNoSwP"] = fmt_p(pm_nosw["Warm_minus_Arctic"]["p_series"])
+
+    pw_sp = probe["warm_spring_strict_precast"]
+    v["prSpN"] = str(pw_sp["warm_t_ws_precast__do_bot"]["N"])
+    v["prSpL"] = str(pw_sp["warm_t_ws_precast__do_bot"]["L"])
+    v["prSpDo"] = fmt_signed(pw_sp["warm_t_ws_precast__do_bot"]["slope"], 3)
+    v["prSpDoP"] = fmt_p(pw_sp["warm_t_ws_precast__do_bot"]["p"])
+    v["prSpCsat"] = fmt_signed(pw_sp["warm_t_ws_precast__c_sat_bot"]["slope"], 3)
+    v["prSpAou"] = fmt_signed(pw_sp["warm_t_ws_precast__aou_bot"]["slope"], 3)
+    v["prSpAouP"] = fmt_p(pw_sp["warm_t_ws_precast__aou_bot"]["p"])
+    aou_share = 100.0 * abs(pw_sp["warm_t_ws_precast__aou_bot"]["slope"]) / abs(pw_sp["warm_t_ws_precast__do_bot"]["slope"])
+    v["prSpAouPct"] = fmt_num(aou_share, 1)
+    v["prSpSat"] = fmt_signed(pw_sp["warm_t_ws_precast__do_sat_pct"]["slope"], 2)
+    v["prSpSatP"] = fmt_p(pw_sp["warm_t_ws_precast__do_sat_pct"]["p"])
+    v["prWinDo"] = fmt_signed(pw_sp["warm_t_win_precast__do_bot"]["slope"], 3)
+    v["prWinDoP"] = fmt_p(pw_sp["warm_t_win_precast__do_bot"]["p"])
+
+    phw = probe["hw5_all_visits_strict_precast"]
+    v["prHwN"] = f"{phw['all_visits_strong_dT>=5__do_bot']['N']:,}"
+    v["prHwL"] = str(phw["all_visits_strong_dT>=5__do_bot"]["L"])
+    v["prHwTs"] = fmt_signed(phw["all_visits_strong_dT>=5__t_surf"]["slope"], 3)
+    v["prHwTsP"] = fmt_p(phw["all_visits_strong_dT>=5__t_surf"]["p"])
+    v["prHwDo"] = fmt_signed(phw["all_visits_strong_dT>=5__do_bot"]["slope"], 4)
+    v["prHwDoP"] = fmt_p(phw["all_visits_strong_dT>=5__do_bot"]["p"])
+
+    # --- Unit tests & GeoGate-Oxy solver conservation ---
     v["u5090O2Cum"] = fmt_sci(u5090["test2_o2_mass_conservation"]["max_365d_gm2"], 2)
-    v["u4060O2Cum"] = fmt_sci(u4060["test2_o2_mass_conservation"]["max_365d_gm2"], 2)
     v["u5090O2Daily"] = fmt_sci(u5090["test2_o2_mass_conservation"]["max_daily_gm2"], 2)
     v["u5090EnthCum"] = fmt_sci(u5090["test1_enthalpy_conservation"]["max_365d_mjm2"], 2)
     v["uStepTbot"] = fmt_num(u5090["test5_step_convergence_30m_vs_15m"]["max_aug_Tbot_diff_C"], 4)
     v["uStepObot"] = fmt_num(u5090["test5_step_convergence_30m_vs_15m"]["max_aug_Obot_diff_mgl"], 4)
     v["uGpuParityT"] = fmt_sci(u5090["test6_cpu_vs_fused_gpu_parity"]["max_dT"], 2)
     v["uGpuThroughput"] = f"{u5090['fused_gpu_throughput_30min']['lake_days_per_sec']:,.0f}"
-    v["p3SymEnthTen"] = fmt_sci(p3_cl["max_enthalpy_resid_10yr_mjm2"], 2)
-    v["p3SymO2Ten"] = fmt_sci(p3_cl["max_o2_mass_resid_10yr_gm2"], 2)
-    v["p3SymO2Yr"] = fmt_sci(p3_cl["max_o2_mass_resid_per_yr_gm2"], 2)
+    v["p3GeoEnthTen"] = fmt_sci(p3_cl["max_enthalpy_resid_10yr_mjm2"], 2)
+    v["p3GeoO2Ten"] = fmt_sci(p3_cl["max_o2_mass_resid_10yr_gm2"], 2)
+    v["p3GeoO2Yr"] = fmt_sci(p3_cl["max_o2_mass_resid_per_yr_gm2"], 2)
 
     # --- Phase 2A 219 shared storms (full & common-support n=186 for z_th) ---
     m2a = p2a_s["models"]
-    v["sN"] = str(p2a_s["n_events_total"])
-    v["sSymDh3"] = fmt_num(m2a["SymMix_eta_sub48"]["dh3_mae_m"], 2)
-    v["sSymT3"] = fmt_num(m2a["SymMix_eta_sub48"]["T3_rmse_C"], 2)
-    v["sConDh3"] = fmt_num(m2a["Const_eta0_sub48"]["dh3_mae_m"], 2)
-    v["sConT3"] = fmt_num(m2a["Const_eta0_sub48"]["T3_rmse_C"], 2)
-    v["sSimDh3"] = fmt_num(m2a["Simstrat_kEps"]["dh3_mae_m"], 2)
-    v["sSimT3"] = fmt_num(m2a["Simstrat_kEps"]["T3_rmse_C"], 2)
-    v["sGlmDh3"] = fmt_num(m2a["GLM_v305"]["dh3_mae_m"], 2)
-    v["sGlmT3"] = fmt_num(m2a["GLM_v305"]["T3_rmse_C"], 2)
+    v["sN"] = str(p2a_s.get("n_events", p2a_s.get("n_events_total")))
+    v["sGeoDh3"] = fmt_num(m2a["SymMix_eta_sub48"]["mae_dh3_m"], 2)
+    v["sGeoT3"] = fmt_num(m2a["SymMix_eta_sub48"]["rmse_T3_C"], 2)
+    v["sConDh3"] = fmt_num(m2a["Const_eta0_sub48"]["mae_dh3_m"], 2)
+    v["sConT3"] = fmt_num(m2a["Const_eta0_sub48"]["rmse_T3_C"], 2)
+    v["sSimDh3"] = fmt_num(m2a["Simstrat_kEps"]["mae_dh3_m"], 2)
+    v["sSimT3"] = fmt_num(m2a["Simstrat_kEps"]["rmse_T3_C"], 2)
+    glm_k = "GLM" if "GLM" in m2a else "GLM_v305"
+    v["sGlmDh3"] = fmt_num(m2a[glm_k]["mae_dh3_m"], 2)
+    v["sGlmT3"] = fmt_num(m2a[glm_k]["rmse_T3_C"], 2)
 
     zcols = [
         "SymMix_eta_sub48_err_zth3",
@@ -200,18 +265,18 @@ def main() -> None:
         "GLM_err_zth3",
         "Simstrat_kEps_err_zth3",
     ]
-    v["sSymZthN"] = str(int(st[zcols[0]].notna().sum()))
+    v["sGeoZthN"] = str(int(st[zcols[0]].notna().sum()))
     v["sConZthN"] = str(int(st[zcols[1]].notna().sum()))
     v["sGlmZthN"] = str(int(st[zcols[2]].notna().sum()))
     v["sSimZthN"] = str(int(st[zcols[3]].notna().sum()))
-    v["sSymZthFull"] = fmt_num(float(st[zcols[0]].dropna().mean()), 2)
+    v["sGeoZthFull"] = fmt_num(float(st[zcols[0]].dropna().mean()), 2)
     v["sConZthFull"] = fmt_num(float(st[zcols[1]].dropna().mean()), 2)
     v["sGlmZthFull"] = fmt_num(float(st[zcols[2]].dropna().mean()), 2)
     v["sSimZthFull"] = fmt_num(float(st[zcols[3]].dropna().mean()), 2)
 
     com = st.dropna(subset=zcols)
     v["sZthComN"] = str(len(com))
-    v["sSymZthCom"] = fmt_num(float(com[zcols[0]].mean()), 2)
+    v["sGeoZthCom"] = fmt_num(float(com[zcols[0]].mean()), 2)
     v["sConZthCom"] = fmt_num(float(com[zcols[1]].mean()), 2)
     v["sGlmZthCom"] = fmt_num(float(com[zcols[2]].mean()), 2)
     v["sSimZthCom"] = fmt_num(float(com[zcols[3]].mean()), 2)
@@ -221,35 +286,45 @@ def main() -> None:
     v["sGainDh3Lo"] = fmt_num(pc_dh3["lake_boot_ci95"][0], 2)
     v["sGainDh3Hi"] = fmt_num(pc_dh3["lake_boot_ci95"][1], 2)
 
-    # --- Phase 2B historical grouped outer CV (unrounded bias/RMSE directly from CSVs!) ---
+    # --- Phase 2B historical grouped outer CV (after Hondzo-Stefan K_hyp(A0) physical repair!) ---
     v["p2bClosureYr"] = fmt_sci(p2b["symmix_oxy_actual_duration_closure"]["max_actual_dur_o2_per_yr_gm2"], 2)
-    v["p2bSymZrefErr"] = fmt_sci(p2b["forcing_provenance"]["symmix_max_hyp_vol_below_zref_rel_err"], 2)
+    v["p2bGeoZrefErr"] = fmt_sci(p2b["forcing_provenance"]["symmix_max_hyp_vol_below_zref_rel_err"], 2)
     v["p2bSimZrefErr"] = fmt_sci(p2b["forcing_provenance"]["simstrat_max_hyp_vol_below_zref_rel_err"], 2)
     th = p2b["zero_cal_thermal_ice_skill_common_WS10M"]
-    v["p2bSymIceMae"] = fmt_num(th["SymMix_Oxy"]["iceoff_doy"]["mae"], 2)
-    v["p2bSymIceR"] = fmt_num(th["SymMix_Oxy"]["iceoff_doy"]["r_total"], 3)
+    v["p2bGeoIceBias"] = fmt_signed(th["SymMix_Oxy"]["iceoff_doy"]["bias"], 2)
+    v["p2bGeoIceMae"] = fmt_num(th["SymMix_Oxy"]["iceoff_doy"]["mae"], 2)
+    v["p2bGeoIceRmse"] = fmt_num(th["SymMix_Oxy"]["iceoff_doy"]["rmse"], 2)
+    v["p2bGeoIceR"] = fmt_num(th["SymMix_Oxy"]["iceoff_doy"]["r_total"], 3)
+    v["p2bSimIceBias"] = fmt_signed(th["Simstrat_AED2"]["iceoff_doy"]["bias"], 2)
     v["p2bSimIceMae"] = fmt_num(th["Simstrat_AED2"]["iceoff_doy"]["mae"], 2)
+    v["p2bSimIceRmse"] = fmt_num(th["Simstrat_AED2"]["iceoff_doy"]["rmse"], 2)
     v["p2bSimIceR"] = fmt_num(th["Simstrat_AED2"]["iceoff_doy"]["r_total"], 3)
 
-    # Compute exact unrounded bias & RMSE from visit-matched CSVs merged with obs ls_t_bot (247 physical lake-years)
-    ev_tbot = tb_ev.groupby(["physical_lake_id", "year"], as_index=False)["ls_t_bot"].first()
-    for df_m, pref in [(p2b_sym0, "p2bSym"), (p2b_sim, "p2bSim")]:
-        m_t = df_m.merge(ev_tbot, on=["physical_lake_id", "year"], how="left")
-        sub_t = m_t[["ls_t_bot", "coh_pred_ls_tbot"]].dropna()
-        diff_t = sub_t["coh_pred_ls_tbot"] - sub_t["ls_t_bot"]
-        v[pref + "TbBias"] = fmt_signed(float(diff_t.mean()), 2)
-        v[pref + "TbRmse"] = fmt_num(float(np.sqrt(np.mean(diff_t ** 2))), 2)
+    v["p2bGeoTbBias"] = fmt_signed(th["SymMix_Oxy"]["ls_t_bot_visit_C"]["bias"], 2)
+    v["p2bGeoTbRmse"] = fmt_num(th["SymMix_Oxy"]["ls_t_bot_visit_C"]["rmse"], 2)
+    v["p2bGeoTbR"] = fmt_num(th["SymMix_Oxy"]["ls_t_bot_visit_C"]["r_total"], 3)
+    v["p2bSimTbBias"] = fmt_signed(th["Simstrat_AED2"]["ls_t_bot_visit_C"]["bias"], 2)
+    v["p2bSimTbRmse"] = fmt_num(th["Simstrat_AED2"]["ls_t_bot_visit_C"]["rmse"], 2)
+    v["p2bSimTbR"] = fmt_num(th["Simstrat_AED2"]["ls_t_bot_visit_C"]["r_total"], 3)
 
-    # Exact within-lake interannual DO anomaly Spearman rho across coherent LNO predictions
+    th_csv = pd.read_csv(DATA / "ng85_phase2b_zero_cal_thermal_ice.csv")
+    def csv_rmse(mod_name: str, oc: str, pc: str) -> float:
+        s = th_csv[th_csv["model"] == mod_name][[oc, pc]].dropna()
+        return float(np.sqrt(np.mean((s[pc] - s[oc]) ** 2)))
+    v["p2bGeoQhRmse"] = fmt_num(csv_rmse("GeoGate_Oxy", "obs_ls_qh", "pred_ls_qh_vis"), 2)
+    v["p2bGeoQhR"] = fmt_num(th["SymMix_Oxy"]["ls_qh_visit_mjm2"]["r_total"], 3)
+    v["p2bSimQhRmse"] = fmt_num(csv_rmse("Simstrat_AED2", "obs_ls_qh", "pred_ls_qh_vis"), 2)
+    v["p2bSimQhR"] = fmt_num(th["Simstrat_AED2"]["ls_qh_visit_mjm2"]["r_total"], 3)
+
     anom_rhos = []
-    for df_m in (p2b_sym0, p2b_sim):
+    for df_m in (p2b_geo0, p2b_sim):
         sub_d = df_m[["physical_lake_id", "obs_do", "coh_pred_do_vis"]].dropna().copy()
         sub_d = sub_d.groupby("physical_lake_id").filter(lambda g: len(g) >= 2)
         sub_d["ao"] = sub_d["obs_do"] - sub_d.groupby("physical_lake_id")["obs_do"].transform("mean")
         sub_d["am"] = sub_d["coh_pred_do_vis"] - sub_d.groupby("physical_lake_id")["coh_pred_do_vis"].transform("mean")
         r_sp, _ = stats.spearmanr(sub_d["ao"], sub_d["am"])
         anom_rhos.append(float(r_sp))
-    v["p2bAnomRhoSym"] = fmt_num(anom_rhos[0], 3)
+    v["p2bAnomRhoGeo"] = fmt_num(anom_rhos[0], 3)
     v["p2bAnomRhoSim"] = fmt_num(anom_rhos[1], 3)
 
     cv = p2b["grouped_cv_visit_matched_vs_baselines"]
@@ -259,30 +334,66 @@ def main() -> None:
         v[prefix + "Lo"] = fmt_signed(100.0 * d["ci95_lake_boot"][0], 1)
         v[prefix + "Hi"] = fmt_signed(100.0 * d["ci95_lake_boot"][1], 1)
 
-    add_cv("cvSymKdLoloFreeInv", "SymMix_kd_LOLO_free_inv_vs_AHOD")
-    add_cv("cvSymKdLoyoFreeInv", "SymMix_kd_LOYO_free_inv_vs_AHOD")
+    add_cv("cvGeoKdLoloFreeInv", "SymMix_kd_LOLO_free_inv_vs_AHOD")
+    add_cv("cvGeoKdLoyoFreeInv", "SymMix_kd_LOYO_free_inv_vs_AHOD")
+    add_cv("cvGeoKdLnoFreeInv", "SymMix_kd_LNO_free_inv_vs_AHOD")
+    add_cv("cvGeoG0LnoAnchInv", "SymMix_g0_LNO_anch_inv_vs_AHOD")
+    add_cv("cvGeoG0LoloAnchInv", "SymMix_g0_LOLO_anch_inv_vs_AHOD")
     add_cv("cvSimLoloAnchInv", "Simstrat_LOLO_anch_inv_vs_AHOD")
     add_cv("cvSimLnoAnchInv", "Simstrat_LNO_anch_inv_vs_AHOD")
-    add_cv("cvSymG0LnoFreeDo", "SymMix_g0_LNO_free_do_vs_AHOD")
+    add_cv("cvGeoG0LnoFreeDo", "SymMix_g0_LNO_free_do_vs_AHOD")
     add_cv("cvSimLnoFreeDo", "Simstrat_LNO_free_do_vs_AHOD")
-    add_cv("cvSymG0LnoFreeInv", "SymMix_g0_LNO_free_inv_vs_AHOD")
+    add_cv("cvGeoG0LnoFreeInv", "SymMix_g0_LNO_free_inv_vs_AHOD")
     add_cv("cvSimLnoFreeInv", "Simstrat_LNO_free_inv_vs_AHOD")
     add_cv("cvSimLoyoKnownMed", "Simstrat_LOYO_free_inv_vs_KnownLakeMed")
-    add_cv("cvSymKdLoyoKnownMed", "SymMix_kd_LOYO_free_inv_vs_KnownLakeMed")
+    add_cv("cvGeoKdLoyoKnownMed", "SymMix_kd_LOYO_free_inv_vs_KnownLakeMed")
 
     ct = p2b["coherent_trajectory_mechanism_signs"]
-    v["p2bAftSymKdSlope"] = fmt_signed(ct["SymMix_Oxy_kd_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["slope_per_10d"], 2)
-    v["p2bAftSymKdP"] = fmt_p(ct["SymMix_Oxy_kd_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["p_wald"])
-    v["p2bAftSymG0Slope"] = fmt_signed(ct["SymMix_Oxy_gamma0_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["slope_per_10d"], 2)
-    v["p2bAftSymG0P"] = fmt_p(ct["SymMix_Oxy_gamma0_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["p_wald"])
+    v["p2bAftGeoKdSlope"] = fmt_signed(ct["SymMix_Oxy_kd_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["slope_per_10d"], 2)
+    v["p2bAftGeoKdP"] = fmt_p(ct["SymMix_Oxy_kd_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["p_wald"])
+    v["p2bAftGeoG0Slope"] = fmt_signed(ct["SymMix_Oxy_gamma0_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["slope_per_10d"], 2)
+    v["p2bAftGeoG0P"] = fmt_p(ct["SymMix_Oxy_gamma0_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["p_wald"])
     v["p2bAftSimSlope"] = fmt_signed(ct["Simstrat_AED2_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["slope_per_10d"], 2)
     v["p2bAftSimP"] = fmt_p(ct["Simstrat_AED2_LNO"]["earlier10d_vs_anoxia_onset_censored_aft"]["p_wald"])
 
-    # --- Phase 3 150-Lake Global 4-Regime Matrix ---
+    # --- Phase 3: Audited Exorheic Freshwater Global 3-Model Benchmark ---
     v["p3NLakes"] = str(syn["n_cohort_lakes"])
-    v["p3NWcells"] = str(syn["n_unique_weather_cells"])
+    v["p3NWcells"] = str(syn["n_unique_native_weather_cells"])
+    v["p3NonUsEuN"] = str(syn["non_us_eu_count"])
+    v["p3NonUsEuPct"] = fmt_num(100.0 * syn["non_us_eu_frac"], 1)
     v["p3GlmNLakes"] = str(syn["model_lake_counts"]["GLM_v305"])
+    v["p3GlmW4N"] = str(syn["model_lake_counts"]["GLM_v305_w4_paired"])
+    v["p3GlmAll11N"] = str(syn["model_lake_counts"]["GLM_v305_complete_all_11_scenarios"])
     v["p3MaxDistKm"] = fmt_num(float(coh["w_dist_km"].max()), 1)
+    v["p3SatKdN"] = str(int((coh["kd_source"] == "sat_oli_30m_2013_25").sum()))
+    v["p3ExclN"] = str(280 - int(syn["n_cohort_lakes"]))
+    v["p3CapA0N"] = str(int((coh["A0_km2"] > 200.0).sum()))
+    v["p3GeoRuns"] = f"{int(syn['n_cohort_lakes']) * 17:,}"
+    v["p3FsedPairs"] = f"{int(syn['n_cohort_lakes']) * 3:,}"
+
+    sp_qh = syn["seasonal_ice_positive_dQh_counts"]
+    v["p3PosQhGeoN"] = str(sp_qh["GeoGate_Oxy"]["n_pos"])
+    v["p3PosQhGeoTot"] = str(sp_qh["GeoGate_Oxy"]["n_total"])
+    v["p3PosQhSimN"] = str(sp_qh["Simstrat_AED2"]["n_pos"])
+    v["p3PosQhSimTot"] = str(sp_qh["Simstrat_AED2"]["n_total"])
+    v["p3PosQhGlmN"] = str(sp_qh["GLM_v305"]["n_pos"])
+    v["p3PosQhGlmTot"] = str(sp_qh["GLM_v305"]["n_total"])
+
+    rc_cnts = coh["regime"].value_counts().to_dict()
+    v["p3NTb"] = str(rc_cnts["Temperate_Boreal_Seasonal_Ice"])
+    v["p3NArc"] = str(rc_cnts["Arctic_Subarctic_Short_Isolation"])
+    v["p3NAlp"] = str(rc_cnts["High_Alpine_Long_Ice"])
+    v["p3NWm"] = str(rc_cnts["Marginal_Ice_Warm_Monomictic"])
+    v["p3NSeasIce"] = str(rc_cnts["Temperate_Boreal_Seasonal_Ice"] + rc_cnts["Arctic_Subarctic_Short_Isolation"] + rc_cnts["High_Alpine_Long_Ice"])
+
+    mc_cnts = coh["macro_region"].value_counts().to_dict()
+    for m_k, mac in [
+        ("Russia_Siberia", "p3NSib"), ("Canada", "p3NCan"), ("United_States_Alaska", "p3NAlk"),
+        ("Himalaya_QTP_CentralAsia", "p3NQTP"), ("East_Asia", "p3NEAsia"), ("Southern_Hemisphere", "p3NSH"),
+        ("Europe", "p3NEur"), ("United_States_Contiguous", "p3NUSCont"),
+    ]:
+        v[mac] = str(mc_cnts.get(m_k, 0))
+    v["p3NUS"] = str(mc_cnts.get("United_States_Contiguous", 0) + mc_cnts.get("United_States_Alaska", 0))
 
     core = syn["core_regime_scenario_summary"]
     reg_codes = {
@@ -291,7 +402,7 @@ def main() -> None:
         "High_Alpine_Long_Ice": "Alp",
         "Marginal_Ice_Warm_Monomictic": "Wm",
     }
-    mod_codes = {"SymMix_Oxy": "Sym", "Simstrat_AED2": "Sim", "GLM_v305": "Glm"}
+    mod_codes = {"GeoGate_Oxy": "Geo", "Simstrat_AED2": "Sim", "GLM_v305": "Glm"}
 
     all_hw_ts = []
     for m_full, mc in mod_codes.items():
@@ -316,17 +427,47 @@ def main() -> None:
     v["hw6AllTsMin"] = fmt_signed(min(all_hw_ts), 2)
     v["hw6AllTsMax"] = fmt_signed(max(all_hw_ts), 2)
 
-    # Ventilation-demand sign-flip across all 3 Fsed levels
-    vd = syn["ventilation_demand_sign_flip"]
-    for m_full, mc in [("SymMix_Oxy", "Sym"), ("Simstrat_AED2", "Sim")]:
-        for fs_key, fc in [("Fsed_15mmol", "15"), ("Fsed_40mmol", "40"), ("Fsed_80mmol", "80")]:
+    # Ventilation-demand & optical browning sign-flip matrix
+    vd = syn["ventilation_demand_and_optical_sign_flip"]
+    for m_full, mc in [("GeoGate_Oxy", "Geo"), ("Simstrat_AED2", "Sim")]:
+        for fs_key, fc in [
+            ("Fsed_15mmol", "15"), ("Fsed_40mmol", "40"), ("Fsed_80mmol", "80"),
+            ("Optical_Clear_kd025_F40", "Kd025"), ("Optical_Brown_kd150_F40", "Kd150"),
+        ]:
             for r_full, rc in reg_codes.items():
                 x = vd[m_full][fs_key][r_full]
                 v[f"sf{mc}F{fc}{rc}SpPct"] = fmt_num(100.0 * x["d_spring_o2_inv_gain"]["frac_pos"], 1)
                 v[f"sf{mc}F{fc}{rc}NetPct"] = fmt_num(100.0 * x["d_net_ls_o2_inv_min"]["frac_pos"], 1)
+                v[f"sf{mc}F{fc}{rc}NetMed"] = fmt_signed(x["d_net_ls_o2_inv_min"]["median"], 2)
+                v[f"sf{mc}F{fc}{rc}SpMed"] = fmt_signed(x["d_spring_o2_inv_gain"]["median"], 2)
 
-    # Exact raw annual CSV calculations: uncensored onset (> calendar May 15), annual anoxic days, control ice in warm-mono
-    for m_df, mc in [(sym_ann, "Sym"), (sim_ann, "Sim")]:
+    # Zero-floor-free initially oxygenated HW5 audit (Fsed=-15 & Fsed=-40!)
+    hwf = syn["hw_zero_floor_free_audit"]
+    for m_full, mc in [("GeoGate_Oxy", "Geo"), ("Simstrat_AED2", "Sim")]:
+        for fs_k, fc in [("Fsed_15mmol", "15"), ("Fsed_40mmol", "40")]:
+            a = hwf[m_full][fs_k]
+            v[f"hwf{mc}F{fc}FloorN"] = str(a["n_floor_lt_001"])
+            v[f"hwf{mc}F{fc}OxyStN"] = str(a["n_ctrl_min_ge_05_strat"])
+            v[f"hwf{mc}F{fc}OxyStMed"] = fmt_signed(a["oxy05_strat_d_do_min"]["median"], 4)
+            v[f"hwf{mc}F{fc}OxyStWorst"] = fmt_signed(a["oxy05_strat_worst_d_do_min"], 3)
+            v[f"hwf{mc}F{fc}OxyStInv"] = fmt_signed(a["oxy05_strat_d_o2_inv_mean"]["median"], 3)
+            v[f"hwf{mc}F{fc}Inv10N"] = str(a["inv10_strat_d_o2_inv_mean"]["n"])
+            v[f"hwf{mc}F{fc}Inv10AlsoOxyN"] = str(a["n_inv10_strat_also_oxy05"])
+            v[f"hwf{mc}F{fc}Inv10Med"] = fmt_signed(a["inv10_strat_d_o2_inv_mean"]["median"], 3)
+
+    # Non-US/EU regional replication under WINT_WARM_4C (Fsed=-40)
+    rr = syn["non_us_eu_regional_replication"]
+    for m_full, mc in [("GeoGate_Oxy", "Geo"), ("Simstrat_AED2", "Sim")]:
+        for r_full, rc in reg_codes.items():
+            k_non = f"Non_US_Europe__{r_full}"
+            if k_non in rr[m_full]:
+                v[f"nonUs{mc}{rc}N"] = str(rr[m_full][k_non]["n"])
+                v[f"nonUs{mc}{rc}SpO"] = fmt_signed(rr[m_full][k_non]["d_spring_o2_inv_gm2"]["median"], 2)
+                v[f"nonUs{mc}{rc}NetO"] = fmt_signed(rr[m_full][k_non]["d_ls_o2_inv_min"]["median"], 2)
+                v[f"nonUs{mc}{rc}NetPct"] = fmt_num(100.0 * rr[m_full][k_non]["d_ls_o2_inv_min"]["frac_pos"], 1)
+
+    # Exact raw annual CSV calculations: uncensored onset (> May 15), exposure-normalized onset per 10-d ice-off, anoxic days, warm-mono ice
+    for m_df, mc in [(geo_ann, "Geo"), (sim_ann, "Sim")]:
         c40 = m_df[(m_df["scenario"] == "CTRL") & (m_df["fsed_mmol"] == -40)].copy()
         w40 = m_df[(m_df["scenario"] == "WINT_WARM_4C") & (m_df["fsed_mmol"] == -40)].copy()
         h40 = m_df[(m_df["scenario"] == "SUMMER_HW5_6C") & (m_df["fsed_mmol"] == -40)].copy()
@@ -344,73 +485,63 @@ def main() -> None:
         v[f"w4{mc}TbOnsetStrictMed"] = fmt_signed(float(lk_unc.median()), 2)
         v[f"w4{mc}TbOnsetStrictN"] = str(len(lk_unc))
         v[f"w4{mc}TbOnsetStrictPairs"] = str(len(unc))
+        # Exposure-normalized onset advance (days per 10-d earlier ice-off on paired iced lakes!)
+        io_med_tb = abs(float(core["GeoGate_Oxy" if mc == "Geo" else "Simstrat_AED2"]["WINT_WARM_4C"]["Temperate_Boreal_Seasonal_Ice"]["d_iceoff_doy"]["median"]))
+        norm_per10 = float(lk_unc.median()) / (io_med_tb / 10.0) if io_med_tb > 1e-6 else np.nan
+        v[f"w4{mc}TbOnsetPerTenD"] = fmt_signed(norm_per10, 2)
+
         m_h = c40[c40["year"] == 2019].merge(h40[h40["year"] == 2019], on=["lake_id", "regime", "year"], suffixes=("_c", "_h"))
         m_h["d_anox_days"] = m_h["anox_days_h"] - m_h["anox_days_c"]
         v[f"hw6{mc}AnoxDaysMed"] = fmt_num(float(m_h["d_anox_days"].median()), 1)
-        # Warm-mono control ice lake count
         wm_c = c40[c40["regime"] == "Marginal_Ice_Warm_Monomictic"]
         v[f"wmIce{mc}N"] = str(int((wm_c.groupby("lake_id")["ice_days"].max() > 0).sum()))
 
     wm_glm = glm_ann[(glm_ann["scenario"] == "CTRL") & (glm_ann["regime"] == "Marginal_Ice_Warm_Monomictic")]
     v["wmIceGlmN"] = str(int((wm_glm.groupby("lake_id")["ice_days"].max() > 0).sum()))
 
-    # Individual late-summer min DO exceedances (>0.15) & 10-d diode exceptions
-    for m_full, mc in [("SymMix_Oxy", "Sym"), ("Simstrat_AED2", "Sim")]:
+    # Individual late-summer min DO exceedances & 10-d diode exceptions (280 lakes, Fsed=-40)
+    for m_full, mc in [("GeoGate_Oxy", "Geo"), ("Simstrat_AED2", "Sim")]:
         hw = pd3[(pd3["model"] == m_full) & (pd3["scenario"] == "SUMMER_HW5_6C") & (pd3["fsed_mmol"] == -40)]
         v[f"hw6{mc}MinExN"] = str(int((hw["d_ls_do_bot_min"].abs() > 0.15).sum()))
         v[f"hw6{mc}MinExMax"] = fmt_num(float(hw["d_ls_do_bot_min"].abs().max()), 2)
-        sub = diode[diode["model"] == m_full]
+        sub = diode[(diode["model"] == m_full) & (diode["fsed_mmol"] == -40)]
         ex = sub[sub["exceeds_015_hw10"] == True]
         sh = sub[sub["exceeds_015_hw10"] == False]
         v[f"diode{mc}NEx"] = str(len(ex))
         v[f"diode{mc}NSh"] = str(len(sh))
-        v[f"diode{mc}ExDt"] = fmt_num(float(ex["ctrl_dt_strat_C"].median()), 2)
+        v[f"diode{mc}ExDt"] = fmt_num(float(ex["ctrl_dt_strat_C"].median()), 2) if len(ex) else "0.00"
         v[f"diode{mc}ShDt"] = fmt_num(float(sh["ctrl_dt_strat_C"].median()), 2)
 
-    # Exact Arctic HW6 17 C boundary deepening medians
-    for m_full, mc in mod_codes.items():
-        arc_hw = pd3[(pd3["model"] == m_full) & (pd3["scenario"] == "SUMMER_HW5_6C") & (pd3["fsed_mmol"] == -40) & (pd3["regime"] == "Arctic_Subarctic_Short_Isolation")]
-        v[f"hw6{mc}ArcZtMed"] = fmt_num(float(arc_hw["d_hw10_z_t17"].median()), 3)
-        v[f"hw6{mc}ArcZtMax"] = fmt_num(float(arc_hw["d_hw10_z_t17"].max()), 2)
-
-    # Exact raw Wilcoxon P-values for 14-d spring-minus-summer pulse (Temp/Bor AND High-Alpine)
+    # Exact raw Wilcoxon P-values for 14-d spring-minus-summer pulse (NH Temp/Bor AND High-Alpine)
+    nh_ids = set(coh[coh["hemisphere"] == "NH"]["lake_id"])
     for m_full, mc in mod_codes.items():
         sp = pd3[(pd3["model"] == m_full) & (pd3["scenario"] == "SPRING_PULSE_14D") & (pd3["fsed_mmol"] == -40)].set_index("lake_id")
         su = pd3[(pd3["model"] == m_full) & (pd3["scenario"] == "SUMMER_PULSE_14D") & (pd3["fsed_mmol"] == -40)].set_index("lake_id")
         for r_full, rc in [("Temperate_Boreal_Seasonal_Ice", "Tb"), ("High_Alpine_Long_Ice", "Alp")]:
-            idx = sp.index[sp["regime"] == r_full].intersection(su.index[su["regime"] == r_full])
+            idx = sp.index[(sp["regime"] == r_full) & sp.index.isin(nh_ids)].intersection(su.index)
             diff = (sp.loc[idx, "d_ls_qh_mjm2"] - su.loc[idx, "d_ls_qh_mjm2"]).dropna()
             _, p_raw = stats.wilcoxon(diff.values)
             v[f"sp14{mc}{rc}Med"] = fmt_signed(float(diff.median()), 2)
             v[f"sp14{mc}{rc}P"] = fmt_p(float(p_raw))
 
-    # Inter-model convergence & exact denominators (Fig. 4b)
-    ima = syn["inter_model_agreement"]["SymMix_Oxy_vs_Simstrat_AED2"]["WINT_WARM_4C"]
+    # Inter-model convergence & exact denominators (280 lakes!)
+    ima = syn["inter_model_agreement"]["GeoGate_Oxy_vs_Simstrat_AED2"]["WINT_WARM_4C"]
     v["imaSpO2Rho"] = fmt_num(ima["d_spring_o2_inv_gm2"]["spearman_rho"], 3)
     v["imaSpO2Sign"] = fmt_num(100.0 * ima["d_spring_o2_inv_gm2"]["sign_agree_frac"], 1)
+    v["imaSpO2Num"] = str(ima["d_spring_o2_inv_gm2"]["n_sign_agree"])
+    v["imaSpO2Den"] = str(ima["d_spring_o2_inv_gm2"]["n_sign_elig"])
     v["imaQhRho"] = fmt_num(ima["d_ls_qh_mjm2"]["spearman_rho"], 3)
     v["imaQhSign"] = fmt_num(100.0 * ima["d_ls_qh_mjm2"]["sign_agree_frac"], 1)
-    w4_sym = pd3[(pd3["model"] == "SymMix_Oxy") & (pd3["scenario"] == "WINT_WARM_4C") & (pd3["fsed_mmol"] == -40)].set_index("lake_id")
-    w4_sim = pd3[(pd3["model"] == "Simstrat_AED2") & (pd3["scenario"] == "WINT_WARM_4C") & (pd3["fsed_mmol"] == -40)].set_index("lake_id")
-    w4_glm = pd3[(pd3["model"] == "GLM_v305") & (pd3["scenario"] == "WINT_WARM_4C") & (pd3["fsed_mmol"] == -40)].set_index("lake_id")
+    v["imaQhNum"] = str(ima["d_ls_qh_mjm2"]["n_sign_agree"])
+    v["imaQhDen"] = str(ima["d_ls_qh_mjm2"]["n_sign_elig"])
+    io_gs = ima["d_iceoff_doy"]
+    io_gg = syn["inter_model_agreement"]["GeoGate_Oxy_vs_GLM_v305"]["WINT_WARM_4C"]["d_iceoff_doy"]
+    io_sg = syn["inter_model_agreement"]["Simstrat_AED2_vs_GLM_v305"]["WINT_WARM_4C"]["d_iceoff_doy"]
+    v["imaIoSS"] = f"{io_gs['n_sign_agree']}/{io_gs['n_sign_elig']}"
+    v["imaIoSG"] = f"{io_gg['n_sign_agree']}/{io_gg['n_sign_elig']}"
+    v["imaIoMG"] = f"{io_sg['n_sign_agree']}/{io_sg['n_sign_elig']}"
 
-    def sign_counts(a: pd.Series, b: pd.Series) -> tuple[int, int]:
-        m = pd.concat([a.rename("a"), b.rename("b")], axis=1).dropna()
-        m = m[(m["a"].abs() > 1e-4) & (m["b"].abs() > 1e-4)]
-        return int((np.sign(m["a"]) == np.sign(m["b"])).sum()), len(m)
-
-    n_sp, d_sp = sign_counts(w4_sym["d_spring_o2_inv_gm2"], w4_sim["d_spring_o2_inv_gm2"])
-    n_qh, d_qh = sign_counts(w4_sym["d_ls_qh_mjm2"], w4_sim["d_ls_qh_mjm2"])
-    n_io1, d_io1 = sign_counts(w4_sym["d_iceoff_doy"], w4_sim["d_iceoff_doy"])
-    n_io2, d_io2 = sign_counts(w4_sym["d_iceoff_doy"], w4_glm["d_iceoff_doy"])
-    n_io3, d_io3 = sign_counts(w4_sim["d_iceoff_doy"], w4_glm["d_iceoff_doy"])
-    v["imaSpO2Num"] = str(n_sp); v["imaSpO2Den"] = str(d_sp)
-    v["imaQhNum"] = str(n_qh); v["imaQhDen"] = str(d_qh)
-    v["imaIoSS"] = f"{n_io1}/{d_io1}"
-    v["imaIoSG"] = f"{n_io2}/{d_io2}"
-    v["imaIoMG"] = f"{n_io3}/{d_io3}"
-
-    # Fig 3c exact clipping count
+    w4_sim = pd3[(pd3["model"] == "Simstrat_AED2") & (pd3["scenario"] == "WINT_WARM_4C") & (pd3["fsed_mmol"] == -40)]
     out3c = w4_sim[(w4_sim["d_spring_o2_inv_gm2"].abs() > 36) | (w4_sim["d_isol_drawdown_gm2"].abs() > 26)]
     v["fig3cClipN"] = str(len(out3c))
 
@@ -424,7 +555,7 @@ def main() -> None:
         v[f"iceFree{mc}Tb"] = str(it["total_became_ice_free_ly"])
         v[f"iceCtrl{mc}Tb"] = str(it["total_ctrl_iced_ly"])
 
-    # Ecological corroboration
+    # Ecological & physical-profile corroboration
     def get_l1(outc: str, feat: str):
         return l1[(l1["outcome"] == outc) & (l1["feature"] == feat)].iloc[0]
     r = get_l1("Obs_H17_Collapse", "water_hw_surf")
@@ -465,12 +596,6 @@ def main() -> None:
         lines.append(f"\\expandafter\\def\\csname ngval@{k}\\endcsname{{{val_str}}}")
     TEX_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"[EXPORT OK] Wrote {len(v)} half-up verified macros to {TEX_OUT}")
-    for sk in [
-        "p2bSymTbBias", "p2bSymTbRmse", "sGlmZthFull", "sSymZthCom", "sGlmZthCom",
-        "sp14GlmTbP", "sp14SimAlpMed", "sp14SimAlpP", "p1DedupSpDo", "p1DedupQh",
-        "hw6SymMinExN", "hw6SimMinExN", "imaSpO2Num", "imaQhNum", "imaIoSS", "fig3cClipN",
-    ]:
-        print(f"  {sk:20s} = {v[sk]}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OxyStrata / SymMix-Oxy: Self-verifying reproducibility runner.
+"""OxyStrata / GeoGate-Oxy: Self-verifying reproducibility runner.
 
 Usage
 -----
@@ -7,7 +7,7 @@ Full staged verification (SHA-256 manifest check if present, independent CSV-to-
 recalculation, 600-DPI 3D surface & Origin matrix regeneration, macro export, and 4 figures):
     python reproduce.py
 
-Also execute live machine-precision SymMix-Oxy 6/6 conservation & parity unit tests:
+Also execute live machine-precision GeoGate-Oxy 6/6 conservation & parity unit tests:
     python reproduce.py --unit-tests
 
 Skip R figure rendering (Python verification, 3D surfaces, Origin CSVs & macros only):
@@ -108,7 +108,7 @@ def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Reproduce verified analyses, 3D matrices, macros, and figures.")
-    parser.add_argument("--unit-tests", action="store_true", help="Run live SymMix-Oxy 6/6 conservation & parity unit tests.")
+    parser.add_argument("--unit-tests", action="store_true", help="Run live GeoGate-Oxy 6/6 conservation & parity unit tests.")
     parser.add_argument("--skip-figures", action="store_true", help="Skip R publication figure rendering.")
     args = parser.parse_args()
 
@@ -121,14 +121,20 @@ def main() -> None:
 
     u = json.loads((DATA / "ng85_unit_test_rtx5090.json").read_text(encoding="utf-8"))
     assert u.get("ALL_UNIT_TESTS_PASSED") is True, "Archived unit test flag is not true."
-    p3 = json.loads((DATA / "ng85_phase3_symmix_closure.json").read_text(encoding="utf-8"))
-    assert p3.get("enthalpy_gate_pass") and p3.get("o2_mass_gate_pass"), "Archived closure gate failed."
+    p3 = json.loads((DATA / "ng90_phase3_geogate_280lakes_closure.json").read_text(encoding="utf-8"))
+    assert (
+        p3.get("enthalpy_gate_pass") is True
+        and p3.get("o2_mass_gate_pass") is True
+        and p3.get("max_enthalpy_resid_10yr_mjm2", 1.0) < 1e-6
+        and p3.get("max_o2_mass_resid_10yr_gm2", 1.0) < 1e-7
+        and p3.get("max_o2_mass_resid_per_yr_gm2", 1.0) < 1e-8
+    ), "Archived 10-yr closure gate failed."
 
-    run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Independent CSV-to-Statistics Audit (Phase 1, 219/186 Storms, Grouped CV, 150-Lake Matrix)")
+    run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Independent CSV-to-Statistics Audit (Phase 1, 139-Lake Probe, 219/186 Storms, Grouped CV, Audited Freshwater Matrix)")
     run_step([py, str(SCRIPTS / "ng85_render_3d_from_csv.py")], "Regenerate 600-DPI 3D Sign-Flip Surfaces & Origin CSV Matrices")
 
     if args.unit_tests:
-        run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live SymMix-Oxy 6/6 Conservation & Parity Unit Tests")
+        run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live GeoGate-Oxy 6/6 Conservation & Parity Unit Tests")
 
     if (ROOT / "tex").is_dir():
         run_step([py, str(SCRIPTS / "ng85_export_tex_values.py")], "Export Machine-Verified Manuscript Macros (tex/ng85_values.tex)")
