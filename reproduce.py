@@ -86,7 +86,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Reproduce OxyStrata audited statistics and 15-figure publication suite.")
     parser.add_argument("--strict", action="store_true", help="Require SHA256SUMS.txt manifest verification.")
     parser.add_argument("--unit-tests", action="store_true", help="Run live GeoGate-Oxy 6/6 conservation & parity unit tests.")
-    parser.add_argument("--skip-figures", action="store_true", help="Skip 15-figure Python publication suite rendering.")
+    parser.add_argument("--skip-figures", action="store_true", help="Skip 15-figure Python publication suite rendering (pure read-only verification).")
+    parser.add_argument("--export-tex", action="store_true", help="Export manuscript LaTeX value macros (tex/ng85_values.tex) when tex/ exists.")
     parser.add_argument("--legacy-r", action="store_true", help="Also regenerate legacy 4-figure R summary (fig1_v12..fig4_v12).")
     args = parser.parse_args()
 
@@ -114,7 +115,7 @@ def main() -> None:
     if args.unit_tests:
         run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live GeoGate-Oxy 6/6 Conservation & Parity Unit Tests")
 
-    if (ROOT / "tex").is_dir():
+    if args.export_tex and (ROOT / "tex").is_dir():
         run_step([py, str(SCRIPTS / "ng85_export_tex_values.py")], "Export Machine-Verified Manuscript Macros (tex/ng85_values.tex)")
 
     if not args.skip_figures:

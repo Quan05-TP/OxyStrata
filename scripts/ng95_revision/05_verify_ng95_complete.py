@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Independent, 100% self-contained zero-skip verification of ALL NG95 revision tables & Source Data (v4):
-  - ZERO external/private imports and ZERO directory-creation side effects.
-  1) Live row-level CR1-FE verification of ng90_probe_warm_spring_248.csv & ng90_probe_allvisit_hw3421.csv
-  2) Live cast-count multiplicity audit on ng95_probe_summer_with_cast_counts.csv
-  3) Live recomputation of ALL 900 threshold-category percentages from raw ng90_phase3_3model_paired_deltas_280lakes.csv
-  4) Live recomputation of ALL 7 CTD lake T & DO RMSEs directly from ng95_ctd_validation_7lakes_arrays.npz
-  5) Live recomputation of Phase 1 primary CR1-FE t_{G-1}, BH-FDR q, TOST, and 262-ly observed ice-off validation
-  6) Live audit of independent substep flux closure (< 1e-10 g m^-2 across all 522 rows), exact coupled
-     counterfactual additivity, and hypolimnetic-only reset thermal parity (0.0000 C in BOTH GeoGate & Simstrat)
-  7) Live spatial-overlap verification directly from data/ng95_geogate_eta_train_eligible_5166lakes.csv,
-     19-unique-reason exclusion ledger, and single-cluster (G=1) non-estimable guard.
+"""Independent, 100% self-contained read-only verification of NG95 revision tables & Source Data (v5):
+  - ZERO external/private imports, ZERO scipy.stats temp-file side effects (pure scipy.special betainc),
+    and ZERO filesystem writes.
+  - Scope (honestly bounded): performs live row-level recomputation of empirical regressions, TOST,
+    BH-FDR q-values (using archived AFT P), all 900 threshold percentages, all 63 CTD RMSEs from NPZ,
+    262-ly observed ice-off RMSE, 5,166-lake spatial separation, SH chronological onset ledger, and
+    verifies consistency of archived v5 mechanism experiment outputs (independent substep flux closure,
+    same-forcing counterfactual zero-error control, production baseline parity, and 0.000000 C thermal
+    parity across BOTH GeoGate & chained Simstrat+AED2). Full PDE/GPU reruns are not executed here.
 """
 from __future__ import annotations
 
@@ -18,10 +16,36 @@ import math
 import pathlib
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy.special import betainc
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
+
+
+def student_t_cdf(x, df: int):
+    """Exact Student-t CDF via scipy.special.betainc (zero scipy.stats read-only temp-file issue!)."""
+    arr = np.asarray(x, dtype=np.float64)
+    z = float(df) / (float(df) + arr * arr)
+    ib = 0.5 * betainc(0.5 * df, 0.5, z)
+    out = np.where(arr >= 0.0, 1.0 - ib, ib)
+    return float(out) if np.ndim(x) == 0 else out
+
+
+def student_t_sf(x, df: int):
+    return 1.0 - student_t_cdf(x, df)
+
+
+def bh_fdr(pvals: list[float]) -> list[float]:
+    m = len(pvals)
+    idx = np.argsort(pvals)
+    qs = np.empty(m, dtype=np.float64)
+    run_min = 1.0
+    for rank_rev in range(m - 1, -1, -1):
+        i = int(idx[rank_rev])
+        q = min(run_min, pvals[i] * m / float(rank_rev + 1))
+        run_min = q
+        qs[i] = q
+    return qs.tolist()
 
 
 def cluster_fe_ols(df: pd.DataFrame, y_col: str, x_cols: list[str],
@@ -57,7 +81,7 @@ def cluster_fe_ols(df: pd.DataFrame, y_col: str, x_cols: list[str],
     V = cr1 * (XtX_inv @ meat @ XtX_inv)
     se = np.sqrt(np.maximum(np.diag(V), 1e-30))
     tval = beta / se
-    pval = 2.0 * stats.t.sf(np.abs(tval), df=G - 1)
+    pval = 2.0 * student_t_sf(np.abs(tval), df=G - 1)
     return dict(N=N, L=L, G=G, dof=dof, beta=beta, se=se, t=tval, p=pval)
 
 
@@ -71,7 +95,7 @@ def haversine_min_km(lat1: float, lon1: float, lats: np.ndarray, lons: np.ndarra
 
 
 def main() -> None:
-    print("=== NG95 v4 Complete Self-Contained Revision & Source-Data Verification ===")
+    print("=== NG95 v5 Self-Contained Read-Only Revision & Source-Data Verification ===")
 
     # 1. Warm pre-cast spring DO / AOU (n=248, G=10)
     wsp = pd.read_csv(DATA / "ng90_probe_warm_spring_248.csv")
@@ -89,8 +113,8 @@ def main() -> None:
     assert f_hb["N"] == 3421 and f_hb["L"] == 136 and f_hb["G"] == 80
     assert abs(f_ts["beta"][0] - 0.13448) < 5e-4 and abs(f_hb["beta"][0] - (-0.00010)) < 5e-4
     tost_p02 = max(
-        float(stats.t.sf((f_hb["beta"][0] + 0.02) / f_hb["se"][0], df=f_hb["G"] - 1)),
-        float(stats.t.cdf((f_hb["beta"][0] - 0.02) / f_hb["se"][0], df=f_hb["G"] - 1)),
+        float(student_t_sf((f_hb["beta"][0] + 0.02) / f_hb["se"][0], df=f_hb["G"] - 1)),
+        float(student_t_cdf((f_hb["beta"][0] - 0.02) / f_hb["se"][0], df=f_hb["G"] - 1)),
     )
     assert tost_p02 < 0.001
     print(f"  [OK 2] All-visit HW5 CSV: N={f_hb['N']}, L={f_hb['L']}, G={f_hb['G']}, Tsurf={f_ts['beta'][0]:+.4f}, DO={f_hb['beta'][0]:+.5f}, live TOST(±0.02) P={tost_p02:.5f}")
@@ -172,41 +196,58 @@ def main() -> None:
     assert max_ctd_diff <= 0.011, f"CTD RMSE mismatch: {max_ctd_diff}"
     print(f"  [OK 6] Live 7-lake twin CTD audit: {n_ctd_checked}/{n_ctd_checked} T & DO RMSEs verified from raw NPZ (max |diff| = {max_ctd_diff:.4f})")
 
-    # 7. Live verification of Phase 1 primary CR1-FE + TOST + 262-ly observed ice-off validation
+    # 7. Live verification of Phase 1 primary CR1-FE + BH-FDR q (with archived AFT P) + TOST + 262-ly observed ice-off
     p1 = pd.read_csv(DATA / "ng85_phase1_events_master.csv")
+    p1_rep = json.loads((DATA / "ng85_phase1_audit_report.json").read_text(encoding="utf-8"))
     p1_pr = p1[p1["network_role"] == "temperate_boreal_primary"].copy()
     p1_pr["early10"] = -p1_pr["iceoff_doy"] / 10.0
-    f_sp = cluster_fe_ols(p1_pr, "spring_do_bot", ["early10"], lake_col="physical_lake_id", cluster_col="physical_lake_id")
-    f_qh = cluster_fe_ols(p1_pr, "ls_qh_mjm2", ["early10"], lake_col="physical_lake_id", cluster_col="physical_lake_id")
-    f_hw16 = cluster_fe_ols(p1_pr, "ls_do_bot_min", ["hw5_jun1_to_ls_min"], lake_col="physical_lake_id", cluster_col="physical_lake_id")
+    p1_specs = [
+        ("spring_do_bot", "early10"), ("ls_qh_mjm2", "early10"), ("spring_do_sat_bot", "early10"),
+        ("spring_do_csat_bot", "early10"), ("ls_t_bot", "early10"), ("ls_h17_oxy_mean", "early10"),
+        ("aug_t_surf", "hw5_prev14_aug_t_obs"), ("ls_do_bot_min", "hw5_jun1_to_ls_min"),
+    ]
+    fits_p1 = {y: cluster_fe_ols(p1_pr, y, [x], lake_col="physical_lake_id", cluster_col="physical_lake_id") for y, x in p1_specs}
+    aft_p_arch = float(p1_rep["censored_onset_mle_temperate_boreal"]["anoxia_lt1mgl_jun1_random_intercept_all_lakes"]["p_lake_cr1"])
+    q_fdr = bh_fdr([float(fits_p1[y]["p"][0]) for y, _ in p1_specs] + [aft_p_arch])
+    f_sp, f_qh, f_hw16 = fits_p1["spring_do_bot"], fits_p1["ls_qh_mjm2"], fits_p1["ls_do_bot_min"]
     tost16_05 = max(
-        float(stats.t.sf((f_hw16["beta"][0] + 0.05) / f_hw16["se"][0], df=f_hw16["G"] - 1)),
-        float(stats.t.cdf((f_hw16["beta"][0] - 0.05) / f_hw16["se"][0], df=f_hw16["G"] - 1)),
+        float(student_t_sf((f_hw16["beta"][0] + 0.05) / f_hw16["se"][0], df=f_hw16["G"] - 1)),
+        float(student_t_cdf((f_hw16["beta"][0] - 0.05) / f_hw16["se"][0], df=f_hw16["G"] - 1)),
     )
-    assert abs(f_sp["beta"][0] - 0.5171) < 2e-3 and f_sp["p"][0] < 0.02
-    assert abs(f_qh["beta"][0] - 11.4209) < 0.01 and f_qh["p"][0] < 0.001
-    assert tost16_05 < 0.002
+    assert abs(f_sp["beta"][0] - 0.5171) < 2e-3 and q_fdr[0] < 0.02
+    assert abs(f_qh["beta"][0] - 11.4209) < 0.01 and q_fdr[1] < 0.002
+    assert q_fdr[-1] < 0.01 and tost16_05 < 0.002
     ice2b = pd.read_csv(DATA / "ng85_phase2b_zero_cal_thermal_ice.csv")
     ig = ice2b[ice2b["model"] == "GeoGate_Oxy"]
     iss = ice2b[ice2b["model"] == "Simstrat_AED2"]
     rmse_ig = float(np.sqrt(np.mean((ig["pred_iceoff_doy"] - ig["obs_iceoff_doy"]) ** 2)))
     rmse_is = float(np.sqrt(np.mean((iss["pred_iceoff_doy"] - iss["obs_iceoff_doy"]) ** 2)))
     assert abs(rmse_ig - 7.02) < 0.05 and abs(rmse_is - 7.86) < 0.05
-    print(f"  [OK 7] Live Phase 1 CR1-FE (Spring DO {f_sp['beta'][0]:+.3f}, P={f_sp['p'][0]:.4f}; Q_h {f_qh['beta'][0]:+.2f}; HW5 TOST P={tost16_05:.5f}) & 262-ly Ice-Off RMSE (GG={rmse_ig:.2f}d, SS={rmse_is:.2f}d)")
+    print(f"  [OK 7] Live Phase 1 CR1-FE & BH-FDR (Spring DO {f_sp['beta'][0]:+.3f}, q={q_fdr[0]:.4f}; Q_h {f_qh['beta'][0]:+.2f}, q={q_fdr[1]:.4f}; HW5 TOST P={tost16_05:.5f}) & 262-ly Ice-Off RMSE (GG={rmse_ig:.2f}d, SS={rmse_is:.2f}d)")
 
-    # 8. True independent substep flux closure (< 1e-10 g m^-2 across all 522/522 rows!), coupled additivity & 0.0000 C reset parity
+    # 8. Production-reconciled flux closure, substep same-forcing CF control, SH chronological onset ledger, & 0.0000 C reset parity
     rst = pd.read_csv(DATA / "ng95_spring_reset_261lakes.csv")
     rst_ss = pd.read_csv(DATA / "ng95_simstrat_spring_reset_40lakes.csv")
     flx = pd.read_csv(DATA / "ng95_flux_budget_261lakes.csv")
+    led = pd.read_csv(DATA / "ng95_onset_fallback_ledger_261lakes.csv")
     e1 = json.loads((DATA / "ng95_exp1_spring_reset_and_flux_summary.json").read_text(encoding="utf-8"))
-    assert len(rst) == 261 * 3 and len(rst_ss) == 80 and len(flx) == 261 * 2
+    assert len(rst) == 261 * 3 and len(rst_ss) == 80 and len(flx) == 261 * 2 and len(led) == 261 * 8 * 2
+    # Verify chronological SH onset dates ALWAYS precede eval_year Jan 15!
+    sh_led = led[led["hemisphere"] == "SH"]
+    sh_dt = pd.to_datetime(sh_led["onset_date"])
+    assert (sh_dt < pd.to_datetime(sh_led["eval_year"].astype(str) + "-01-15")).all(), "SH onset date occurred after Jan 14!"
     assert float(e1["max_thermal_diff_C"]) == 0.0
+    assert float(e1["max_same_forcing_cf_err_gm2"]) < 1e-12
+    assert float(e1["production_parity_check"]["med_abs_dO2_min_gm2"]) < 1e-6
+    assert float(e1["production_parity_check"]["med_abs_dAnox_days"]) == 0.0
+    assert float(e1["production_parity_check"]["max_abs_dO2_min_gm2"]) < 0.60
     assert float(rst_ss["max_abs_dT_rst_vs_placebo_C"].max()) == 0.0
+    assert float(rst_ss["max_abs_dO_placebo_vs_full_ls_gm2"].median()) < 0.15
     assert float(flx["ev_closure_err_indep"].max()) < 1e-10, f"Event closure exceeded 1e-10: {flx['ev_closure_err_indep'].max()}"
-    add_flux_err = np.max(np.abs((flx["d_sp_inv"] + flx["ev_d_fcross"] - flx["ev_d_sink_tot"]) - flx["d_ls_min"]))
-    add_cf_err = np.max(np.abs((flx["cf_coupled_phys"] + flx["cf_coupled_arrh"] + flx["cf_coupled_inter"]) - flx["d_ls_min"]))
-    assert add_flux_err < 2e-4 and add_cf_err < 2e-4, f"Additive budget mismatch: flux={add_flux_err}, cf={add_cf_err}"
-    print(f"  [OK 8] Independent substep flux closure (522/522 rows max={flx['ev_closure_err_indep'].max():.2e} g/m2; exact additivity < {max(add_flux_err, add_cf_err):.1e}) & 0.0000 C reset parity (GeoGate 783 + Simstrat 80)")
+    add_flux_err = float(np.max(np.abs((flx["d_sp_inv"] + flx["ev_d_fcross"] - flx["ev_d_sink_tot"]) - flx["d_ls_min"])))
+    add_cf_err = float(np.max(np.abs((flx["cf_coupled_phys"] + flx["cf_coupled_arrh"] + flx["cf_coupled_inter"]) - flx["d_ls_min"])))
+    assert add_flux_err < 2e-5 and add_cf_err < 2e-5, f"Additive budget mismatch: flux={add_flux_err}, cf={add_cf_err}"
+    print(f"  [OK 8] Production-reconciled Exp 1: closure max={flx['ev_closure_err_indep'].max():.2e}, same-forcing CF err={e1['max_same_forcing_cf_err_gm2']:.2e}, SH onset ledger (4,176 rows) valid, Simstrat 0.0000 C rst-vs-placebo (med |dO| vs full = {rst_ss['max_abs_dO_placebo_vs_full_ls_gm2'].median():.4f} g/m2)!")
 
     # 9. Live spatial zero-overlap check from 5,166-lake train_eligible manifest & G=1 guard
     tr = pd.read_csv(DATA / "ng95_geogate_eta_train_eligible_5166lakes.csv")
@@ -241,7 +282,7 @@ def main() -> None:
     b55 = pd.read_csv(DATA / "ng95_browning_5x5_surface_261lakes.csv")
     assert len(f22) == 261 * 8 and len(b55) == 261 * 25
     print(f"  [OK 10] 2x2 Forcing ({len(f22)} rows) & 5x5 Browning ({len(b55)} rows) verified")
-    print("[ALL NG95 v4 SELF-CONTAINED VERIFICATION CHECKS PASSED]")
+    print("[ALL NG95 v5 SELF-CONTAINED READ-ONLY VERIFICATION CHECKS PASSED]")
 
 
 if __name__ == "__main__":

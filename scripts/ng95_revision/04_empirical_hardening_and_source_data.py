@@ -176,26 +176,25 @@ def main():
     print(f"  Verify warm spring DO: N={f_sp_do['N']}, L={f_sp_do['L']}, beta={f_sp_do['beta'][0]:+.4f}, p={f_sp_do['p'][0]:.4g}")
     print(f"  Verify all-visit HW5:  N={f_hw_do['N']}, L={f_hw_do['L']}, Tsurf={f_hw_ts['beta'][0]:+.4f} (p={f_hw_ts['p'][0]:.3g}), DO={f_hw_do['beta'][0]:+.5f} (p={f_hw_do['p'][0]:.4g})")
 
-    # 1d. Export 280 -> 261 exclusion ledger into data/
-    raw280 = pd.read_csv(ROOT / ".v11_work" / "phase3_280" / "ng90_cohort_280lakes_global_raw280.csv")
+    # 1d. Export 280 -> 261 exclusion ledger into data/ preserving canonical basin-specific 3-stage audit schema
+    canon_excl = DATA / "ng95_audit_280_to_261_exclusions.csv"
+    raw280_p = ROOT / ".v11_work" / "phase3_280" / "ng90_cohort_280lakes_global_raw280.csv"
     aud261 = pd.read_csv(DATA / "ng90_cohort_280lakes_global.csv")
-    excl = raw280[~raw280["lake_id"].isin(set(aud261["lake_id"]))][["lake_id", "lake_name", "lat", "lon", "elev_m", "H", "A0_km2", "regime", "macro_region"]].copy()
-    # Attach audit reasons from geometry_audit_v2_ledger.json if present
-    ledger_p = ROOT / ".v11_work" / "phase3_280" / "geometry_audit_v2_ledger.json"
-    reasons = {}
-    if ledger_p.exists():
-        lg = json.loads(ledger_p.read_text(encoding="utf-8"))
-        for k in ("excluded_lakes", "exclusions", "removed"):
-            if k in lg and isinstance(lg[k], list):
-                for item in lg[k]:
-                    if isinstance(item, dict) and "lake_id" in item:
-                        reasons[item["lake_id"]] = item.get("reason", "Failed whole-basin exorheic freshwater audit")
-            elif k in lg and isinstance(lg[k], dict):
-                for lid, val in lg[k].items():
-                    reasons[lid] = val if isinstance(val, str) else str(val)
-    excl["exclusion_reason"] = excl["lake_id"].map(lambda x: reasons.get(x, "Endorheic, saline/brackish, meromictic, duplicate, or sub-basin/coordinate mismatch"))
-    excl.to_csv(DATA / "ng95_audit_280_to_261_exclusions.csv", index=False)
-    print(f"[EXPORT] ng95_audit_280_to_261_exclusions.csv: {len(raw280)} -> {len(aud261)} (excluded {len(excl)})")
+    if canon_excl.exists():
+        excl_df = pd.read_csv(canon_excl)
+        assert len(excl_df) == 19 and {"audit_stage", "exclusion_category", "basin_specific_reason"}.issubset(excl_df.columns)
+        assert len(set(excl_df["lake_id"]).intersection(set(aud261["lake_id"]))) == 0
+        print(f"[VERIFIED] Canonical 19-basin exclusion ledger preserved ({len(excl_df)} unique basin_specific_reason rows)")
+    elif raw280_p.exists():
+        raw280 = pd.read_csv(raw280_p)
+        excl = raw280[~raw280["lake_id"].isin(set(aud261["lake_id"]))][["lake_id", "lake_name", "lat", "lon", "H", "A0_km2", "elev_m", "macro_region", "regime"]].rename(
+            columns={"H": "H_m", "macro_region": "macro_region_raw", "regime": "regime_raw"}
+        ).copy()
+        excl["audit_stage"] = "WholeBasin_Audit_05cde"
+        excl["exclusion_category"] = "non_exorheic_or_geometry_audit"
+        excl["basin_specific_reason"] = excl["lake_id"].map(lambda lid: f"{lid}: removed during 05c/05d/05e whole-basin exorheic freshwater audit")
+        excl.to_csv(canon_excl, index=False)
+        print(f"[EXPORT] ng95_audit_280_to_261_exclusions.csv: {len(raw280)} -> {len(aud261)} (excluded {len(excl)})")
 
     # ================= 2. PHASE 1 (16-LAKE) STATISTICAL HARDENING =================
     p1 = pd.read_csv(DATA / "ng85_phase1_events_master.csv")

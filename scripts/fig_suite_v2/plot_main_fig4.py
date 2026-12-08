@@ -60,11 +60,12 @@ def main():
     eO_m_gg = np.abs(O_m_gg - O_m_obs)
 
     # Lake 2: Seasonally ice-covered True-Arctic Lake Pallasjarvi (FI, 68.03 N, 33 casts, 2019-2023)
+    # Use SAME snow-enabled GeoGate configuration for BOTH O2 field and ice-cover bar (100% configuration-consistent!)
     dts_p = pd.to_datetime(val["pallasjarvi_dates"])
     z_p = val["pallasjarvi_z"]
     O_p_obs = val["pallasjarvi_O_obs"]
     O_p_ss  = val["pallasjarvi_O_ss"]
-    O_p_gg  = val["pallasjarvi_O_gg_rw00"]
+    O_p_gg  = val["pallasjarvi_O_gg_snow"]
     eO_p_ss = np.abs(O_p_ss - O_p_obs)
     eO_p_gg = np.abs(O_p_gg - O_p_obs)
     ice_dts_p = pd.to_datetime(val["pallasjarvi_ice_dates"])
@@ -101,9 +102,9 @@ def main():
     specs_p = [
         (O_p_obs, CMAP_DO, 0, 14.5, "In-situ CTD: Arctic Lake Pallasjärvi (68.0° N, 33 casts)", None),
         (O_p_ss,  CMAP_DO, 0, 14.5, f"Simstrat+AED2 ({ss_ice_lbl}, $F_{{sed}}=-15$)", None),
-        (O_p_gg,  CMAP_DO, 0, 14.5, f"GeoGate-Oxy ($r_{{w20}}=0.00$; snow ice {ice_gg_d:.0f} d, $F_{{sed}}=-15$)", None),
+        (O_p_gg,  CMAP_DO, 0, 14.5, f"GeoGate-Oxy snow ($r_{{w20}}=0.00$; ice {ice_gg_d:.0f} d, $F_{{sed}}=-15$)", None),
         (eO_p_ss, CMAP_ABSERR_DO, 0, 5.5, "Simstrat+AED2 |DO error|", f"DO RMSE = {cp_row['O2_rmse_ss']:.2f} mg L$^{{-1}}$ (T {cp_row['T_rmse_ss']:.2f} °C)"),
-        (eO_p_gg, CMAP_ABSERR_DO, 0, 5.5, "GeoGate-Oxy |DO error|", f"DO RMSE = {cp_row['O2_rmse_gg_rw00']:.2f} (Snow: {cp_row['O2_rmse_gg_snow']:.2f}); T {cp_row['T_rmse_gg']:.2f} °C"),
+        (eO_p_gg, CMAP_ABSERR_DO, 0, 5.5, "GeoGate-Oxy snow |DO error|", f"DO RMSE = {cp_row['O2_rmse_gg_snow']:.2f} (no-snow: {cp_row['O2_rmse_gg_rw00']:.2f}); T {cp_row['T_rmse_gg_snow']:.2f} °C"),
     ]
 
     im_val, im_err = None, None

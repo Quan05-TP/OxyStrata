@@ -62,7 +62,9 @@ def main():
     c_err_hi = [max(0.0, r40[r]["cont_d_anox_ci"][1] - r40[r]["cont_d_anox_med"]) for r in REGIME_ORDER]
     r_err_lo = [max(0.0, r40[r]["rst_d_anox_med"] - r40[r]["rst_d_anox_ci"][0]) for r in REGIME_ORDER]
     r_err_hi = [max(0.0, r40[r]["rst_d_anox_ci"][1] - r40[r]["rst_d_anox_med"]) for r in REGIME_ORDER]
-    mis_40  = [r40[r]["sign_misclass_01_pct"] for r in REGIME_ORDER]
+    mis_40  = [r40[r]["misclass_010_pct"] for r in REGIME_ORDER]
+    mis_40_st = [r40[r]["misclass_010_strict_pct"] for r in REGIME_ORDER]
+    mis_40_in = [r40[r]["misclass_010_incl_pct"] for r in REGIME_ORDER]
 
     ax_a.axhline(0.0, color="#111111", lw=0.8, ls="--")
     ax_a.bar(x_a - bw / 2, cont_40, width=bw, color="#0072B2", ec="#111111", lw=0.5, label="Continuous carryover (prognostic)", zorder=3)
@@ -72,25 +74,30 @@ def main():
 
     for i, r in enumerate(REGIME_ORDER):
         y_top = max(r40[r]["cont_d_anox_ci"][1], r40[r]["rst_d_anox_ci"][1], 0.0) + 1.8
-        ax_a.text(i, y_top, f"Misclass:\n{mis_40[i]:.0f}%", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color="#222222")
+        lo_m, hi_m = min(mis_40_st[i], mis_40_in[i]), max(mis_40_st[i], mis_40_in[i])
+        ax_a.text(i, y_top, f"Misclass:\n{mis_40[i]:.0f}% ({lo_m:.0f}–{hi_m:.0f}%)", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color="#222222")
 
     wm15 = r15["Marginal_Ice_Warm_Monomictic"]
     ss40_arc = ss_rst[(ss_rst["fsed_mmol"] == -40) & (ss_rst["regime"] == "Arctic_Subarctic_Short_Isolation")]
     ss40_tb  = ss_rst[(ss_rst["fsed_mmol"] == -40) & (ss_rst["regime"] == "Temperate_Boreal_Seasonal_Ice")]
+    def _cat01(x): return np.where(x > 0.10, 1, np.where(x < -0.10, -1, 0))
+    ss_mis_arc = 100.0 * float(np.mean(_cat01(ss40_arc["d_o2_min_cont"]) != _cat01(ss40_arc["d_o2_min_rst"])))
+    ss_mis_tb  = 100.0 * float(np.mean(_cat01(ss40_tb["d_o2_min_cont"]) != _cat01(ss40_tb["d_o2_min_rst"])))
+    fb_au = exp1["onset_fallback_audit_2016_2023"]
     ax_a.text(0.025, 0.97,
               f"Low-demand ($F_{{sed}}=-15$) Warm-Mono ($n=61$):\n"
-              f"  Marg. med: {wm15['cont_d_anox_med']:+.1f}→{wm15['rst_d_anox_med']:+.1f}; pair mean {wm15['delta_bias_anox_mean']:+.1f} d\n"
+              f"  Marg. med: {wm15['cont_d_anox_med']:+.1f}→{wm15['rst_d_anox_med']:+.1f} (bracket {wm15['rst_strict_d_anox_med']:+.1f}–{wm15['rst_incl_d_anox_med']:+.1f}); pair mean {wm15['delta_bias_anox_mean']:+.1f} d\n"
               f"  Pair med: {wm15['delta_bias_anox_med']:+.2f} [{wm15['delta_bias_anox_ci'][0]:.2f}, {wm15['delta_bias_anox_ci'][1]:.2f}] d\n"
-              f"Simstrat+AED2 placebo check ($F_{{sed}}=-40$, 0.00 °C):\n"
-              f"  Arc {ss40_arc['d_o2_min_cont'].median():+.2f}→{ss40_arc['d_o2_min_rst'].median():+.2f} (30%); TB {ss40_tb['d_o2_min_cont'].median():+.2f}→{ss40_tb['d_o2_min_rst'].median():+.2f} (40%)\n"
-              f"Thermal parity: 0.000 °C both engines | Fallbacks: 2–3%",
-              transform=ax_a.transAxes, ha="left", va="top", fontsize=5.4,
+              f"Chained Simstrat+AED2 ($F_{{sed}}=-40$, 0.000 °C rst vs plc):\n"
+              f"  Arc {ss40_arc['d_o2_min_cont'].median():+.2f}→{ss40_arc['d_o2_min_rst'].median():+.2f} ({ss_mis_arc:.0f}%); TB {ss40_tb['d_o2_min_cont'].median():+.2f}→{ss40_tb['d_o2_min_rst'].median():+.2f} ({ss_mis_tb:.0f}%)\n"
+              f"GeoGate parity: 0.000 °C (med |ΔO$_2$| vs prod 10$^{{-11}}$) | Fallbacks: {fb_au['warm_fallback_pct']:.1f}–{fb_au['ctrl_fallback_pct']:.1f}%",
+              transform=ax_a.transAxes, ha="left", va="top", fontsize=6.2,
               bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#888888", lw=0.45, alpha=0.93))
-    ax_a.set_xticks(x_a); ax_a.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=6.6, fontweight="bold")
-    ax_a.set_ylim(-21.0, 50.0)
-    ax_a.set_ylabel("Median $\\Delta$Anoxic days (+4 °C, $F_{sed}=-40$, 95% CI, d yr$^{-1}$)", fontsize=6.9)
-    ax_a.set_title("Hypolimnetic-only spring 100% O$_2$ reset bias (261 lakes)", fontsize=7.5, fontweight="bold", loc="left", pad=4)
-    ax_a.legend(loc="lower left", fontsize=5.8)
+    ax_a.set_xticks(x_a); ax_a.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=7.2, fontweight="bold")
+    ax_a.set_ylim(-21.0, 56.0)
+    ax_a.set_ylabel("Median $\\Delta$Anoxic days (+4 °C, $F_{sed}=-40$, 95% CI, d yr$^{-1}$)", fontsize=7.3)
+    ax_a.set_title("Hypolimnetic-only spring 100% O$_2$ reset bias (261 lakes)", fontsize=7.8, fontweight="bold", loc="left", pad=4)
+    ax_a.legend(loc="lower left", fontsize=6.4)
 
     # ---- Panel b: ADDITIVE REGIME MEANS — True Independent Substep Fluxes vs. Coupled Counterfactuals (Fsed=-15) ----
     ax_b = fig.add_subplot(gs[0, 1])
@@ -100,7 +107,8 @@ def main():
     wb = 0.30
     ax_b.axhline(0.0, color="#111111", lw=0.85, ls="-")
 
-    flux_cols = ["#0072B2", "#56B4E9", "#009E73", "#D55E00", "#CC79A7"]
+    # Strict zero-red-green palette (blues, cyan, vermilion, magenta, indigo, amber, grey — ZERO green!)
+    flux_cols = ["#0072B2", "#56B4E9", "#A6CEE3", "#D55E00", "#CC79A7"]
     flux_lbls = ["Stage-1 $\\Delta$O$_{2,spr}$", "Substep $F_{diff}$", "Substep $F_{conv+wind}$", "Substep $-S_{SOD}$", "Substep $-S_{resp}$"]
     cf_cols = ["#332288", "#E69F00", "#888888"]
     cf_hatches = ["", "//", "xx"]
@@ -120,19 +128,19 @@ def main():
         stacked_signed_bar(ax_b, i + wb / 2 + 0.02, wb, c_vals, cf_cols, hatches=cf_hatches, labels=cf_lbls, show_lbl=(i == 0))
 
     net_means = [fb15[r]["mean"]["d_ls_min"] for r in REGIME_ORDER]
-    ax_b.scatter(xb, net_means, marker="D", s=42, edgecolor="#111111", facecolor="white", linewidths=1.35, zorder=7, label="Exact net mean $\\Delta$O$_{2,min}$")
+    ax_b.scatter(xb, net_means, marker="D", s=44, edgecolor="#111111", facecolor="white", linewidths=1.35, zorder=7, label="Exact net mean $\\Delta$O$_{2,min}$")
     for i, nm in enumerate(net_means):
         ax_b.text(i, nm + (0.35 if nm >= 0 else -0.55), f"{nm:+.2f}", ha="center", va="bottom" if nm >= 0 else "top",
-                  fontsize=6.0, fontweight="bold", color="#111111", zorder=8)
+                  fontsize=6.6, fontweight="bold", color="#111111", zorder=8)
 
-    ax_b.set_xticks(xb); ax_b.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=6.6, fontweight="bold")
-    ax_b.set_ylim(-9.6, 3.6)
-    ax_b.set_ylabel("Additive regime-mean O$_2$ budget (g m$^{-2}$, $F_{sed}=-15$)", fontsize=6.9)
-    ax_b.set_title("Independent substep fluxes (L) & coupled counterfactuals (R)", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_b.text(0.025, 0.96, "Indep. 30-min substep closure ≤ 5.4×10$^{-11}$ g m$^{-2}$ (all 522 rows; zero residual inference)",
-              transform=ax_b.transAxes, ha="left", va="top", fontsize=5.3, fontweight="bold", color="#154360",
-              bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#888888", lw=0.4, alpha=0.92))
-    ax_b.legend(loc="lower left", ncol=2, fontsize=5.2, columnspacing=0.6, handletextpad=0.35, frameon=True, facecolor="white", framealpha=0.92)
+    ax_b.set_xticks(xb); ax_b.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=7.2, fontweight="bold")
+    ax_b.set_ylim(-9.8, 3.8)
+    ax_b.set_ylabel("Additive regime-mean O$_2$ budget (g m$^{-2}$, $F_{sed}=-15$)", fontsize=7.3)
+    ax_b.set_title("Independent substep fluxes (L) & substep-coupled counterfactuals (R)", fontsize=7.7, fontweight="bold", loc="left", pad=4)
+    ax_b.text(0.025, 0.96, "Substep closure ≤ 10$^{-10}$ g m$^{-2}$; same-forcing CF control err = 0.00e+00",
+              transform=ax_b.transAxes, ha="left", va="top", fontsize=6.1, fontweight="bold", color="#154360",
+              bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#888888", lw=0.4, alpha=0.92))
+    ax_b.legend(loc="lower left", ncol=2, fontsize=6.0, columnspacing=0.6, handletextpad=0.35, frameon=True, facecolor="white", framealpha=0.92)
 
     # ---- Panel c: 2x2 Physical Forcing Sensitivity (Elevation Lapse Rate x MERRA-2 PRECTOTCORR) ----
     ax_c = fig.add_subplot(gs[1, 0])
