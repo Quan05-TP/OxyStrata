@@ -1,0 +1,111 @@
+{
+  "GeoGate_eta": {
+    "formula": "eta = sigmoid((-c0 - h/Leff) * c1)",
+    "c0": 0.0134300177,
+    "c1": 508.8778699687,
+    "source_project": "thermomix_sr_nature_20261203 (results_summary/04/eta_frozen.json)",
+    "train_eligible_superset_manifest": "data/ng95_geogate_eta_train_eligible_5166lakes.csv",
+    "train_eligible_superset_n_lakes": 5166,
+    "train_eligible_continents": {
+      "North America": 4936,
+      "Asia": 98,
+      "Africa": 67,
+      "South America": 58,
+      "Oceania": 7,
+      "Europe": 0
+    },
+    "training_n_lakes": 1014,
+    "training_years": "1985-2014",
+    "objective": "Thermal vertical profile RMSE under 5-fold spatial/weather-cell component CV (zero dissolved oxygen observations; European lakes strictly excluded via is_europe_holdout=True)",
+    "reproduced_folds": "4 of 5 folds",
+    "overlap_with_phase2a_5_buoy_lakes": {
+      "count": 0,
+      "verified_against": "data/ng95_geogate_eta_train_eligible_5166lakes.csv",
+      "min_distance_km": {
+        "Mendota": 14.89,
+        "Sparkling": 23.67,
+        "Trout": 26.38,
+        "Esthwaite": 3477.11,
+        "Erken": 2940.90
+      }
+    },
+    "overlap_with_7_ctd_validation_lakes": {
+      "count": 0,
+      "verified_against": "data/ng95_geogate_eta_train_eligible_5166lakes.csv",
+      "min_distance_km": {
+        "Murten": 2495.8,
+        "Biel": 2496.2,
+        "Thun": 2440.6,
+        "Aegeri": 2398.2,
+        "Pallasjarvi": 3131.7,
+        "Paajarvi": 2752.7,
+        "Lappajarvi": 2906.3
+      }
+    },
+    "overlap_with_phase1_30_lakes_lt5km": {
+      "count": 0,
+      "min_distance_km_overall": 9.21,
+      "verified_against": "data/ng95_geogate_eta_train_eligible_5166lakes.csv"
+    },
+    "overlap_with_261_synthetic_benchmark_lt1km": {
+      "count": 20,
+      "note": "20 of 261 North American basins in the global perturbation benchmark lie within 1 km of the 5,166-lake thermal train_eligible pool; none are used in any empirical, buoy, or CTD validation benchmark."
+    }
+  },
+  "Const_eta0": {
+    "logit_c0": -8.8891127777,
+    "eta0_value": 0.00013786292685069763,
+    "source_project": "thermomix_sr_nature_20261203 (results_summary/04/eta0.json)",
+    "training_n_lakes": 1014,
+    "training_years": "1985-2014"
+  },
+  "K_hyp_A0": {
+    "formula": "clip(1e-6 * clip(A0_km2, 0.1, 200)^0.56, 5e-7, 3e-5) m^2 s^-1",
+    "effective_upper_cap_m2s": 1.944e-05,
+    "n_lakes_capped_in_261_cohort": 16,
+    "selection_scope": "Single global prefactor selected from a coarse 3-point sweep {0.8, 1.0, 1.2}e-6 on the 16-lake Phase 1/2B thermal archive (247 late-summer profiles); frozen globally with zero per-lake calibration. Because this single global prefactor was checked on the 16-lake thermal archive, Phase 2B grouped-CV thermal RMSE reflects out-of-sample generalization of the frozen structure rather than zero contact with the global prefactor; it was NOT tuned on dissolved oxygen, 219 buoy storms, 7 Swiss/Finnish CTD lakes, or the 261-lake global ensemble."
+  },
+  "CTD_7lakes_validation_provenance": {
+    "network_overlap_audit": "Six of the 7 CTD validation lakes (Murten, Biel, Thun, Aegeri, Pallasjarvi, Paajarvi) have ZERO spatial or temporal overlap with the 16-lake Phase 1/2B network and the 5,166-lake GeoGate-eta training pool. Lake Lappajarvi (FI) appears in 2 historical years (1985, 1988) of ng85_phase1_events_master.csv (without late-summer thermal calibration endpoints), making its 2019-2023 CTD profile benchmark temporally independent validation rather than spatial independence.",
+    "spinup_years": "All 7 lakes initialized on 2017-01-01 (>= 2 full spin-up years before 2019-2023 Finnish validation, >= 3 years before 2020-2023 Aegeri, and >= 4 years before 2021-2023 Murten/Biel/Thun).",
+    "prescribed_lake_properties_shared_across_engines": {
+      "murten": {"kd_m1": 0.55, "fsed_mmol_m2_d": -40.0, "basis": "FOEN/Eawag eutrophic perialpine class (Secchi ~3 m, high benthic demand); identical in GeoGate & Simstrat"},
+      "biel": {"kd_m1": 0.45, "fsed_mmol_m2_d": -25.0, "basis": "FOEN/Eawag mesotrophic perialpine class (Secchi ~3.5-4 m); identical in GeoGate & Simstrat"},
+      "thun": {"kd_m1": 0.28, "fsed_mmol_m2_d": -15.0, "basis": "FOEN/Eawag oligotrophic ultra-deep alpine class (Secchi ~6-7 m); identical in GeoGate & Simstrat"},
+      "aegeri": {"kd_m1": 0.30, "fsed_mmol_m2_d": -25.0, "basis": "FOEN/Eawag clear sub-alpine meso-oligotrophic class; identical in GeoGate & Simstrat"},
+      "pallasjarvi": {"kd_m1": 0.45, "fsed_mmol_m2_d": -15.0, "basis": "SYKE clear Arctic oligotrophic class (68.03 N, 33 casts/5 yr, 1 May cast, max gap 126 d); identical in GeoGate & Simstrat"},
+      "paajarvi": {"kd_m1": 0.80, "fsed_mmol_m2_d": -15.0, "basis": "SYKE humic boreal oligotrophic class (61.06 N, high DOC/CDOM); identical in GeoGate & Simstrat"},
+      "lappajarvi": {"kd_m1": 0.90, "fsed_mmol_m2_d": -20.0, "basis": "SYKE meso-humic boreal class (63.10 N); identical in GeoGate & Simstrat"}
+    },
+    "note": "Fixed literature/trophic-class optical and benthic-demand prescriptions held identical across GeoGate-Oxy and Simstrat+AED2; no per-lake parameter fitting to CTD temperature or dissolved oxygen profiles."
+  },
+  "Observed_ice_phenology_validation": {
+    "dataset": "data/ng85_phase2b_zero_cal_thermal_ice.csv",
+    "n_lakes": 16,
+    "n_lake_years": 262,
+    "networks": ["NTL_LTER_WI (191)", "US_L1_Midwest (45)", "Boreal_Europe_Finland (26)"],
+    "source": "NSIDC G01377 in-situ ice-off dates",
+    "geogate_rmse_d": 7.02,
+    "geogate_mae_d": 5.36,
+    "geogate_bias_d": 0.59,
+    "geogate_r": 0.917,
+    "simstrat_rmse_d": 7.86,
+    "simstrat_mae_d": 6.09,
+    "simstrat_bias_d": 5.35,
+    "simstrat_r": 0.938,
+    "scope_limitation": "Independent in-situ ice-off records are NOT available in this archive for QTP high-alpine lakes or 2019-2023 Pallasjarvi; QTP snow/lapse simulations are therefore reported as physical forcing sensitivity tests."
+  },
+  "Simstrat_binary_version": {
+    "filename": "v11_assets/simstrat_win_305.exe",
+    "reported_runtime_version": "Simstrat version 3.04 (coupled with AED2 aed2_oxygen)"
+  },
+  "Oxygen_biogeochemical_constants": {
+    "theta_sed_oxy": 1.08,
+    "K_m_mgL": 0.96,
+    "K_m_mmol_m3": 30.0,
+    "r_w20_production_g_m3_d": 0.02,
+    "r_w20_benthic_only_parity_g_m3_d": 0.0,
+    "F_sed_experimental_grid_mmol_m2_d": [-15, -25, -40, -60, -80],
+    "note": "Shared mechanistic constants matched across GeoGate-Oxy and Simstrat+AED2 (aed2_oxygen); r_w20=0.00 vs 0.02 explicitly audited across all 7 Swiss and Finnish CTD validation lakes."
+  }
+}

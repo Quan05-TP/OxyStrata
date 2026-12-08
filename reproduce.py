@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""OxyStrata / GeoGate-Oxy: Self-verifying reproducibility runner.
+"""OxyStrata / GeoGate-Oxy: Self-verifying reproducibility runner (v3 / 15-figure suite).
 
 Usage
 -----
-Full staged verification (SHA-256 manifest check if present, independent CSV-to-results
-recalculation, 600-DPI 3D surface & Origin matrix regeneration, macro export, and 4 figures):
+Full verification & 15-figure publication suite reproduction (Python only; no R needed):
     python reproduce.py
 
-Also execute live machine-precision GeoGate-Oxy 6/6 conservation & parity unit tests:
-    python reproduce.py --unit-tests
+Strict SHA-256 manifest verification + live GeoGate-Oxy 6/6 conservation & parity unit tests:
+    python reproduce.py --strict --unit-tests
 
-Skip R figure rendering (Python verification, 3D surfaces, Origin CSVs & macros only):
+Verification only (skip figure regeneration):
     python reproduce.py --skip-figures
+
+Also regenerate legacy 4-figure R summary (requires Rscript):
+    python reproduce.py --legacy-r
 """
 from __future__ import annotations
 
@@ -33,9 +35,11 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify_manifest_if_present() -> None:
+def verify_manifest(strict: bool = False) -> None:
     manifest = ROOT / "SHA256SUMS.txt"
     if not manifest.is_file():
+        if strict:
+            raise SystemExit("[FAILED] --strict requested but SHA256SUMS.txt is missing.")
         return
     print("==> Verifying SHA256SUMS.txt manifest")
     checked = 0
@@ -51,7 +55,7 @@ def verify_manifest_if_present() -> None:
         if actual != expected:
             raise SystemExit(f"[MANIFEST MISMATCH] {rel}\n  expected={expected}\n  actual={actual}")
         checked += 1
-    print(f"[OK] Verified all {checked} files against SHA256SUMS.txt before processing.")
+    print(f"[OK] Verified all {checked} files against SHA256SUMS.txt.")
 
 
 def find_rscript() -> str | None:
@@ -67,35 +71,7 @@ def find_rscript() -> str | None:
             cand = Path(conda_prefix) / rel
             if cand.is_file():
                 return str(cand)
-    if os.name == "nt":
-        for candidate in Path(sys.prefix).glob("envs/*/Scripts/Rscript.exe"):
-            return str(candidate)
-        r_root = Path(r"C:\Program Files\R")
-        if r_root.is_dir():
-            candidates = sorted(r_root.glob("R-*/bin/Rscript.exe"), reverse=True)
-            if candidates:
-                return str(candidates[0])
     return None
-
-
-def r_subprocess_env(rscript_path: str) -> dict[str, str]:
-    env = os.environ.copy()
-    env["LAKE_PYTHON"] = sys.executable
-    if os.name == "nt":
-        env.update(LC_ALL="English_United States.utf8", LANG="en_US.UTF-8")
-    rp = Path(rscript_path).resolve()
-    extra_dirs: list[str] = [str(rp.parent)]
-    for anc in rp.parents:
-        lib_bin = anc / "Library" / "bin"
-        r_x64 = anc / "lib" / "R" / "bin" / "x64"
-        if lib_bin.is_dir():
-            extra_dirs.append(str(lib_bin))
-        if r_x64.is_dir():
-            extra_dirs.append(str(r_x64))
-        if lib_bin.is_dir() or r_x64.is_dir():
-            break
-    env["PATH"] = os.pathsep.join(extra_dirs + [env.get("PATH", "")])
-    return env
 
 
 def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> None:
@@ -107,17 +83,19 @@ def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reproduce verified analyses, 3D matrices, macros, and figures.")
+    parser = argparse.ArgumentParser(description="Reproduce OxyStrata audited statistics and 15-figure publication suite.")
+    parser.add_argument("--strict", action="store_true", help="Require SHA256SUMS.txt manifest verification.")
     parser.add_argument("--unit-tests", action="store_true", help="Run live GeoGate-Oxy 6/6 conservation & parity unit tests.")
-    parser.add_argument("--skip-figures", action="store_true", help="Skip R publication figure rendering.")
+    parser.add_argument("--skip-figures", action="store_true", help="Skip 15-figure Python publication suite rendering.")
+    parser.add_argument("--legacy-r", action="store_true", help="Also regenerate legacy 4-figure R summary (fig1_v12..fig4_v12).")
     args = parser.parse_args()
 
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
     py = sys.executable
 
-    print("=== Reproducibility & Independent Verification Pipeline ===")
-    verify_manifest_if_present()
+    print("=== OxyStrata / GeoGate-Oxy Reproducibility & Independent Verification Pipeline ===")
+    verify_manifest(strict=args.strict)
 
     u = json.loads((DATA / "ng85_unit_test_rtx5090.json").read_text(encoding="utf-8"))
     assert u.get("ALL_UNIT_TESTS_PASSED") is True, "Archived unit test flag is not true."
@@ -130,8 +108,8 @@ def main() -> None:
         and p3.get("max_o2_mass_resid_per_yr_gm2", 1.0) < 1e-8
     ), "Archived 10-yr closure gate failed."
 
-    run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Independent CSV-to-Statistics Audit (Phase 1, 139-Lake Probe, 219/186 Storms, Grouped CV, Audited Freshwater Matrix)")
-    run_step([py, str(SCRIPTS / "ng85_render_3d_from_csv.py")], "Regenerate 600-DPI 3D Sign-Flip Surfaces & Origin CSV Matrices")
+    run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Core CSV-to-Statistics Audit (Phase 1, 139-Lake Probe, 219/186 Storms, Grouped CV, 261-Lake Matrix)")
+    run_step([py, str(SCRIPTS / "ng95_revision" / "05_verify_ng95_complete.py")], "Extended NG95 Audit (Warm Spring 248, All-Visit HW5 3421, Spring Reset, Flux Closure, 2x2 Snow/Lapse, 5x5 Browning, 7-Lake Twin CTD)")
 
     if args.unit_tests:
         run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live GeoGate-Oxy 6/6 Conservation & Parity Unit Tests")
@@ -140,13 +118,24 @@ def main() -> None:
         run_step([py, str(SCRIPTS / "ng85_export_tex_values.py")], "Export Machine-Verified Manuscript Macros (tex/ng85_values.tex)")
 
     if not args.skip_figures:
+        run_step([py, str(SCRIPTS / "ng85_render_3d_from_csv.py")], "Regenerate 600-DPI 3D Sign-Flip Surfaces & Origin CSV Matrices")
+        fig_dir = SCRIPTS / "fig_suite_v2"
+        fig_scripts = [
+            "plot_main_fig1_3d.py", "plot_main_fig2.py", "plot_main_fig3.py",
+            "plot_main_fig4.py", "plot_main_fig5.py", "plot_main_fig6.py",
+            "plot_ed_fig1.py", "plot_ed_fig2.py", "plot_ed_fig3.py",
+            "plot_ed_fig4.py", "plot_ed_fig5.py", "plot_ed_fig6.py",
+            "plot_ed_fig7.py", "plot_ed_fig8.py", "plot_ed_fig9.py",
+        ]
+        for sc in fig_scripts:
+            run_step([py, str(fig_dir / sc)], f"Render {sc}")
+
+    if args.legacy_r:
         rscript = find_rscript()
         if not rscript:
-            raise SystemExit("Rscript not found. Set LAKE_STUDY_RSCRIPT or run with --skip-figures.")
-        (ROOT / "figures").mkdir(exist_ok=True)
-        r_env = r_subprocess_env(rscript)
+            raise SystemExit("Rscript not found for --legacy-r.")
         for i in range(1, 5):
-            run_step([rscript, str(SCRIPTS / f"plot_ng85_fig{i}.R")], f"Render Figure {i} (PDF + 350-DPI PNG)", env=r_env)
+            run_step([rscript, str(SCRIPTS / f"plot_ng85_fig{i}.R")], f"Render Legacy Figure {i}")
 
     print("\n[SUCCESS] Self-verifying reproduction completed cleanly.")
 

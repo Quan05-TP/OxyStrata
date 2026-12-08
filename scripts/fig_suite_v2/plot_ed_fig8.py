@@ -24,25 +24,28 @@ def main():
     fig = plt.figure(figsize=(12.4, 9.0))
     gs = gridspec.GridSpec(2, 2, wspace=0.28, hspace=0.35, left=0.06, right=0.97, top=0.93, bottom=0.07)
 
-    # Panel a: Two-Stage Phase Plane (Delta O2,spring vs Delta Drawdown across all 261 lakes, GeoGate & Simstrat!)
+    # Panel a: Two-Stage Phase Plane (Fsed=-15 low-demand uncensored physics across all 261 lakes!)
     ax_a = fig.add_subplot(gs[0, 0])
     panel_tag(ax_a, "a", x=-0.16, y=1.06, fontsize=10.5)
     gg40 = p3[(p3["model"] == "GeoGate_Oxy") & (p3["scenario"] == "WINT_WARM_4C") & (p3["fsed_mmol"] == -40)]
+    gg15 = p3[(p3["model"] == "GeoGate_Oxy") & (p3["scenario"] == "WINT_WARM_4C") & (p3["fsed_mmol"] == -15)]
     lims = [-28, 22]
-    ax_a.fill_between(lims, lims, [lims[0], lims[0]], color="#E8F4FA", alpha=0.55, zorder=0)
-    ax_a.fill_between(lims, lims, [lims[1], lims[1]], color="#FCECEB", alpha=0.45, zorder=0)
+    ax_a.fill_between(lims, lims, [lims[0], lims[0]], color="#EBF4FA", alpha=0.60, zorder=0)
+    ax_a.fill_between(lims, lims, [lims[1], lims[1]], color="#FDF0E8", alpha=0.55, zorder=0)
     ax_a.plot(lims, lims, color="#222222", lw=1.0, ls="--", zorder=2, label="Zero net change (1:1)")
     ax_a.axhline(0, color="#999999", lw=0.5, ls=":"); ax_a.axvline(0, color="#999999", lw=0.5, ls=":")
+    markers_r = {"Arctic_Subarctic_Short_Isolation": "o", "High_Alpine_Long_Ice": "^",
+                 "Temperate_Boreal_Seasonal_Ice": "s", "Marginal_Ice_Warm_Monomictic": "D"}
     for reg in REGIME_ORDER:
-        sub = gg40[gg40["regime"] == reg]
+        sub = gg15[gg15["regime"] == reg]
         ax_a.scatter(sub["d_spring_o2_inv_gm2"].clip(-26, 20), sub["d_isol_drawdown_gm2"].clip(-26, 20),
-                     s=22, c=REGIME_COLORS[reg], ec="#1A1A1A", lw=0.28, alpha=0.86, label=REGIME_TINY[reg], zorder=4)
-    ax_a.text(12, -23, "NET O$_2$ GAIN\n($\\Delta$O$_{2,spr} > \\Delta$DD)", ha="center", va="bottom", fontsize=6.2, fontweight="bold", color="#0D4F8B")
-    ax_a.text(-16, 17, "NET O$_2$ LOSS\n($\\Delta$DD $> \\Delta$O$_{2,spr}$)", ha="center", va="top", fontsize=6.2, fontweight="bold", color="#9E1B1B")
+                     s=22, marker=markers_r[reg], c=REGIME_COLORS[reg], ec="#1A1A1A", lw=0.28, alpha=0.86, label=REGIME_TINY[reg], zorder=4)
+    ax_a.text(12, -23, "NET O$_2$ GAIN\n($\\Delta$O$_{2,spr} > \\Delta$DD)", ha="center", va="bottom", fontsize=6.2, fontweight="bold", color="#005A8D")
+    ax_a.text(-16, 17, "NET O$_2$ LOSS\n($\\Delta$DD $> \\Delta$O$_{2,spr}$)", ha="center", va="top", fontsize=6.2, fontweight="bold", color="#B34700")
     ax_a.set_xlim(lims); ax_a.set_ylim(lims)
     ax_a.set_xlabel("Stage 1: Spring ventilation $\\Delta$O$_{2,spring}$ (g m$^{-2}$)", fontsize=7.0)
     ax_a.set_ylabel("Stage 2: Isolation drawdown $\\Delta$Drawdown (g m$^{-2}$)", fontsize=7.0)
-    ax_a.set_title("Two-stage O$_2$ phase plane (GeoGate-Oxy, 261 basins)", fontsize=7.5, fontweight="bold", loc="left", pad=4)
+    ax_a.set_title("Two-stage O$_2$ phase plane (low-demand $F_{sed}=-15$, 261 basins)", fontsize=7.3, fontweight="bold", loc="left", pad=4)
     ax_a.legend(loc="lower right", bbox_to_anchor=(0.99, 0.24), fontsize=5.6, ncol=1, handletextpad=0.3, frameon=True, facecolor="white", framealpha=0.88, edgecolor="#CCCCCC")
 
     # Panel b: Complete 3-Engine Pairwise Spearman rho & Sign-Agreement Matrix!
@@ -78,7 +81,7 @@ def main():
             mat_rho[ri, ci] = rho
             mat_txt[ri, ci] = f"$\\rho$={rho:.2f}\n({sa:.0f}%)"
 
-    cmap_m = plt.cm.YlGnBu.copy()
+    cmap_m = plt.cm.PuBu.copy()
     cmap_m.set_bad("#F0F0F0")
     im_b = ax_b.imshow(np.ma.masked_invalid(mat_rho), cmap=cmap_m, vmin=0.25, vmax=1.0, aspect="auto")
     for ri in range(len(metrics_b)):
@@ -92,25 +95,25 @@ def main():
     cb_b = fig.colorbar(im_b, ax=ax_b, orientation="vertical", fraction=0.055, pad=0.03)
     cb_b.set_label("Spearman $\\rho$", fontsize=6.4)
 
-    # Panel c: Numerical FP64 Mass & Enthalpy Conservation Across 4,437 10-Yr Runs
+    # Panel c: Numerical FP64 Mass & Enthalpy Conservation (Colorblind-safe blue/purple + black gate marks!)
     ax_c = fig.add_subplot(gs[1, 0])
     panel_tag(ax_c, "c", x=-0.16, y=1.06, fontsize=10.5)
     c_items = [
-        ("10-yr Enthalpy\nmax $|\\Delta E|$ (MJ m$^{-2}$)", float(clos["max_enthalpy_resid_10yr_mjm2"]), float(clos["enthalpy_gate_tol_10yr_mjm2"]), "#1B4F8A"),
-        ("10-yr O$_2$ Mass\nmax $|\\Delta$O$_2|$ (g m$^{-2}$)", float(clos["max_o2_mass_resid_10yr_gm2"]), float(clos["o2_mass_gate_tol_10yr_gm2"]), "#0D8A7E"),
-        ("Annualized O$_2$\n$|\\Delta$O$_2|$ yr$^{-1}$ (g m$^{-2}$)", float(clos["max_o2_mass_resid_per_yr_gm2"]), float(clos["o2_mass_gate_tol_per_yr_gm2"]), "#2E7D32"),
+        ("10-yr Enthalpy\nmax $|\\Delta E|$ (MJ m$^{-2}$)", float(clos["max_enthalpy_resid_10yr_mjm2"]), float(clos["enthalpy_gate_tol_10yr_mjm2"]), "#0072B2"),
+        ("10-yr O$_2$ Mass\nmax $|\\Delta$O$_2|$ (g m$^{-2}$)", float(clos["max_o2_mass_resid_10yr_gm2"]), float(clos["o2_mass_gate_tol_10yr_gm2"]), "#56B4E9"),
+        ("Annualized O$_2$\n$|\\Delta$O$_2|$ yr$^{-1}$ (g m$^{-2}$)", float(clos["max_o2_mass_resid_per_yr_gm2"]), float(clos["o2_mass_gate_tol_per_yr_gm2"]), "#7E57C2"),
     ]
     xc = np.arange(len(c_items))
     vals_c = [x[1] for x in c_items]
     tols_c = [x[2] for x in c_items]
     cols_c = [x[3] for x in c_items]
-    ax_c.bar(xc, vals_c, width=0.48, color=cols_c, ec="#1A1A1A", lw=0.5, alpha=0.88, zorder=3, label="Observed max residual (4,437 runs)")
-    ax_c.scatter(xc, tols_c, marker="_", s=420, color="#B8332A", linewidths=2.2, zorder=5, label="Strict FP64 audit gate")
+    ax_c.bar(xc, vals_c, width=0.48, color=cols_c, ec="#111111", lw=0.6, alpha=0.90, zorder=3, label="Observed max residual (4,437 runs)")
+    ax_c.scatter(xc, tols_c, marker="_", s=460, color="#111111", linewidths=2.4, zorder=5, label="Strict FP64 audit gate")
     ax_c.set_yscale("log")
     ax_c.set_ylim(1e-12, 1e-4)
     for i, (v, t) in enumerate(zip(vals_c, tols_c)):
-        ax_c.text(i, v * 2.2, f"{v:.1e}\n(PASS)", ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=cols_c[i])
-        ax_c.text(i, t * 1.6, f"Gate: {t:.0e}", ha="center", va="bottom", fontsize=5.4, color="#9E1B1B")
+        ax_c.text(i, v * 2.2, f"{v:.1e}\n(PASS)", ha="center", va="bottom", fontsize=5.8, fontweight="bold", color="#111111")
+        ax_c.text(i, t * 1.6, f"Gate: {t:.0e}", ha="center", va="bottom", fontsize=5.4, fontweight="bold", color="#222222")
     ax_c.set_xticks(xc); ax_c.set_xticklabels([x[0] for x in c_items], fontsize=6.1)
     ax_c.set_ylabel("Max cumulative closure residual (log)", fontsize=6.9)
     ax_c.set_title("10-yr FP64 conservation across 261 lakes × 17 runs", fontsize=7.4, fontweight="bold", loc="left", pad=4)
@@ -127,7 +130,7 @@ def main():
     ]
     xd = np.arange(len(subsets_d)); bw = 0.25
     for ri, (reg, rlbl, col) in enumerate([
-        ("Arctic_Subarctic_Short_Isolation", "Arctic", REGIME_COLORS["Arctic_Subarctic_Short_Isolation"]),
+        ("Arctic_Subarctic_Short_Isolation", "Boreal–Arctic", REGIME_COLORS["Arctic_Subarctic_Short_Isolation"]),
         ("Temperate_Boreal_Seasonal_Ice", "Temp–Bor", REGIME_COLORS["Temperate_Boreal_Seasonal_Ice"]),
         ("Marginal_Ice_Warm_Monomictic", "Warm-Mono", REGIME_COLORS["Marginal_Ice_Warm_Monomictic"]),
     ]):

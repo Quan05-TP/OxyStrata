@@ -1,11 +1,24 @@
+# Core numerical, statistical, and verification dependencies (tested on Python 3.11 / Windows 11 & Linux)
 numpy>=1.26,<3.0
 pandas>=2.2,<3.0
+pyarrow>=15.0,<21.0
 scipy>=1.13,<2.0
 scikit-learn>=1.5,<2.0
 statsmodels>=0.14,<1.0
+torch>=2.0,<3.0
+xarray>=2024.1
+netCDF4>=1.6,<2
+cartopy>=0.22
 openpyxl>=3.1,<4.0
 tabulate>=0.9,<1.0
-netCDF4>=1.6,<2
 pymupdf>=1.24,<2
 Pillow>=10
 matplotlib>=3.8,<4
+python-docx>=1.1
+
+# Runtime / build environment notes:
+# - CPU-only Python suffices for all CSV verification (`reproduce.py --strict --skip-figures --unit-tests`)
+#   and 15-figure suite rendering (`reproduce.py --strict`).
+# - Re-executing raw GPU-accelerated 10-year 261-lake PDE ensembles (`scripts/ng95_revision/01_*.py`,
+#   `02_*.py`, `03_*.py`) additionally requires an NVIDIA CUDA-capable GPU with PyTorch CUDA NVRTC runtime
+#   (`nvrtc64_*.dll` / `libnvrtc.so`) and the Simstrat v3.04+AED2 binary (`v11_assets/simstrat_win_305.exe`).

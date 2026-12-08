@@ -145,24 +145,24 @@ def main():
     ax_e = fig.add_subplot(gs_r2[1])
     panel_tag(ax_e, "e", x=-0.10, y=1.06, fontsize=10.5)
     o_scens = [
-        ("CTRL", "CTRL", "#BFE0D2", "#2C7D68", "-", 1.0, 0.72),
-        ("SUMMER_HW5_6C", "+6 °C 5-d HW", None, "#222222", "--", 1.15, 1.0),
-        ("WINT_WARM_4C", "+4 °C Wint–Spr", "#3A7EB8", "#0E467A", "-", 1.15, 0.42),
+        ("CTRL", "CTRL", "#DCE2EC", "#4A5568", "-", 1.0, 0.78),
+        ("SUMMER_HW5_6C", "+6 °C 5-d HW", None, "#111111", "--", 1.15, 1.0),
+        ("WINT_WARM_4C", "+4 °C Wint–Spr", "#0072B2", "#004B75", "-", 1.15, 0.42),
     ]
     plot_ridgelines(ax_e, gg15_m, "ls_do_bot_min", (-0.4, 11.5),
                     "Late-summer minimum bottom DO (mg L$^{-1}$, $F_{sed}=-15$)",
-                    "Regime-stratified deep O$_2$ shift (gain poleward vs. loss warm)", o_scens, REGIME_ORDER)
+                    "Regime-stratified deep O$_2$ shift (low-demand $F_{sed}=-15$)", o_scens, REGIME_ORDER)
     leg_e = [
-        Patch(facecolor="#BFE0D2", edgecolor="#2C7D68", label="CTRL"),
-        plt.Line2D([0], [0], color="#222222", ls="--", lw=1.2, label="+6 °C 5-d HW (overlaps CTRL)"),
-        Patch(facecolor="#3A7EB8", edgecolor="#0E467A", alpha=0.58, label="+4 °C Wint–Spr"),
+        Patch(facecolor="#DCE2EC", edgecolor="#4A5568", label="CTRL"),
+        plt.Line2D([0], [0], color="#111111", ls="--", lw=1.2, label="+6 °C 5-d HW (overlaps CTRL)"),
+        Patch(facecolor="#0072B2", edgecolor="#004B75", alpha=0.58, label="+4 °C Wint–Spr"),
     ]
     ax_e.legend(handles=leg_e, loc="upper right", fontsize=6.1, ncol=1, handlelength=1.4)
 
     # ================= ROW 3: BROWNING/FSED MATRIX (f) + 3D SURFACE (g) + SPACER + ECOLOGY (h) =================
     gs_r3 = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=gs_outer[2], width_ratios=[1.20, 1.08, 0.25, 1.05], wspace=0.14)
 
-    # Panel f: Exact O2-inventory sign-flip matrix matching manuscript headline numbers (68%/80% -> 41%/59%!)
+    # Panel f: Physically meaningful gain share (Delta O2,min > +0.10 g m^-2; eliminates -80 floor artifact!)
     ax_f = fig.add_subplot(gs_r3[0])
     panel_tag(ax_f, "f", x=-0.16, y=1.06, fontsize=10.5)
     col_specs = [
@@ -172,14 +172,15 @@ def main():
         ("WINT4C_KD025", -40, "Clear\n($k_d$=0.25)"),
         ("WINT4C_KD150", -40, "Brown\n($k_d$=1.50)"),
     ]
+    TAU = 0.10  # Physical meaningful-change threshold (g O2 m^-2)
     mat_pct = np.zeros((4, 5))
     ann_txt = np.empty((4, 5), dtype=object)
     for ri, reg in enumerate(REGIME_ORDER):
         for ci, (sc, fs, _) in enumerate(col_specs):
             g_sub = p3[(p3["model"] == "GeoGate_Oxy") & (p3["regime"] == reg) & (p3["scenario"] == sc) & (p3["fsed_mmol"] == fs)]["d_ls_o2_inv_min"].dropna()
             s_sub = p3[(p3["model"] == "Simstrat_AED2") & (p3["regime"] == reg) & (p3["scenario"] == sc) & (p3["fsed_mmol"] == fs)]["d_ls_o2_inv_min"].dropna()
-            gp = 100.0 * (g_sub > 0).mean() if len(g_sub) else np.nan
-            sp = 100.0 * (s_sub > 0).mean() if len(s_sub) else np.nan
+            gp = 100.0 * (g_sub > TAU).mean() if len(g_sub) else np.nan
+            sp = 100.0 * (s_sub > TAU).mean() if len(s_sub) else np.nan
             mat_pct[ri, ci] = 0.5 * (gp + sp)
             ann_txt[ri, ci] = f"{gp:.0f}%\n({sp:.0f}%)"
 
@@ -192,11 +193,11 @@ def main():
     ax_f.set_xticks(range(5))
     ax_f.set_xticklabels([c[2] for c in col_specs], fontsize=6.1)
     ax_f.set_yticks(range(4))
-    ax_f.set_yticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=6.8, fontweight="bold")
-    ax_f.set_title("Share with $\\Delta$O$_{2,min}$ inv. > 0: GeoGate (Simstrat)", fontsize=7.2, fontweight="bold", loc="left", pad=5)
+    ax_f.set_yticklabels([REGIME_TINY[r] for r in REGIME_ORDER], fontsize=6.5, fontweight="bold")
+    ax_f.set_title("Substantive gain ($\\Delta$O$_{2,min}$ > +0.1 g m$^{-2}$): Geo (Sim)", fontsize=6.7, fontweight="bold", loc="left", pad=5)
     ax_f.axvline(2.5, color="#111111", lw=1.4, ls="--")
     cb_f = fig.colorbar(im_f, ax=ax_f, orientation="horizontal", fraction=0.062, pad=0.20, aspect=24)
-    cb_f.set_label("Basins gaining hypolimnetic O$_2$ inv. (%; blue = gain, red = loss)", fontsize=5.9)
+    cb_f.set_label("Basins with substantive gain (>+0.1 g m$^{-2}$; full denom.)", fontsize=5.7)
     cb_f.set_ticks([0, 25, 50, 75, 100]); cb_f.ax.tick_params(labelsize=5.8)
 
     # Panel g: Embedded 600-DPI 3D Ventilation-Demand Crossover Surface (cropped cleanly below internal header!)
@@ -210,20 +211,32 @@ def main():
     ax_g.axis("off")
     ax_g.set_title("3D sign-flip surface (783 pairs, Simstrat+AED2)", fontsize=7.3, fontweight="bold", loc="left", pad=4)
 
-    # Panel h (after explicit spacer gs_r3[2]!): Ecological & Fishery Stakes Forest Plot
+    # Panel h (after explicit spacer gs_r3[2]!): Ecological & Fishery Stakes (BOTH Peak-stratified & All-event shown transparently!)
     ax_h = fig.add_subplot(gs_r3[3])
     panel_tag(ax_h, "h", x=-0.26, y=1.06, fontsize=10.5)
 
     k_all = us_k[us_k["subset"] == "ALL_5States_Hygienic_JunSep"]
+    k_pk = us_k[us_k["subset"].str.contains("Peak|JulSep", case=False, na=False)]
     k_path = us_k[us_k["subset"].str.contains("Pathogen", case=False, na=False)]
     rows_ec = []
+    # Show BOTH Peak-stratified (Jul-Sep, n=201) and All-event (Jun-Sep, n=446) transparently!
+    if len(k_pk):
+        for feat, lbl, col in [
+            ("Early Spring Advance (+1 SD)", "US kills (Peak Jul–Sep): Early spr.", "#D55E00"),
+            ("Hobday 5d HW (+1 SD)", "US kills (Peak Jul–Sep): 5-d HW", "#56B4E9"),
+        ]:
+            sub_r = k_pk[k_pk["feature"] == feat]
+            if len(sub_r):
+                r = sub_r.iloc[0]
+                ns_tag = " (n.s.)" if float(r["p"]) >= 0.05 else "*"
+                rows_ec.append((lbl, float(r["or_val"]), float(r["or_lo"]), float(r["or_hi"]), col, f"OR={r['or_val']:.2f}{ns_tag}", "right"))
     for feat, lbl, col in [
-        ("Early Spring Advance (+1 SD)", "US kills: Early spring (+1 SD)", "#B8332A"),
-        ("Cum Summer HW (+1 SD)", "US kills: Cum. summer HW", "#D97724"),
-        ("Hobday 5d HW (+1 SD)", "US kills: 5-d HW (+1 SD)", "#4C78A8"),
+        ("Early Spring Advance (+1 SD)", "US kills (All Jun–Sep): Early spr.", "#B8332A"),
+        ("Cum Summer HW (+1 SD)", "US kills (All Jun–Sep): Cum. HW", "#E69F00"),
+        ("Hobday 5d HW (+1 SD)", "US kills (All Jun–Sep): 5-d HW", "#0072B2"),
     ]:
         r = k_all[k_all["feature"] == feat].iloc[0]
-        rows_ec.append((lbl, float(r["or_val"]), float(r["or_lo"]), float(r["or_hi"]), col, f"OR={r['or_val']:.2f}", "right"))
+        rows_ec.append((lbl, float(r["or_val"]), float(r["or_lo"]), float(r["or_hi"]), col, f"OR={r['or_val']:.2f}*", "right"))
     if len(k_path):
         r_p = k_path[k_path["feature"].str.contains("Early Spring", case=False, na=False)]
         if len(r_p):
@@ -231,29 +244,28 @@ def main():
             rows_ec.append(("Pathogen ctrl: Early spring", float(r["or_val"]), float(r["or_lo"]), float(r["or_hi"]), "#777777", f"OR={r['or_val']:.2f} (n.s.)", "right"))
     l1_bin = l1_s[l1_s["spec"] == "WithinLakeMonth_BinaryHW"]
     for feat, lbl, col in [
-        ("water_hw_surf", "L1 H17 collapse: Water warm.", "#9E2A22"),
+        ("water_hw_surf", "L1 H17 collapse: Water warm.", "#7E57C2"),
         ("hw5", "L1 H17 collapse: 5-d air HW", "#777777"),
     ]:
         r = l1_bin[l1_bin["feature"] == feat].iloc[0]
         rows_ec.append((lbl, float(r["or_val"]), float(r["or_lo"]), float(r["or_hi"]), col, f"OR={r['or_val']:.2f}", "right"))
     sw_s = sw_f[sw_f["feature"] == "jja_silent_anom_p3"].iloc[0]
     sw_h = sw_f[sw_f["feature"] == "jja_hw_excess_p3"].iloc[0]
-    rows_ec.append(("Sweden CPUE: Chronic warm.", float(np.exp(sw_s["beta"])), float(np.exp(sw_s["lo"])), float(np.exp(sw_s["hi"])), "#B8332A", f"{100*(np.exp(sw_s['beta'])-1):+.0f}%**", "right"))
-    rows_ec.append(("Sweden CPUE: Acute HW exc.", float(np.exp(sw_h["beta"])), float(np.exp(sw_h["lo"])), float(np.exp(sw_h["hi"])), "#5C8AB8", f"{100*(np.exp(sw_h['beta'])-1):+.0f}% (n.s.)", "right"))
+    rows_ec.append(("Sweden CPUE: Chronic warm.", float(np.exp(sw_s["beta"])), float(np.exp(sw_s["lo"])), float(np.exp(sw_s["hi"])), "#D55E00", f"{100*(np.exp(sw_s['beta'])-1):+.0f}%**", "right"))
+    rows_ec.append(("Sweden CPUE: Acute HW exc.", float(np.exp(sw_h["beta"])), float(np.exp(sw_h["lo"])), float(np.exp(sw_h["hi"])), "#0072B2", f"{100*(np.exp(sw_h['beta'])-1):+.0f}% (n.s.)", "right"))
 
     y_e = np.arange(len(rows_ec))[::-1]
     ax_h.axvline(1.0, color="#333333", lw=0.85, ls="--", zorder=1)
     for yi, (lbl, val, lo, hi, col, txt, _) in zip(y_e, rows_ec):
         ax_h.errorbar(val, yi, xerr=[[val - lo], [hi - val]], fmt="o", color=col, ecolor=col,
-                      elinewidth=1.3, capsize=2.2, markersize=4.8, zorder=4)
-        # Put label cleanly right of upper CI (and past 1.02 if hi < 1.02 so it never crosses dashed 1.0 line!)
+                      elinewidth=1.2, capsize=2.0, markersize=4.3, zorder=4)
         tx = max(hi + 0.035, 1.04) if val < 1.0 and hi < 1.02 else hi + 0.035
-        ax_h.text(tx, yi, txt, va="center", ha="left", fontsize=5.6, fontweight="bold", color=col)
+        ax_h.text(tx, yi, txt, va="center", ha="left", fontsize=5.1, fontweight="bold", color="#111111")
     ax_h.set_yticks(y_e)
-    ax_h.set_yticklabels([r[0] for r in rows_ec], fontsize=6.0)
-    ax_h.set_xlim(0.70, 1.92)
-    ax_h.set_xlabel("Odds ratio / CPUE ratio (95% CI)", fontsize=7.0)
-    ax_h.set_title("Ecological & cold-water fishery stakes", fontsize=7.4, fontweight="bold", loc="left", pad=5)
+    ax_h.set_yticklabels([r[0] for r in rows_ec], fontsize=5.4)
+    ax_h.set_xlim(0.70, 2.28)
+    ax_h.set_xlabel("Odds ratio / CPUE ratio (95% CI)", fontsize=6.9)
+    ax_h.set_title("Ecological & fishery stakes (peak & all-event)", fontsize=7.1, fontweight="bold", loc="left", pad=5)
 
     save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig6_Global_Oxygen_SignFlip_Synthesis"))
 

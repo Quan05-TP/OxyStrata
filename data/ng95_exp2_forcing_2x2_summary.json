@@ -1,0 +1,422 @@
+{
+  "-15": {
+    "Raw_NoSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 217.4,
+        "d_iceoff_med": -18.0,
+        "d_qh_med": 4.73,
+        "d_spring_o2_med": 0.62,
+        "d_o2_min_med": -0.128,
+        "gain_gt01_pct": 27.4,
+        "loss_lt01_pct": 50.9
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 117.4,
+        "d_iceoff_med": -25.4,
+        "d_qh_med": 7.48,
+        "d_spring_o2_med": 0.7,
+        "d_o2_min_med": -0.001,
+        "gain_gt01_pct": 36.0,
+        "loss_lt01_pct": 36.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": -40.3,
+        "d_qh_med": 32.81,
+        "d_spring_o2_med": -5.35,
+        "d_o2_min_med": -4.201,
+        "gain_gt01_pct": 4.9,
+        "loss_lt01_pct": 88.5
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 132.9,
+        "d_iceoff_med": -25.7,
+        "d_qh_med": 5.16,
+        "d_spring_o2_med": 1.01,
+        "d_o2_min_med": -0.09,
+        "gain_gt01_pct": 20.3,
+        "loss_lt01_pct": 49.3
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 113.1,
+        "d_iceoff_med": -24.9,
+        "d_qh_med": 7.27,
+        "d_spring_o2_med": 0.68,
+        "d_o2_min_med": -0.012,
+        "gain_gt01_pct": 33.3,
+        "loss_lt01_pct": 41.7
+      }
+    },
+    "Lapse_NoSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 212.2,
+        "d_iceoff_med": -18.4,
+        "d_qh_med": 4.77,
+        "d_spring_o2_med": 0.6,
+        "d_o2_min_med": -0.112,
+        "gain_gt01_pct": 22.6,
+        "loss_lt01_pct": 51.9
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 114.8,
+        "d_iceoff_med": -27.2,
+        "d_qh_med": 6.86,
+        "d_spring_o2_med": 0.71,
+        "d_o2_min_med": 0.063,
+        "gain_gt01_pct": 48.0,
+        "loss_lt01_pct": 36.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": NaN,
+        "d_qh_med": 33.73,
+        "d_spring_o2_med": -5.25,
+        "d_o2_min_med": -4.297,
+        "gain_gt01_pct": 4.9,
+        "loss_lt01_pct": 88.5
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 130.9,
+        "d_iceoff_med": -25.9,
+        "d_qh_med": 4.77,
+        "d_spring_o2_med": 1.02,
+        "d_o2_min_med": -0.09,
+        "gain_gt01_pct": 17.4,
+        "loss_lt01_pct": 47.8
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 111.9,
+        "d_iceoff_med": -26.0,
+        "d_qh_med": 6.58,
+        "d_spring_o2_med": 0.46,
+        "d_o2_min_med": -0.077,
+        "gain_gt01_pct": 25.0,
+        "loss_lt01_pct": 50.0
+      }
+    },
+    "Raw_WithSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 216.9,
+        "d_iceoff_med": -16.8,
+        "d_qh_med": 4.41,
+        "d_spring_o2_med": 0.62,
+        "d_o2_min_med": -0.136,
+        "gain_gt01_pct": 27.4,
+        "loss_lt01_pct": 55.7
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 188.5,
+        "d_iceoff_med": -32.5,
+        "d_qh_med": 15.25,
+        "d_spring_o2_med": 1.03,
+        "d_o2_min_med": -0.078,
+        "gain_gt01_pct": 32.0,
+        "loss_lt01_pct": 48.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": -50.2,
+        "d_qh_med": 33.29,
+        "d_spring_o2_med": -5.2,
+        "d_o2_min_med": -4.266,
+        "gain_gt01_pct": 4.9,
+        "loss_lt01_pct": 88.5
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 145.6,
+        "d_iceoff_med": -29.9,
+        "d_qh_med": 6.91,
+        "d_spring_o2_med": 0.89,
+        "d_o2_min_med": -0.319,
+        "gain_gt01_pct": 7.2,
+        "loss_lt01_pct": 71.0
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 190.8,
+        "d_iceoff_med": -37.8,
+        "d_qh_med": 11.88,
+        "d_spring_o2_med": 1.1,
+        "d_o2_min_med": -0.125,
+        "gain_gt01_pct": 33.3,
+        "loss_lt01_pct": 50.0
+      }
+    },
+    "Lapse_WithSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 215.2,
+        "d_iceoff_med": -16.4,
+        "d_qh_med": 4.46,
+        "d_spring_o2_med": 0.64,
+        "d_o2_min_med": -0.131,
+        "gain_gt01_pct": 29.2,
+        "loss_lt01_pct": 53.8
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 167.0,
+        "d_iceoff_med": -33.5,
+        "d_qh_med": 11.9,
+        "d_spring_o2_med": 1.29,
+        "d_o2_min_med": -0.175,
+        "gain_gt01_pct": 20.0,
+        "loss_lt01_pct": 52.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": NaN,
+        "d_qh_med": 39.33,
+        "d_spring_o2_med": -5.49,
+        "d_o2_min_med": -4.324,
+        "gain_gt01_pct": 4.9,
+        "loss_lt01_pct": 88.5
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 140.5,
+        "d_iceoff_med": -28.9,
+        "d_qh_med": 6.36,
+        "d_spring_o2_med": 0.79,
+        "d_o2_min_med": -0.337,
+        "gain_gt01_pct": 10.1,
+        "loss_lt01_pct": 72.5
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 176.1,
+        "d_iceoff_med": -37.2,
+        "d_qh_med": 14.93,
+        "d_spring_o2_med": 1.56,
+        "d_o2_min_med": -0.294,
+        "gain_gt01_pct": 8.3,
+        "loss_lt01_pct": 58.3
+      }
+    }
+  },
+  "-40": {
+    "Raw_NoSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 217.4,
+        "d_iceoff_med": -18.0,
+        "d_qh_med": 4.73,
+        "d_spring_o2_med": 0.84,
+        "d_o2_min_med": -0.0,
+        "gain_gt01_pct": 34.0,
+        "loss_lt01_pct": 23.6
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 117.4,
+        "d_iceoff_med": -25.4,
+        "d_qh_med": 7.48,
+        "d_spring_o2_med": 0.85,
+        "d_o2_min_med": 0.003,
+        "gain_gt01_pct": 28.0,
+        "loss_lt01_pct": 16.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": -40.3,
+        "d_qh_med": 32.81,
+        "d_spring_o2_med": -5.34,
+        "d_o2_min_med": -0.693,
+        "gain_gt01_pct": 9.8,
+        "loss_lt01_pct": 62.3
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 132.9,
+        "d_iceoff_med": -25.7,
+        "d_qh_med": 5.16,
+        "d_spring_o2_med": 1.82,
+        "d_o2_min_med": -0.0,
+        "gain_gt01_pct": 14.5,
+        "loss_lt01_pct": 21.7
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 113.1,
+        "d_iceoff_med": -24.9,
+        "d_qh_med": 7.27,
+        "d_spring_o2_med": 0.94,
+        "d_o2_min_med": 0.003,
+        "gain_gt01_pct": 8.3,
+        "loss_lt01_pct": 8.3
+      }
+    },
+    "Lapse_NoSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 212.2,
+        "d_iceoff_med": -18.4,
+        "d_qh_med": 4.77,
+        "d_spring_o2_med": 0.92,
+        "d_o2_min_med": -0.0,
+        "gain_gt01_pct": 32.1,
+        "loss_lt01_pct": 22.6
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 114.8,
+        "d_iceoff_med": -27.2,
+        "d_qh_med": 6.86,
+        "d_spring_o2_med": 0.55,
+        "d_o2_min_med": 0.005,
+        "gain_gt01_pct": 28.0,
+        "loss_lt01_pct": 16.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": NaN,
+        "d_qh_med": 33.73,
+        "d_spring_o2_med": -6.52,
+        "d_o2_min_med": -1.023,
+        "gain_gt01_pct": 8.2,
+        "loss_lt01_pct": 63.9
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 130.9,
+        "d_iceoff_med": -25.9,
+        "d_qh_med": 4.77,
+        "d_spring_o2_med": 1.77,
+        "d_o2_min_med": -0.0,
+        "gain_gt01_pct": 11.6,
+        "loss_lt01_pct": 23.2
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 111.9,
+        "d_iceoff_med": -26.0,
+        "d_qh_med": 6.58,
+        "d_spring_o2_med": 0.57,
+        "d_o2_min_med": 0.003,
+        "gain_gt01_pct": 8.3,
+        "loss_lt01_pct": 8.3
+      }
+    },
+    "Raw_WithSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 216.9,
+        "d_iceoff_med": -16.8,
+        "d_qh_med": 4.41,
+        "d_spring_o2_med": 0.89,
+        "d_o2_min_med": -0.007,
+        "gain_gt01_pct": 32.1,
+        "loss_lt01_pct": 26.4
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 188.5,
+        "d_iceoff_med": -32.5,
+        "d_qh_med": 15.25,
+        "d_spring_o2_med": 0.57,
+        "d_o2_min_med": 0.002,
+        "gain_gt01_pct": 28.0,
+        "loss_lt01_pct": 20.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": -50.2,
+        "d_qh_med": 33.29,
+        "d_spring_o2_med": -5.02,
+        "d_o2_min_med": -0.939,
+        "gain_gt01_pct": 8.2,
+        "loss_lt01_pct": 63.9
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 145.6,
+        "d_iceoff_med": -29.9,
+        "d_qh_med": 6.91,
+        "d_spring_o2_med": 1.53,
+        "d_o2_min_med": -0.018,
+        "gain_gt01_pct": 2.9,
+        "loss_lt01_pct": 42.0
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 190.8,
+        "d_iceoff_med": -37.8,
+        "d_qh_med": 11.88,
+        "d_spring_o2_med": 0.61,
+        "d_o2_min_med": 0.004,
+        "gain_gt01_pct": 16.7,
+        "loss_lt01_pct": 8.3
+      }
+    },
+    "Lapse_WithSnow": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "ctrl_ice_days_med": 215.2,
+        "d_iceoff_med": -16.4,
+        "d_qh_med": 4.46,
+        "d_spring_o2_med": 0.92,
+        "d_o2_min_med": -0.005,
+        "gain_gt01_pct": 34.9,
+        "loss_lt01_pct": 24.5
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "ctrl_ice_days_med": 167.0,
+        "d_iceoff_med": -33.5,
+        "d_qh_med": 11.9,
+        "d_spring_o2_med": 0.76,
+        "d_o2_min_med": 0.004,
+        "gain_gt01_pct": 20.0,
+        "loss_lt01_pct": 20.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "ctrl_ice_days_med": 0.0,
+        "d_iceoff_med": NaN,
+        "d_qh_med": 39.33,
+        "d_spring_o2_med": -6.64,
+        "d_o2_min_med": -1.013,
+        "gain_gt01_pct": 8.2,
+        "loss_lt01_pct": 63.9
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "ctrl_ice_days_med": 140.5,
+        "d_iceoff_med": -28.9,
+        "d_qh_med": 6.36,
+        "d_spring_o2_med": 1.46,
+        "d_o2_min_med": -0.011,
+        "gain_gt01_pct": 4.3,
+        "loss_lt01_pct": 39.1
+      },
+      "QTP_Himalaya": {
+        "n": 12,
+        "ctrl_ice_days_med": 176.1,
+        "d_iceoff_med": -37.2,
+        "d_qh_med": 14.93,
+        "d_spring_o2_med": 0.85,
+        "d_o2_min_med": 0.006,
+        "gain_gt01_pct": 16.7,
+        "loss_lt01_pct": 8.3
+      }
+    }
+  }
+}

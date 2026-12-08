@@ -39,10 +39,10 @@ def main():
 
     # 4 strongly stratified global sentinel lakes spanning all 4 thermal regimes
     chosen = [
-        ("OLDPHY:PILLA_153:109", "Arctic / Subarctic\nLake Pielinen (Finland, 63.3°N)", "#1B7898"),
-        ("US_EXTRA:Dillon_CO",   "High-Alpine (2,751 m)\nDillon Basin (Rockies, USA)", "#735399"),
-        ("NTL:ME",               "Temperate–Boreal\nLake Mendota (USA, 43.1°N)", "#D97724"),
-        ("OLDPHY:PILLA_153:14",  "Warm-Monomictic\nLake Biwa (Japan, 35.2°N)", "#B8332A"),
+        ("OLDPHY:PILLA_153:109", "Cold-Boreal Long-Ice\nLake Pielinen (Finland, 63.3°N)", "#0072B2"),
+        ("US_EXTRA:Dillon_CO",   "High-Alpine (2,751 m)\nDillon Basin (Rockies, USA)", "#7E57C2"),
+        ("NTL:ME",               "Temperate–Boreal\nLake Mendota (USA, 43.1°N)", "#E69F00"),
+        ("OLDPHY:PILLA_153:14",  "Warm-Monomictic\nLake Biwa (Japan, 35.2°N)", "#D55E00"),
     ]
 
     i_ctrl = combos.index("CTRL_F15")

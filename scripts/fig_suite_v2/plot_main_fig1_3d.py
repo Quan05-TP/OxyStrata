@@ -71,27 +71,27 @@ def draw_3d_schematic_panels(fig, gs_parent, im_a, im_b, im_c, fs_scale=1.0):
     ax_a.plot([0.638, 0.638], [0.64, 0.985], transform=ax_a.transAxes, color="#666666", lw=0.6, ls="--", alpha=0.50)
 
     # Borderless crisp black regime titles in pale upper sky
-    txt_clean(ax_a, 0.19, 0.942, "Arctic & High-Alpine", fs=7.8 * fs_scale, bold=True)
-    txt_clean(ax_a, 0.495, 0.942, "Temperate–Boreal", fs=7.8 * fs_scale, bold=True)
-    txt_clean(ax_a, 0.80, 0.942, "Warm-Monomictic", fs=7.8 * fs_scale, bold=True)
+    txt_clean(ax_a, 0.19, 0.942, "Cold-Boreal, Arctic\n& High-Alpine", fs=7.3 * fs_scale, bold=True)
+    txt_clean(ax_a, 0.495, 0.942, "Temperate–Boreal", fs=7.6 * fs_scale, bold=True)
+    txt_clean(ax_a, 0.80, 0.942, "Warm-Monomictic", fs=7.6 * fs_scale, bold=True)
 
     # Minimal essential physical labels — pure black, ZERO boxes!
     # Left third
     txt_clean(ax_a, 0.19, 0.675, "Earlier ice-off", fs=6.9 * fs_scale, bold=False)
     txt_clean(ax_a, 0.228, 0.345, "Stage 1\nSpring O$_2$\nventilation", fs=6.6 * fs_scale, bold=True)
-    txt_clean(ax_a, 0.275, 0.068, "Net O$_2$ gain (68–80%)", fs=6.8 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.275, 0.068, "Spring gain (84–89%)\nConditional net gain", fs=6.2 * fs_scale, bold=True, color="#FFFFFF")
 
     # Middle third
     txt_clean(ax_a, 0.495, 0.840, "Earlier stratification\n& deep heat ($\\Delta Q_h > 0$)", fs=6.7 * fs_scale, bold=False)
     txt_clean(ax_a, 0.545, 0.455, "Stage 1 vs. Stage 2\n($\\Delta$O$_{2,spr} - \\Delta$Drawdown)", fs=6.5 * fs_scale, bold=False)
     txt_clean(ax_a, 0.495, 0.175, "Benthic demand ($F_{sed}$)", fs=6.5 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.50, 0.068, "Sign flip by $F_{sed}$ & $k_d$", fs=6.8 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.50, 0.068, "Crossover by $F_{sed}$ & $k_d$", fs=6.5 * fs_scale, bold=True, color="#FFFFFF")
 
     # Right third
     txt_clean(ax_a, 0.80, 0.835, "Ice-free · Warm winter", fs=6.8 * fs_scale, bold=False)
     txt_clean(ax_a, 0.825, 0.515, "Incomplete\nwinter overturn\n($\\Delta$O$_{2,spr} < 0$)", fs=6.5 * fs_scale, bold=False)
     txt_clean(ax_a, 0.735, 0.245, "Deep hypoxia", fs=6.6 * fs_scale, bold=True, color="#FFFFFF")
-    txt_clean(ax_a, 0.725, 0.068, "Net O$_2$ loss (79–87%)", fs=6.8 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.725, 0.068, "Spring loss (95–98%)\nNet loss (77–89% @ −15)", fs=6.1 * fs_scale, bold=True, color="#FFFFFF")
 
     # Clean latitudinal axis underneath Panel a
     ax_a.annotate("", xy=(0.96, -0.042), xytext=(0.04, -0.042), xycoords="axes fraction",
@@ -131,8 +131,8 @@ def draw_3d_schematic_panels(fig, gs_parent, im_a, im_b, im_c, fs_scale=1.0):
     txt_clean(ax_c, 0.76, 0.92, "Brown ($k_d=1.50$ m$^{-1}$)", fs=6.8 * fs_scale, bold=True)
     txt_clean(ax_c, 0.14, 0.75, "Deep light\n& deep $z_{th}$", fs=6.3 * fs_scale, bold=False, ha="center")
     txt_clean(ax_c, 0.85, 0.75, "Shallow light\n& shoaled $z_{th}$", fs=6.3 * fs_scale, bold=False, ha="center")
-    txt_clean(ax_c, 0.25, 0.14, "Ventilation wins\n(68–80% gain)", fs=6.3 * fs_scale, bold=True)
-    txt_clean(ax_c, 0.75, 0.14, "Browning & $F_{sed}$\nflip sign (→ 41–59%)", fs=6.3 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_c, 0.25, 0.14, "Clear gain (>0.1 g m$^{-2}$)\n51–70% (Arctic 65–87%)", fs=5.8 * fs_scale, bold=True)
+    txt_clean(ax_c, 0.75, 0.14, "Browning halves gain\n(→ 26–43%; Arctic 44–52%)", fs=5.7 * fs_scale, bold=True, color="#FFFFFF")
 
 
 def build_standalone(im_a, im_b, im_c):

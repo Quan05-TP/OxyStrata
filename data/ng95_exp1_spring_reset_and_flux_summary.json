@@ -1,0 +1,883 @@
+{
+  "max_thermal_diff_C": 0.0,
+  "reset_scope": "hypolimnetic_only_below_zref",
+  "onset_fallback_audit_2016_2023": {
+    "ctrl_n_onset": 2019,
+    "ctrl_n_fallback": 69,
+    "ctrl_fallback_pct": 3.3,
+    "warm_n_onset": 2047,
+    "warm_n_fallback": 41,
+    "warm_fallback_pct": 2.0
+  },
+  "max_indep_substep_closure_gm2": 5.4356519285647664e-11,
+  "reset_by_fsed_regime": {
+    "-15": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "art_o2_warm_med": 6.827,
+        "cont_d_o2_med": -0.095,
+        "rst_d_o2_med": -0.145,
+        "delta_bias_o2_min_med": -0.19,
+        "delta_bias_o2_min_mean": -0.208,
+        "delta_bias_o2_min_ci": [
+          -0.267,
+          -0.016
+        ],
+        "cont_d_anox_med": 0.0,
+        "cont_d_anox_ci": [
+          0.0,
+          0.0
+        ],
+        "rst_d_anox_med": 0.0,
+        "rst_d_anox_ci": [
+          0.0,
+          0.0
+        ],
+        "cont_d_anox_mean": -4.06,
+        "rst_d_anox_mean": -3.31,
+        "delta_bias_anox_med": 0.0,
+        "delta_bias_anox_ci": [
+          0.0,
+          0.0
+        ],
+        "delta_bias_anox_mean": 0.75,
+        "delta_bias_anox_mean_ci": [
+          -1.74,
+          3.85
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          32,
+          40,
+          34
+        ],
+        "sign_misclass_01_pct": 34.9
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "art_o2_warm_med": 6.599,
+        "cont_d_o2_med": 0.045,
+        "rst_d_o2_med": -0.942,
+        "delta_bias_o2_min_med": -0.824,
+        "delta_bias_o2_min_mean": -0.88,
+        "delta_bias_o2_min_ci": [
+          -1.636,
+          -0.431
+        ],
+        "cont_d_anox_med": 0.0,
+        "cont_d_anox_ci": [
+          -2.69,
+          5.69
+        ],
+        "rst_d_anox_med": 0.62,
+        "rst_d_anox_ci": [
+          -0.12,
+          13.0
+        ],
+        "cont_d_anox_mean": 11.7,
+        "rst_d_anox_mean": 5.12,
+        "delta_bias_anox_med": 1.12,
+        "delta_bias_anox_ci": [
+          0.0,
+          6.81
+        ],
+        "delta_bias_anox_mean": -6.58,
+        "delta_bias_anox_mean_ci": [
+          -29.29,
+          9.69
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          6,
+          4,
+          15
+        ],
+        "sign_misclass_01_pct": 60.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "art_o2_warm_med": 9.871,
+        "cont_d_o2_med": -3.349,
+        "rst_d_o2_med": -3.176,
+        "delta_bias_o2_min_med": 0.136,
+        "delta_bias_o2_min_mean": 2.655,
+        "delta_bias_o2_min_ci": [
+          -0.013,
+          0.466
+        ],
+        "cont_d_anox_med": 48.75,
+        "cont_d_anox_ci": [
+          29.12,
+          58.5
+        ],
+        "rst_d_anox_med": 7.25,
+        "rst_d_anox_ci": [
+          0.0,
+          36.0
+        ],
+        "cont_d_anox_mean": 58.56,
+        "rst_d_anox_mean": 32.62,
+        "delta_bias_anox_med": -1.25,
+        "delta_bias_anox_ci": [
+          -8.75,
+          0.0
+        ],
+        "delta_bias_anox_mean": -25.94,
+        "delta_bias_anox_mean_ci": [
+          -43.76,
+          -10.5
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          34,
+          8,
+          19
+        ],
+        "sign_misclass_01_pct": 3.3
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "art_o2_warm_med": 2.21,
+        "cont_d_o2_med": -0.061,
+        "rst_d_o2_med": -0.413,
+        "delta_bias_o2_min_med": -0.239,
+        "delta_bias_o2_min_mean": -0.676,
+        "delta_bias_o2_min_ci": [
+          -0.461,
+          -0.103
+        ],
+        "cont_d_anox_med": 0.0,
+        "cont_d_anox_ci": [
+          0.0,
+          2.62
+        ],
+        "rst_d_anox_med": 5.0,
+        "rst_d_anox_ci": [
+          0.0,
+          9.12
+        ],
+        "cont_d_anox_mean": 0.93,
+        "rst_d_anox_mean": 6.28,
+        "delta_bias_anox_med": 0.25,
+        "delta_bias_anox_ci": [
+          0.0,
+          3.0
+        ],
+        "delta_bias_anox_mean": 5.35,
+        "delta_bias_anox_mean_ci": [
+          3.12,
+          7.87
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          9,
+          22,
+          38
+        ],
+        "sign_misclass_01_pct": 40.6
+      }
+    },
+    "-40": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "art_o2_warm_med": 12.066,
+        "cont_d_o2_med": 0.009,
+        "rst_d_o2_med": -0.023,
+        "delta_bias_o2_min_med": -0.129,
+        "delta_bias_o2_min_mean": -0.118,
+        "delta_bias_o2_min_ci": [
+          -0.238,
+          -0.021
+        ],
+        "cont_d_anox_med": -6.31,
+        "cont_d_anox_ci": [
+          -8.43,
+          -4.25
+        ],
+        "rst_d_anox_med": -7.0,
+        "rst_d_anox_ci": [
+          -11.12,
+          -4.25
+        ],
+        "cont_d_anox_mean": -8.9,
+        "rst_d_anox_mean": -8.79,
+        "delta_bias_anox_med": 0.0,
+        "delta_bias_anox_ci": [
+          -1.0,
+          0.38
+        ],
+        "delta_bias_anox_mean": 0.11,
+        "delta_bias_anox_mean_ci": [
+          -1.51,
+          1.71
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          50,
+          10,
+          46
+        ],
+        "sign_misclass_01_pct": 44.3
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "art_o2_warm_med": 11.483,
+        "cont_d_o2_med": 0.006,
+        "rst_d_o2_med": -0.08,
+        "delta_bias_o2_min_med": -0.135,
+        "delta_bias_o2_min_mean": -1.149,
+        "delta_bias_o2_min_ci": [
+          -1.483,
+          -0.035
+        ],
+        "cont_d_anox_med": -1.88,
+        "cont_d_anox_ci": [
+          -8.62,
+          3.5
+        ],
+        "rst_d_anox_med": -5.12,
+        "rst_d_anox_ci": [
+          -10.25,
+          3.5
+        ],
+        "cont_d_anox_mean": 0.96,
+        "rst_d_anox_mean": 2.65,
+        "delta_bias_anox_med": 1.0,
+        "delta_bias_anox_ci": [
+          0.19,
+          4.75
+        ],
+        "delta_bias_anox_mean": 1.69,
+        "delta_bias_anox_mean_ci": [
+          -3.99,
+          6.1
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          5,
+          2,
+          18
+        ],
+        "sign_misclass_01_pct": 48.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "art_o2_warm_med": 15.977,
+        "cont_d_o2_med": -0.684,
+        "rst_d_o2_med": -2.511,
+        "delta_bias_o2_min_med": -0.167,
+        "delta_bias_o2_min_mean": -0.424,
+        "delta_bias_o2_min_ci": [
+          -0.592,
+          -0.042
+        ],
+        "cont_d_anox_med": 17.38,
+        "cont_d_anox_ci": [
+          13.75,
+          26.5
+        ],
+        "rst_d_anox_med": 30.62,
+        "rst_d_anox_ci": [
+          20.75,
+          36.12
+        ],
+        "cont_d_anox_mean": 24.2,
+        "rst_d_anox_mean": 35.71,
+        "delta_bias_anox_med": 8.5,
+        "delta_bias_anox_ci": [
+          4.25,
+          12.88
+        ],
+        "delta_bias_anox_mean": 11.52,
+        "delta_bias_anox_mean_ci": [
+          7.41,
+          15.61
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          14,
+          1,
+          46
+        ],
+        "sign_misclass_01_pct": 9.8
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "art_o2_warm_med": 5.005,
+        "cont_d_o2_med": 0.0,
+        "rst_d_o2_med": -0.052,
+        "delta_bias_o2_min_med": -0.041,
+        "delta_bias_o2_min_mean": -0.499,
+        "delta_bias_o2_min_ci": [
+          -0.162,
+          -0.002
+        ],
+        "cont_d_anox_med": -5.0,
+        "cont_d_anox_ci": [
+          -17.88,
+          1.75
+        ],
+        "rst_d_anox_med": -2.25,
+        "rst_d_anox_ci": [
+          -12.01,
+          5.5
+        ],
+        "cont_d_anox_mean": -9.0,
+        "rst_d_anox_mean": -5.57,
+        "delta_bias_anox_med": 1.5,
+        "delta_bias_anox_ci": [
+          0.81,
+          3.5
+        ],
+        "delta_bias_anox_mean": 3.43,
+        "delta_bias_anox_mean_ci": [
+          0.4,
+          6.01
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          12,
+          6,
+          51
+        ],
+        "sign_misclass_01_pct": 27.5
+      }
+    },
+    "-80": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "n": 106,
+        "art_o2_warm_med": 14.444,
+        "cont_d_o2_med": 0.0,
+        "rst_d_o2_med": -0.001,
+        "delta_bias_o2_min_med": -0.005,
+        "delta_bias_o2_min_mean": -0.154,
+        "delta_bias_o2_min_ci": [
+          -0.021,
+          -0.0
+        ],
+        "cont_d_anox_med": -6.12,
+        "cont_d_anox_ci": [
+          -8.38,
+          -4.12
+        ],
+        "rst_d_anox_med": -6.19,
+        "rst_d_anox_ci": [
+          -9.12,
+          -4.62
+        ],
+        "cont_d_anox_mean": -9.44,
+        "rst_d_anox_mean": -8.98,
+        "delta_bias_anox_med": 0.0,
+        "delta_bias_anox_ci": [
+          -0.25,
+          0.32
+        ],
+        "delta_bias_anox_mean": 0.46,
+        "delta_bias_anox_mean_ci": [
+          -0.27,
+          1.26
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          48,
+          11,
+          47
+        ],
+        "sign_misclass_01_pct": 29.2
+      },
+      "High_Alpine_Long_Ice": {
+        "n": 25,
+        "art_o2_warm_med": 14.277,
+        "cont_d_o2_med": 0.001,
+        "rst_d_o2_med": 0.0,
+        "delta_bias_o2_min_med": -0.004,
+        "delta_bias_o2_min_mean": -1.038,
+        "delta_bias_o2_min_ci": [
+          -0.145,
+          0.0
+        ],
+        "cont_d_anox_med": -6.38,
+        "cont_d_anox_ci": [
+          -9.5,
+          0.0
+        ],
+        "rst_d_anox_med": -6.0,
+        "rst_d_anox_ci": [
+          -9.75,
+          -2.12
+        ],
+        "cont_d_anox_mean": -5.77,
+        "rst_d_anox_mean": -3.34,
+        "delta_bias_anox_med": 0.38,
+        "delta_bias_anox_ci": [
+          0.0,
+          0.5
+        ],
+        "delta_bias_anox_mean": 2.43,
+        "delta_bias_anox_mean_ci": [
+          -0.56,
+          6.34
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          4,
+          5,
+          16
+        ],
+        "sign_misclass_01_pct": 20.0
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "n": 61,
+        "art_o2_warm_med": 20.112,
+        "cont_d_o2_med": -0.009,
+        "rst_d_o2_med": -0.747,
+        "delta_bias_o2_min_med": -0.136,
+        "delta_bias_o2_min_mean": -1.95,
+        "delta_bias_o2_min_ci": [
+          -1.413,
+          -0.03
+        ],
+        "cont_d_anox_med": 9.38,
+        "cont_d_anox_ci": [
+          6.25,
+          13.62
+        ],
+        "rst_d_anox_med": 15.25,
+        "rst_d_anox_ci": [
+          10.75,
+          18.0
+        ],
+        "cont_d_anox_mean": 9.72,
+        "rst_d_anox_mean": 15.27,
+        "delta_bias_anox_med": 4.12,
+        "delta_bias_anox_ci": [
+          3.12,
+          6.0
+        ],
+        "delta_bias_anox_mean": 5.55,
+        "delta_bias_anox_mean_ci": [
+          3.77,
+          7.36
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          11,
+          0,
+          50
+        ],
+        "sign_misclass_01_pct": 19.7
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "n": 69,
+        "art_o2_warm_med": 7.595,
+        "cont_d_o2_med": -0.0,
+        "rst_d_o2_med": -0.0,
+        "delta_bias_o2_min_med": -0.0,
+        "delta_bias_o2_min_mean": -0.164,
+        "delta_bias_o2_min_ci": [
+          -0.002,
+          0.0
+        ],
+        "cont_d_anox_med": -14.88,
+        "cont_d_anox_ci": [
+          -20.69,
+          -11.18
+        ],
+        "rst_d_anox_med": -14.5,
+        "rst_d_anox_ci": [
+          -18.25,
+          -9.62
+        ],
+        "cont_d_anox_mean": -16.36,
+        "rst_d_anox_mean": -15.08,
+        "delta_bias_anox_med": 0.88,
+        "delta_bias_anox_ci": [
+          0.18,
+          2.25
+        ],
+        "delta_bias_anox_mean": 1.28,
+        "delta_bias_anox_mean_ci": [
+          0.01,
+          2.39
+        ],
+        "n_anox_bias_neg_zero_pos": [
+          13,
+          7,
+          49
+        ],
+        "sign_misclass_01_pct": 18.8
+      }
+    }
+  },
+  "flux_by_fsed_regime": {
+    "-15": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "mean": {
+          "d_sp_inv": 1.1573,
+          "d_ls_min": 0.2888,
+          "ev_d_fdiff": 0.1293,
+          "ev_d_fconv": 0.1213,
+          "ev_d_fwind": 0.1456,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.3962,
+          "ev_d_sod": 1.0088,
+          "ev_d_resp": 0.2559,
+          "ev_d_sink_tot": 1.2647,
+          "cf_coupled_phys": 0.665,
+          "cf_coupled_arrh": -0.4682,
+          "cf_coupled_inter": 0.0921,
+          "ev_d_dur_days": 14.738,
+          "fx_d_o2": 0.1678,
+          "fx_d_fdiff": -0.0265,
+          "fx_d_fmix": -0.8061,
+          "fx_d_sink": 0.4811,
+          "fx_cf_phys": 0.4897,
+          "fx_cf_arrh": -0.4216
+        },
+        "median": {
+          "d_sp_inv": 0.6438,
+          "d_ls_min": -0.0948,
+          "ev_d_fdiff": 0.1037,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": -0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.1917,
+          "ev_d_sod": 0.8676,
+          "ev_d_resp": 0.1821,
+          "ev_d_sink_tot": 1.0976,
+          "cf_coupled_phys": 0.3039,
+          "cf_coupled_arrh": -0.3582,
+          "cf_coupled_inter": 0.0925,
+          "ev_d_dur_days": 16.56,
+          "fx_d_o2": -0.1691,
+          "fx_d_fdiff": -0.0827,
+          "fx_d_fmix": -0.3066,
+          "fx_d_sink": 0.2776,
+          "fx_cf_phys": 0.1154,
+          "fx_cf_arrh": -0.3032
+        },
+        "max_indep_closure_gm2": 2.025046796916285e-12
+      },
+      "High_Alpine_Long_Ice": {
+        "mean": {
+          "d_sp_inv": 0.9802,
+          "d_ls_min": -0.7654,
+          "ev_d_fdiff": 0.3612,
+          "ev_d_fconv": 0.0373,
+          "ev_d_fwind": 0.072,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.4705,
+          "ev_d_sod": 1.5945,
+          "ev_d_resp": 0.6217,
+          "ev_d_sink_tot": 2.2161,
+          "cf_coupled_phys": 0.2434,
+          "cf_coupled_arrh": -1.1364,
+          "cf_coupled_inter": 0.1276,
+          "ev_d_dur_days": 21.3904,
+          "fx_d_o2": -0.6856,
+          "fx_d_fdiff": 0.1657,
+          "fx_d_fmix": -0.0768,
+          "fx_d_sink": 0.6424,
+          "fx_cf_phys": 0.2509,
+          "fx_cf_arrh": -1.1057
+        },
+        "median": {
+          "d_sp_inv": 1.4747,
+          "d_ls_min": 0.0449,
+          "ev_d_fdiff": 0.1869,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": 0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.2208,
+          "ev_d_sod": 1.4488,
+          "ev_d_resp": 0.4681,
+          "ev_d_sink_tot": 2.1391,
+          "cf_coupled_phys": 0.5274,
+          "cf_coupled_arrh": -0.3683,
+          "cf_coupled_inter": 0.036,
+          "ev_d_dur_days": 23.0,
+          "fx_d_o2": 0.1437,
+          "fx_d_fdiff": 0.0384,
+          "fx_d_fmix": -0.0,
+          "fx_d_sink": 0.447,
+          "fx_cf_phys": 0.4813,
+          "fx_cf_arrh": -0.4425
+        },
+        "max_indep_closure_gm2": 1.751487843648647e-12
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "mean": {
+          "d_sp_inv": -7.4605,
+          "d_ls_min": -6.9283,
+          "ev_d_fdiff": 0.7771,
+          "ev_d_fconv": 0.1696,
+          "ev_d_fwind": 0.5351,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 1.4819,
+          "ev_d_sod": 0.7777,
+          "ev_d_resp": 0.1719,
+          "ev_d_sink_tot": 0.9497,
+          "cf_coupled_phys": -4.6497,
+          "cf_coupled_arrh": -2.8193,
+          "cf_coupled_inter": 0.5408,
+          "ev_d_dur_days": 1.4857,
+          "fx_d_o2": -7.2235,
+          "fx_d_fdiff": 0.6593,
+          "fx_d_fmix": 0.7733,
+          "fx_d_sink": 0.3715,
+          "fx_cf_phys": -5.0343,
+          "fx_cf_arrh": -2.7069
+        },
+        "median": {
+          "d_sp_inv": -3.6982,
+          "d_ls_min": -3.3488,
+          "ev_d_fdiff": 0.3453,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": -0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.65,
+          "ev_d_sod": 0.4255,
+          "ev_d_resp": 0.1175,
+          "ev_d_sink_tot": 0.6104,
+          "cf_coupled_phys": -1.1935,
+          "cf_coupled_arrh": -2.2134,
+          "cf_coupled_inter": 0.2872,
+          "ev_d_dur_days": 0.0,
+          "fx_d_o2": -3.8949,
+          "fx_d_fdiff": 0.3988,
+          "fx_d_fmix": -0.0,
+          "fx_d_sink": 0.542,
+          "fx_cf_phys": -1.4388,
+          "fx_cf_arrh": -2.1478
+        },
+        "max_indep_closure_gm2": 4.458655666894629e-12
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "mean": {
+          "d_sp_inv": 1.6395,
+          "d_ls_min": -0.043,
+          "ev_d_fdiff": 0.1569,
+          "ev_d_fconv": 0.0634,
+          "ev_d_fwind": 0.1888,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.4092,
+          "ev_d_sod": 1.726,
+          "ev_d_resp": 0.3657,
+          "ev_d_sink_tot": 2.0917,
+          "cf_coupled_phys": 0.5852,
+          "cf_coupled_arrh": -0.7134,
+          "cf_coupled_inter": 0.0853,
+          "ev_d_dur_days": 19.2167,
+          "fx_d_o2": 0.0369,
+          "fx_d_fdiff": 0.1741,
+          "fx_d_fmix": 0.0075,
+          "fx_d_sink": 0.8655,
+          "fx_cf_phys": 0.6032,
+          "fx_cf_arrh": -0.6785
+        },
+        "median": {
+          "d_sp_inv": 1.0729,
+          "d_ls_min": -0.0615,
+          "ev_d_fdiff": 0.0641,
+          "ev_d_fconv": 0.0,
+          "ev_d_fwind": -0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.1548,
+          "ev_d_sod": 1.5582,
+          "ev_d_resp": 0.2442,
+          "ev_d_sink_tot": 1.8795,
+          "cf_coupled_phys": 0.2631,
+          "cf_coupled_arrh": -0.5064,
+          "cf_coupled_inter": 0.0778,
+          "ev_d_dur_days": 20.5,
+          "fx_d_o2": -0.0001,
+          "fx_d_fdiff": 0.0325,
+          "fx_d_fmix": 0.0,
+          "fx_d_sink": 0.6113,
+          "fx_cf_phys": 0.3098,
+          "fx_cf_arrh": -0.4765
+        },
+        "max_indep_closure_gm2": 1.687538997430238e-12
+      }
+    },
+    "-40": {
+      "Arctic_Subarctic_Short_Isolation": {
+        "mean": {
+          "d_sp_inv": 1.4182,
+          "d_ls_min": 0.3365,
+          "ev_d_fdiff": 0.4637,
+          "ev_d_fconv": 0.1299,
+          "ev_d_fwind": 0.3294,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.9229,
+          "ev_d_sod": 1.8001,
+          "ev_d_resp": 0.2046,
+          "ev_d_sink_tot": 2.0046,
+          "cf_coupled_phys": 0.6726,
+          "cf_coupled_arrh": -0.3486,
+          "cf_coupled_inter": 0.0126,
+          "ev_d_dur_days": 13.5049,
+          "fx_d_o2": 0.3598,
+          "fx_d_fdiff": 0.3499,
+          "fx_d_fmix": -0.8136,
+          "fx_d_sink": 1.1388,
+          "fx_cf_phys": 0.6652,
+          "fx_cf_arrh": -0.3366
+        },
+        "median": {
+          "d_sp_inv": 0.7463,
+          "d_ls_min": 0.009,
+          "ev_d_fdiff": 0.2924,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": 0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.5041,
+          "ev_d_sod": 1.2171,
+          "ev_d_resp": 0.1067,
+          "ev_d_sink_tot": 1.4099,
+          "cf_coupled_phys": 0.3176,
+          "cf_coupled_arrh": -0.1523,
+          "cf_coupled_inter": 0.0013,
+          "ev_d_dur_days": 16.25,
+          "fx_d_o2": 0.0053,
+          "fx_d_fdiff": 0.154,
+          "fx_d_fmix": -0.0686,
+          "fx_d_sink": 0.8419,
+          "fx_cf_phys": 0.2914,
+          "fx_cf_arrh": -0.178
+        },
+        "max_indep_closure_gm2": 2.8421709430404007e-12
+      },
+      "High_Alpine_Long_Ice": {
+        "mean": {
+          "d_sp_inv": 1.6307,
+          "d_ls_min": -0.3744,
+          "ev_d_fdiff": 0.6413,
+          "ev_d_fconv": 0.0211,
+          "ev_d_fwind": 0.113,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.7754,
+          "ev_d_sod": 2.3316,
+          "ev_d_resp": 0.4489,
+          "ev_d_sink_tot": 2.7805,
+          "cf_coupled_phys": 0.3477,
+          "cf_coupled_arrh": -0.7978,
+          "cf_coupled_inter": 0.0756,
+          "ev_d_dur_days": 21.8312,
+          "fx_d_o2": -0.196,
+          "fx_d_fdiff": 0.4162,
+          "fx_d_fmix": -0.0038,
+          "fx_d_sink": 0.6985,
+          "fx_cf_phys": 0.5479,
+          "fx_cf_arrh": -0.8352
+        },
+        "median": {
+          "d_sp_inv": 1.5697,
+          "d_ls_min": 0.0064,
+          "ev_d_fdiff": 0.3649,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": 0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.4824,
+          "ev_d_sod": 1.9406,
+          "ev_d_resp": 0.2906,
+          "ev_d_sink_tot": 2.5746,
+          "cf_coupled_phys": 0.0382,
+          "cf_coupled_arrh": -0.0462,
+          "cf_coupled_inter": -0.0089,
+          "ev_d_dur_days": 23.38,
+          "fx_d_o2": 0.022,
+          "fx_d_fdiff": 0.0857,
+          "fx_d_fmix": -0.0,
+          "fx_d_sink": 0.6902,
+          "fx_cf_phys": 0.1967,
+          "fx_cf_arrh": -0.0586
+        },
+        "max_indep_closure_gm2": 1.6200374375330284e-12
+      },
+      "Marginal_Ice_Warm_Monomictic": {
+        "mean": {
+          "d_sp_inv": -5.6695,
+          "d_ls_min": -3.7418,
+          "ev_d_fdiff": 0.6587,
+          "ev_d_fconv": 0.3321,
+          "ev_d_fwind": 0.9352,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 1.9259,
+          "ev_d_sod": 0.095,
+          "ev_d_resp": -0.0969,
+          "ev_d_sink_tot": -0.0018,
+          "cf_coupled_phys": -2.1744,
+          "cf_coupled_arrh": -2.1506,
+          "cf_coupled_inter": 0.5832,
+          "ev_d_dur_days": 1.6538,
+          "fx_d_o2": -4.2595,
+          "fx_d_fdiff": 0.4762,
+          "fx_d_fmix": 1.3081,
+          "fx_d_sink": -0.928,
+          "fx_cf_phys": -2.5896,
+          "fx_cf_arrh": -2.2949
+        },
+        "median": {
+          "d_sp_inv": -3.0883,
+          "d_ls_min": -0.6845,
+          "ev_d_fdiff": 0.1811,
+          "ev_d_fconv": -0.0,
+          "ev_d_fwind": -0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.35,
+          "ev_d_sod": -0.6572,
+          "ev_d_resp": -0.0288,
+          "ev_d_sink_tot": -0.7146,
+          "cf_coupled_phys": -0.1353,
+          "cf_coupled_arrh": -0.5331,
+          "cf_coupled_inter": 0.1725,
+          "ev_d_dur_days": 0.0,
+          "fx_d_o2": -1.1251,
+          "fx_d_fdiff": 0.1202,
+          "fx_d_fmix": -0.0,
+          "fx_d_sink": -0.7719,
+          "fx_cf_phys": -0.3199,
+          "fx_cf_arrh": -0.9562
+        },
+        "max_indep_closure_gm2": 3.11928260998684e-12
+      },
+      "Temperate_Boreal_Seasonal_Ice": {
+        "mean": {
+          "d_sp_inv": 2.6139,
+          "d_ls_min": 0.0564,
+          "ev_d_fdiff": 0.5328,
+          "ev_d_fconv": 0.165,
+          "ev_d_fwind": 0.7311,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 1.4289,
+          "ev_d_sod": 3.654,
+          "ev_d_resp": 0.3325,
+          "ev_d_sink_tot": 3.9864,
+          "cf_coupled_phys": 0.5128,
+          "cf_coupled_arrh": -0.465,
+          "cf_coupled_inter": 0.0086,
+          "ev_d_dur_days": 19.1714,
+          "fx_d_o2": 0.1969,
+          "fx_d_fdiff": 0.4576,
+          "fx_d_fmix": -0.0211,
+          "fx_d_sink": 1.3011,
+          "fx_cf_phys": 0.7004,
+          "fx_cf_arrh": -0.5493
+        },
+        "median": {
+          "d_sp_inv": 1.69,
+          "d_ls_min": -0.0,
+          "ev_d_fdiff": 0.3554,
+          "ev_d_fconv": 0.0,
+          "ev_d_fwind": -0.0,
+          "ev_d_fatm": 0.0,
+          "ev_d_fcross": 0.6466,
+          "ev_d_sod": 3.3723,
+          "ev_d_resp": 0.2258,
+          "ev_d_sink_tot": 3.5863,
+          "cf_coupled_phys": 0.1128,
+          "cf_coupled_arrh": -0.0927,
+          "cf_coupled_inter": -0.0049,
+          "ev_d_dur_days": 20.5,
+          "fx_d_o2": 0.0084,
+          "fx_d_fdiff": 0.2428,
+          "fx_d_fmix": -0.0,
+          "fx_d_sink": 1.0794,
+          "fx_cf_phys": 0.2231,
+          "fx_cf_arrh": -0.2633
+        },
+        "max_indep_closure_gm2": 3.275602011854062e-12
+      }
+    }
+  }
+}

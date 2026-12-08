@@ -13,9 +13,9 @@ from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 
-ROOT = r"d:\Gemini project\nature_sod_manuscript"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 DATA_DIR = os.path.join(ROOT, "data")
-WORK_DATA = os.path.join(ROOT, ".v11_work", "fig_suite_data")
+WORK_DATA = os.path.join(DATA_DIR, "fig_suite_assets") if os.path.isdir(os.path.join(DATA_DIR, "fig_suite_assets")) else os.path.join(ROOT, ".v11_work", "fig_suite_data")
 OUT_MAIN = os.path.join(ROOT, "figures", "suite_v2", "main")
 OUT_ED = os.path.join(ROOT, "figures", "suite_v2", "extended_data")
 os.makedirs(OUT_MAIN, exist_ok=True)
@@ -29,31 +29,32 @@ REGIME_ORDER = [
     "Marginal_Ice_Warm_Monomictic",
 ]
 REGIME_SHORT = {
-    "Arctic_Subarctic_Short_Isolation": "Arctic / Subarctic",
+    "Arctic_Subarctic_Short_Isolation": "Cold-Boreal & Arctic",
     "High_Alpine_Long_Ice": "High-Alpine",
     "Temperate_Boreal_Seasonal_Ice": "Temperate–Boreal",
     "Marginal_Ice_Warm_Monomictic": "Marginal-Ice / Warm-Mono.",
 }
 REGIME_TINY = {
-    "Arctic_Subarctic_Short_Isolation": "Arctic",
+    "Arctic_Subarctic_Short_Isolation": "Boreal–Arctic",
     "High_Alpine_Long_Ice": "Alpine",
     "Temperate_Boreal_Seasonal_Ice": "Temp–Bor",
     "Marginal_Ice_Warm_Monomictic": "Warm-Mono",
 }
+# Strict Okabe–Ito / Paul Tol colorblind-safe palette (ZERO red-green combinations!)
 REGIME_COLORS = {
-    "Arctic_Subarctic_Short_Isolation": "#1B7898",
-    "High_Alpine_Long_Ice": "#735399",
-    "Temperate_Boreal_Seasonal_Ice": "#D97724",
-    "Marginal_Ice_Warm_Monomictic": "#B8332A",
+    "Arctic_Subarctic_Short_Isolation": "#0072B2",   # Okabe-Ito Blue
+    "High_Alpine_Long_Ice": "#7E57C2",               # Colorblind-safe Purple
+    "Temperate_Boreal_Seasonal_Ice": "#E69F00",      # Okabe-Ito Amber-Orange
+    "Marginal_Ice_Warm_Monomictic": "#D55E00",       # Okabe-Ito Vermilion
 }
 MODEL_COLORS = {
-    "GeoGate_Oxy": "#1B4F8A",
-    "GeoGate-Oxy": "#1B4F8A",
-    "Simstrat_AED2": "#0D8A7E",
-    "Simstrat+AED2": "#0D8A7E",
-    "GLM_v305": "#CC7722",
-    "GLM v3.05": "#CC7722",
-    "Const_eta0": "#7E57C2",
+    "GeoGate_Oxy": "#0072B2",        # Deep Blue
+    "GeoGate-Oxy": "#0072B2",
+    "Simstrat_AED2": "#56B4E9",      # Sky Blue (zero green!)
+    "Simstrat+AED2": "#56B4E9",
+    "GLM_v305": "#E69F00",           # Amber-Orange
+    "GLM v3.05": "#E69F00",
+    "Const_eta0": "#CC79A7",         # Reddish Purple
 }
 
 # Custom colormaps matching user reference figures 1-7

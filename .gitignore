@@ -67,6 +67,12 @@ data/*
 !data/ng85_*.json
 !data/ng90_*.csv
 !data/ng90_*.json
+!data/ng95_*.csv
+!data/ng95_*.json
+!data/ng95_*.npz
+!data/fig_suite_assets/
+!data/fig_suite_assets/*.npz
+!data/fig_suite_assets/*.png
 !figures/fig[1-6]_v12.pdf
 !figures/fig[1-6]_v12.png
 !figures/suite_v2/

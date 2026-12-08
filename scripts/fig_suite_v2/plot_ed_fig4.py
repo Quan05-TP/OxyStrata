@@ -93,26 +93,31 @@ def main():
         "Himalaya_QTP_CentralAsia": "QTP/\nAsia",
     }
     ens["mr_s"] = ens["macro_region"].map(lambda x: mr_map.get(x, x[:8]))
-    # Order by % net gain descending!
-    ens["cat"] = pd.cut(ens["d_o2"], bins=[-999, -2.0, 0.0, 2.0, 999],
-                        labels=["Strong loss (< −2)", "Mild loss (−2 to 0)", "Mild gain (0 to +2)", "Strong gain (> +2)"])
-    mr_ord = ens.groupby("mr_s")["d_o2"].apply(lambda s: (s > 0).mean()).sort_values(ascending=False).index.tolist()
-    cat_cols = ["#9E2A22", "#E69582", "#9DC6E0", "#1B649B"]
-    cats = ["Strong loss (< −2)", "Mild loss (−2 to 0)", "Mild gain (0 to +2)", "Strong gain (> +2)"]
+    # Explicit ±0.10 g m^-2 negligible-change band (matching Fig. 6f & Table S3 — ZERO floor-noise inflation!)
+    cats = [
+        "Strong loss (< −2.0)",
+        "Mod. loss (−2.0 to −0.10)",
+        "Negligible (|Δ| ≤ 0.10)",
+        "Mod. gain (+0.10 to +2.0)",
+        "Strong gain (> +2.0)",
+    ]
+    cat_cols = ["#9E2A22", "#E69582", "#D5D8DC", "#9DC6E0", "#1B649B"]
+    ens["cat"] = pd.cut(ens["d_o2"], bins=[-999, -2.0, -0.10, 0.10, 2.0, 999], labels=cats)
+    mr_ord = ens.groupby("mr_s")["d_o2"].apply(lambda s: (s > 0.10).mean()).sort_values(ascending=False).index.tolist()
     xc = np.arange(len(mr_ord))
     bot_v = np.zeros(len(mr_ord))
     for cat, col in zip(cats, cat_cols):
         pcts = np.array([100.0 * ((ens["mr_s"] == m) & (ens["cat"] == cat)).sum() / max((ens["mr_s"] == m).sum(), 1) for m in mr_ord])
         ax_c.bar(xc, pcts, bottom=bot_v, width=0.68, color=col, edgecolor="white", lw=0.45, label=cat)
         for xi, pv, bv in zip(xc, pcts, bot_v):
-            if pv >= 14:
+            if pv >= 13:
                 tc = "white" if col in ("#9E2A22", "#1B649B") else "#111111"
-                ax_c.text(xi, bv + pv / 2, f"{pv:.0f}%", ha="center", va="center", fontsize=5.3, fontweight="bold", color=tc)
+                ax_c.text(xi, bv + pv / 2, f"{pv:.0f}%", ha="center", va="center", fontsize=5.8, fontweight="bold", color=tc)
         bot_v += pcts
-    ax_c.set_xticks(xc); ax_c.set_xticklabels(mr_ord, fontsize=5.8)
-    ax_c.set_ylim(0, 108); ax_c.set_ylabel("Basins (%)", fontsize=7.0)
-    ax_c.set_title("Regional sign-flip distribution", fontsize=7.5, fontweight="bold", loc="left", pad=4)
-    ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.20), ncol=2, fontsize=5.4, columnspacing=0.6, handletextpad=0.3)
+    ax_c.set_xticks(xc); ax_c.set_xticklabels(mr_ord, fontsize=6.1)
+    ax_c.set_ylim(0, 108); ax_c.set_ylabel("Basins (%)", fontsize=7.2)
+    ax_c.set_title("Regional distribution (±0.10 g m$^{-2}$ band)", fontsize=7.6, fontweight="bold", loc="left", pad=4)
+    ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.20), ncol=2, fontsize=5.6, columnspacing=0.6, handletextpad=0.3)
 
     # Panel d: Significance-bracketed boxplots across ice-duration bins (Image 5c style!)
     ax_d = fig.add_subplot(gs_bot[1])
