@@ -1,5 +1,7 @@
 # Unpublished manuscripts, LaTeX sources & private drafts (kept local only)
 tex/
+scripts/word_builder/
+*.docx
 Manuscript_*.pdf
 混翻*.pdf
 Complete_Technical_Guide_ZH.md
@@ -67,6 +69,14 @@ data/*
 !data/ng90_*.json
 !figures/fig[1-6]_v12.pdf
 !figures/fig[1-6]_v12.png
+!figures/suite_v2/
+figures/suite_v2/conceptual/
+!figures/suite_v2/main/
+!figures/suite_v2/main/*.png
+!figures/suite_v2/main/*.pdf
+!figures/suite_v2/extended_data/
+!figures/suite_v2/extended_data/*.png
+!figures/suite_v2/extended_data/*.pdf
 !figures/panels_3d/
 !figures/panels_3d/*.png
 !figures/origin_matrices/
