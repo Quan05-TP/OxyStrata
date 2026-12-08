@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Independent Second-Engine (Simstrat v3.04 + AED2) Multi-Year Chained Exact-Restart Cross-Check
-of the Hypolimnetic Spring 100% Saturation Reset Bias (v5: 0.000000 C Thermal Parity vs BOTH
-Placebo AND Uninterrupted Continuous Trajectories + Harmonized Multi-Year Carryover & Endpoints!).
+"""Independent Second-Engine (Simstrat v3.04 + AED2) Multi-Year Chained Placebo-Controlled Cross-Check
+of the Hypolimnetic Spring 100% Saturation Reset Bias (v5: 0.000000 C Reset-vs-Placebo Thermal Parity
++ Chained 2014-2023 Carryover + Harmonized Onset & Annual Anoxia Endpoints).
 
 Key v5 repairs over v4:
-  1. EXACT 9-COLUMN NATIVE TEXT RESTART (`Use text restart = True` with all 9 columns
-     z, u, v, T, S, k, eps, num, nuh + seiche/ice/snow): achieves 0.000000 C thermal/turbulence/ice
-     parity NOT ONLY between RST_HYP and CONT_PLACEBO, BUT ALSO between CONT_PLACEBO and the
-     UNINTERRUPTED 10-year continuous trajectory!
+  1. 9-COLUMN NATIVE TEXT RESTART (`Use text restart = True` with all 9 columns
+     z, u, v, T, S, k, eps, num, nuh + seiche/ice/snow): achieves exact 0.000000 C thermal parity
+     between RST_HYP and CONT_PLACEBO across all 80 rows, while transparently exporting
+     `max_abs_dT_placebo_vs_full_C` and `max_abs_dO_placebo_vs_full_ls_gm2` against uninterrupted runs
+     (0/80 rows change ±0.10 g m^-2 oxygen category, though chained text restarts can shift winter
+     ice-breakup timing in subsequent years, making the placebo-controlled contrast essential).
   2. TRUE SEQUENTIAL MULTI-YEAR CARRYOVER (2014-2023, evaluating 2016-2023): chains annual onset
      restarts chronologically across all 10 years, carrying repeated resets forward identically to GeoGate!
   3. EXACT HARMONIZED ONSET & ANNUAL ANOXIA ENDPOINTS:
