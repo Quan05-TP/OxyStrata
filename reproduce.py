@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""OxyStrata / GeoGate-Oxy: Self-verifying reproducibility runner (v3 / 15-figure suite).
+"""OxyStrata / GeoGate-Oxy: Self-verifying table/figure reproducibility runner (v6 Nature Water).
+
+Scope note:
+    `reproduce.py` verifies SHA-256 cryptographic checksums (data + Python code), runs all
+    strict read-only scientific & anti-leakage audits (`09_verify_v6_complete.py`, etc.),
+    and regenerates the 15-figure publication suite directly from tracked tables in `data/`.
+    Full raw-data curation and multi-GPU / Simstrat / GLM simulation reruns live in
+    `scripts/v6_nw/01_*.py` through `scripts/v6_nw/08_*.py`.
 
 Usage
 -----
@@ -111,6 +118,7 @@ def main() -> None:
 
     run_step([py, str(SCRIPTS / "ng85_verify_from_csv.py")], "Core CSV-to-Statistics Audit (Phase 1, 139-Lake Probe, 219/186 Storms, Grouped CV, 261-Lake Matrix)")
     run_step([py, str(SCRIPTS / "ng95_revision" / "05_verify_ng95_complete.py")], "Extended NG95 Audit (Warm Spring 248, All-Visit HW5 3421, Spring Reset, Flux Closure, 2x2 Snow/Lapse, 5x5 Browning, 7-Lake Twin CTD)")
+    run_step([py, str(SCRIPTS / "v6_nw" / "09_verify_v6_complete.py")], "v6 Nature Water Strict Audit (397 Basins, 0 Default Kd, 0/N Fit Overlap, 588-Lake Dedup & SH Chronology, 15 Blind CTDs, Exp2==Prod, r_w20 Factorial, Bit-Exact Focals, >=5.8pt Typography)")
 
     if args.unit_tests:
         run_step([py, str(SCRIPTS / "ng85_core" / "test_symmix_oxy_unit.py")], "Live GeoGate-Oxy 6/6 Conservation & Parity Unit Tests")

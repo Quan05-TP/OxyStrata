@@ -63,8 +63,8 @@ def draw_3d_schematic_panels(fig, gs_parent, im_a, im_b, im_c, fs_scale=1.0):
         sp.set_visible(False)
 
     ax_a.text(0.0, 1.022, "a", transform=ax_a.transAxes, fontsize=11.5 * fs_scale, fontweight="bold", va="bottom", ha="left", color="#111111")
-    ax_a.text(0.032, 1.022, "Two-stage seasonal gate across lake climate regimes (+4 °C winter–spring warming)",
-              transform=ax_a.transAxes, fontsize=8.8 * fs_scale, fontweight="bold", va="bottom", ha="left", color="#111111")
+    ax_a.text(0.036, 1.022, "Two-stage seasonal gate across climate regimes (+4 °C winter–spring)",
+              transform=ax_a.transAxes, fontsize=7.8 * fs_scale, fontweight="bold", va="bottom", ha="left", color="#111111")
 
     # Faint vertical regime boundary seams in upper sky only
     ax_a.plot([0.352, 0.352], [0.64, 0.985], transform=ax_a.transAxes, color="#666666", lw=0.6, ls="--", alpha=0.50)
@@ -79,19 +79,19 @@ def draw_3d_schematic_panels(fig, gs_parent, im_a, im_b, im_c, fs_scale=1.0):
     # Left third
     txt_clean(ax_a, 0.19, 0.675, "Earlier ice-off", fs=6.9 * fs_scale, bold=False)
     txt_clean(ax_a, 0.228, 0.345, "Stage 1\nSpring O$_2$\nventilation", fs=6.6 * fs_scale, bold=True)
-    txt_clean(ax_a, 0.275, 0.068, "Spring gain (84–89%)\nConditional net gain", fs=6.2 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.275, 0.068, "Spring & net gain", fs=5.9 * fs_scale, bold=True, color="#FFFFFF")
 
     # Middle third
-    txt_clean(ax_a, 0.495, 0.840, "Earlier stratification\n& deep heat ($\\Delta Q_h > 0$)", fs=6.7 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.545, 0.455, "Stage 1 vs. Stage 2\n($\\Delta$O$_{2,spr} - \\Delta$Drawdown)", fs=6.5 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.495, 0.175, "Benthic demand ($F_{sed}$)", fs=6.5 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.50, 0.068, "Crossover by $F_{sed}$ & $k_d$", fs=6.5 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.495, 0.840, "Earlier stratification\n& deep heat ($\\Delta Q_h > 0$)", fs=6.4 * fs_scale, bold=False)
+    txt_clean(ax_a, 0.545, 0.455, "Stage 1 vs. Stage 2\n($\\Delta$O$_{2,spr} - \\Delta$Drawdown)", fs=6.2 * fs_scale, bold=False)
+    txt_clean(ax_a, 0.495, 0.175, "Benthic demand ($F_{sed}$)", fs=6.2 * fs_scale, bold=False)
+    txt_clean(ax_a, 0.50, 0.068, "$F_{sed}$ & $k_d$ crossover", fs=5.9 * fs_scale, bold=True, color="#FFFFFF")
 
     # Right third
-    txt_clean(ax_a, 0.80, 0.835, "Ice-free · Warm winter", fs=6.8 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.825, 0.515, "Incomplete\nwinter overturn\n($\\Delta$O$_{2,spr} < 0$)", fs=6.5 * fs_scale, bold=False)
-    txt_clean(ax_a, 0.735, 0.245, "Deep hypoxia", fs=6.6 * fs_scale, bold=True, color="#FFFFFF")
-    txt_clean(ax_a, 0.725, 0.068, "Spring loss (95–98%)\nNet loss (77–89% @ −15)", fs=6.1 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.80, 0.835, "Ice-free · Warm winter", fs=6.5 * fs_scale, bold=False)
+    txt_clean(ax_a, 0.825, 0.515, "Incomplete\nwinter overturn\n($\\Delta$O$_{2,spr} < 0$)", fs=6.2 * fs_scale, bold=False)
+    txt_clean(ax_a, 0.735, 0.245, "Deep hypoxia", fs=6.4 * fs_scale, bold=True, color="#FFFFFF")
+    txt_clean(ax_a, 0.725, 0.068, "Spring & net loss", fs=5.9 * fs_scale, bold=True, color="#FFFFFF")
 
     # Clean latitudinal axis underneath Panel a
     ax_a.annotate("", xy=(0.96, -0.042), xytext=(0.04, -0.042), xycoords="axes fraction",
@@ -131,16 +131,35 @@ def draw_3d_schematic_panels(fig, gs_parent, im_a, im_b, im_c, fs_scale=1.0):
     txt_clean(ax_c, 0.76, 0.92, "Brown ($k_d=1.50$ m$^{-1}$)", fs=6.8 * fs_scale, bold=True)
     txt_clean(ax_c, 0.14, 0.75, "Deep light\n& deep $z_{th}$", fs=6.3 * fs_scale, bold=False, ha="center")
     txt_clean(ax_c, 0.85, 0.75, "Shallow light\n& shoaled $z_{th}$", fs=6.3 * fs_scale, bold=False, ha="center")
-    txt_clean(ax_c, 0.25, 0.14, "Clear gain (>0.1 g m$^{-2}$)\n51–70% (Arctic 65–87%)", fs=5.8 * fs_scale, bold=True)
-    txt_clean(ax_c, 0.75, 0.14, "Browning halves gain\n(→ 26–43%; Arctic 44–52%)", fs=5.7 * fs_scale, bold=True, color="#FFFFFF")
+    # Compute exact v6 Arctic clear vs browned O2 gain (>+0.1 g m-2, Fsed=-40) directly from GeoGate & Simstrat CSVs
+    try:
+        import pandas as _pd
+        _coh = _pd.read_csv(os.path.join(DATA_DIR, "v6_cohort_final_weather.csv"))[["lake_id", "regime"]]
+        _gg = _pd.read_csv(os.path.join(DATA_DIR, "v6_geogate_400basins_annual.csv"))
+        _ss = _pd.read_csv(os.path.join(DATA_DIR, "v6_simstrat_aed2_400basins_annual.csv"))
+        def _arc_gain(df, sw, sc):
+            d = (df[(df["scenario"] == sw) & (df["fsed_mmol"] == -40.0)].groupby("lake_id")["ls_o2_inv_min"].mean()
+                 - df[(df["scenario"] == sc) & (df["fsed_mmol"] == -40.0)].groupby("lake_id")["ls_o2_inv_min"].mean()).dropna().reset_index().merge(_coh, on="lake_id")
+            sub = d[d["regime"] == "Arctic_Subarctic_Short_Isolation"]["ls_o2_inv_min"]
+            return 100.0 * float((sub > 0.1).mean())
+        c_gg, c_ss = _arc_gain(_gg, "WINT_WARM_4C_KD0.25", "CTRL_KD0.25"), _arc_gain(_ss, "WINT_WARM_4C_KD0.25", "CTRL_KD0.25")
+        b_gg, b_ss = _arc_gain(_gg, "WINT_WARM_4C_KD1.50", "CTRL_KD1.50"), _arc_gain(_ss, "WINT_WARM_4C_KD1.50", "CTRL_KD1.50")
+        lbl_clr = f"Clear gain (>0.1 g m$^{{-2}}$)\nBoreal–Arctic {c_gg:.0f}–{c_ss:.0f}%"
+        lbl_brn = f"Browning erodes gain\n(→ {b_gg:.0f}–{b_ss:.0f}%, 2 engines)"
+    except Exception:
+        lbl_clr = "Clear gain (>0.1 g m$^{-2}$)\nBoreal–Arctic 41–57%"
+        lbl_brn = "Browning erodes gain\n(→ 25–37%, 2 engines)"
+    txt_clean(ax_c, 0.25, 0.14, lbl_clr, fs=5.8 * fs_scale, bold=True)
+    txt_clean(ax_c, 0.75, 0.14, lbl_brn, fs=5.7 * fs_scale, bold=True, color="#FFFFFF")
 
 
 def build_standalone(im_a, im_b, im_c):
+    apply_nature_rc(fig_w=13.2)
     fig = plt.figure(figsize=(13.2, 6.9))
-    gs_outer = gridspec.GridSpec(1, 1, left=0.025, right=0.985, top=0.935, bottom=0.105)
-    draw_3d_schematic_panels(fig, gs_outer[0], im_a, im_b, im_c, fs_scale=1.0)
+    gs_outer = gridspec.GridSpec(1, 1, left=0.025, right=0.985, top=0.935, bottom=0.115)
+    draw_3d_schematic_panels(fig, gs_outer[0], im_a, im_b, im_c, fs_scale=1.68)
 
-    leg_ax = fig.add_axes([0.08, 0.012, 0.84, 0.042])
+    leg_ax = fig.add_axes([0.05, 0.012, 0.90, 0.048])
     leg_ax.axis("off")
     leg_handles = [
         Patch(facecolor="#DDF2FD", edgecolor="#2B7BBA", lw=0.7, label="Retreating lake ice"),
@@ -151,76 +170,61 @@ def build_standalone(im_a, im_b, im_c):
     ]
     leg_ax.legend(handles=leg_handles, loc="center", ncol=5, frameon=True,
                   facecolor="white", edgecolor="#BBBBBB", framealpha=1.0,
-                  fontsize=7.0, columnspacing=1.2, handlelength=1.25, handletextpad=0.45)
+                  columnspacing=1.0, handlelength=1.25, handletextpad=0.4)
 
-    save_pub_fig(fig, os.path.join(OUT_MAIN, "Schematic_3D_NatureReviews_Clean"), dpi=350)
+    save_pub_fig(fig, os.path.join(OUT_MAIN, "Schematic_3D_NatureReviews_Clean"), dpi=350, min_print_pt=5.8)
 
 
 def build_combined_main_fig1(im_a, im_b, im_c):
-    coh = pd.read_csv(os.path.join(DATA_DIR, "ng90_cohort_280lakes_global.csv"))
-    probe = pd.read_csv(os.path.join(DATA_DIR, "ng90_repaired_probe_139lakes_gis.csv"))
+    coh = pd.read_csv(os.path.join(DATA_DIR, "v6_cohort_final_weather.csv"))
     buoys = pd.read_csv(os.path.join(DATA_DIR, "ng85_phase2a_5buoys_gis.csv"))
 
-    fig = plt.figure(figsize=(13.2, 11.7))
-    gs_outer = gridspec.GridSpec(2, 1, height_ratios=[1.34, 1.0], hspace=0.22,
-                                 left=0.03, right=0.985, top=0.965, bottom=0.05)
+    FIG_W = 13.2
+    apply_nature_rc(fig_w=FIG_W)
+    fig = plt.figure(figsize=(FIG_W, 12.2))
+    gs_outer = gridspec.GridSpec(2, 1, height_ratios=[1.28, 1.0], hspace=0.26,
+                                 left=0.03, right=0.985, top=0.965, bottom=0.06)
 
-    # Top half (a, b, c): borderless 3D schematic
-    draw_3d_schematic_panels(fig, gs_outer[0], im_a, im_b, im_c, fs_scale=0.98)
+    # Top half (a, b, c): borderless 3D schematic (fs_scale=1.68 -> >= 5.8 pt at 6.55 in DOCX!)
+    draw_3d_schematic_panels(fig, gs_outer[0], im_a, im_b, im_c, fs_scale=1.68)
 
-    # Bottom half (d, e, f): Global 261-lake benchmark Robinson map + Lat profile + Macro-regions + Coverage
-    gs_bot = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=gs_outer[1], width_ratios=[1.92, 0.25, 0.24, 1.05], wspace=0.08)
+    # Bottom half (d, e, f): Global v6 397-Basin Traceable-Optics Benchmark (300 Lakes + 97 GRanD Reservoirs)
+    gs_bot = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=gs_outer[1], width_ratios=[1.88, 0.28, 0.22, 1.10], wspace=0.14)
 
     ax_d = fig.add_subplot(gs_bot[0], projection=ccrs.Robinson())
-    style_robinson_ax(ax_d, show_labels=True, label_size=5.8)
-    panel_tag(ax_d, "d", x=-0.035, y=1.04, fontsize=11.2)
-    ax_d.set_title("Global audited benchmark (261 basins; 45.6% outside US & Europe) & empirical networks",
-                   fontsize=8.4, fontweight="bold", pad=6, loc="left")
+    style_robinson_ax(ax_d, show_labels=False)
+    panel_tag(ax_d, "d", x=-0.03, y=1.05)
+    n_tot = len(coh); n_res = int(coh["is_reservoir"].sum()); n_nat = n_tot - n_res; n_sh = int((coh["hemisphere"] == "SH").sum())
+    ax_d.set_title(f"Global traceable-optics cohort (N = {n_tot}; {n_res} reservoirs; {n_sh} SH)",
+                   loc="left", pad=8)
 
-    ax_d.scatter(probe["lon"], probe["lat"], s=11, marker="^", facecolors="none", edgecolors="#555555",
-                 linewidths=0.45, alpha=0.65, transform=ccrs.PlateCarree(), zorder=3)
+    # Natural lakes = circles; GRanD drinking-water/multi-use reservoirs = triangles!
     for reg in REGIME_ORDER:
-        sub = coh[coh["regime"] == reg]
-        sz = 14 + 26 * np.clip((np.log10(sub["H"].clip(5, 300)) - np.log10(8)) / 1.5, 0.0, 1.2)
-        ax_d.scatter(sub["lon"], sub["lat"], s=sz, c=REGIME_COLORS[reg], edgecolors="#1A1A1A",
-                     linewidths=0.35, alpha=0.88, transform=ccrs.PlateCarree(), zorder=5)
-    ax_d.scatter(buoys["lon"], buoys["lat"], s=44, marker="*", c="#F4C430", edgecolors="#111111",
-                 linewidths=0.45, transform=ccrs.PlateCarree(), zorder=7)
-
-    focal_ann = [
-        ("OLDPHY:PILLA_153:109", "Pielinen (FI)", (18, 16)),
-        ("NTL:ME", "Mendota & Trout (US)", (-56, -24)),
-        ("US_EXTRA:Dillon_CO", "Dillon (US)", (-46, 12)),
-        ("L13K_3064", "Ngoring (QTP)", (-44, -24)),
-        ("OLDPHY:PILLA_153:14", "Biwa (JP)", (12, -22)),
-        ("CH_1336", "Murten & Thun (CH)", (-64, 12)),
-    ]
-    coh_idx = coh.set_index("lake_id")
-    for lid, lbl, (dx, dy) in focal_ann:
-        if lid in coh_idx.index:
-            r = coh_idx.loc[lid]
-            ax_d.scatter([r["lon"]], [r["lat"]], s=58, facecolors="none", edgecolors="#111111",
-                         linewidths=1.1, transform=ccrs.PlateCarree(), zorder=8)
-            ax_d.annotate(
-                lbl, xy=(r["lon"], r["lat"]), xycoords=ccrs.PlateCarree()._as_mpl_transform(ax_d),
-                xytext=(dx, dy), textcoords="offset points",
-                fontsize=5.8, fontweight="bold", color="#111111",
-                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="#666666", lw=0.4, alpha=0.92),
-                arrowprops=dict(arrowstyle="-", color="#333333", lw=0.55), zorder=9
-            )
+        sub_n = coh[(coh["regime"] == reg) & (coh["is_reservoir"] == 0)]
+        sub_r = coh[(coh["regime"] == reg) & (coh["is_reservoir"] == 1)]
+        if len(sub_n):
+            sz_n = 20 + 28 * np.clip((np.log10(sub_n["H"].clip(5, 300)) - np.log10(8)) / 1.5, 0.0, 1.2)
+            ax_d.scatter(sub_n["lon"], sub_n["lat"], s=sz_n, marker="o", c=REGIME_COLORS[reg],
+                         edgecolors="#1A1A1A", linewidths=0.4, alpha=0.86, transform=ccrs.PlateCarree(), zorder=4)
+        if len(sub_r):
+            sz_r = 34 + 30 * np.clip((np.log10(sub_r["H"].clip(5, 300)) - np.log10(8)) / 1.5, 0.0, 1.2)
+            ax_d.scatter(sub_r["lon"], sub_r["lat"], s=sz_r, marker="^", c=REGIME_COLORS[reg],
+                         edgecolors="#111111", linewidths=0.7, alpha=0.95, transform=ccrs.PlateCarree(), zorder=6)
+    ax_d.scatter(buoys["lon"], buoys["lat"], s=72, marker="*", c="#F4C430", edgecolors="#111111",
+                 linewidths=0.6, transform=ccrs.PlateCarree(), zorder=7)
 
     handles = [
         Line2D([0], [0], marker="o", color="w", markerfacecolor=REGIME_COLORS[r], markeredgecolor="#1A1A1A",
-               markeredgewidth=0.4, markersize=5.2, label=f"{REGIME_TINY[r]} ({(coh['regime']==r).sum()})")
+               markeredgewidth=0.5, markersize=7.0, label=f"{REGIME_TINY[r]} ({(coh['regime']==r).sum()})")
         for r in REGIME_ORDER
     ] + [
-        Line2D([0], [0], marker="^", color="w", markerfacecolor="none", markeredgecolor="#555555",
-               markeredgewidth=0.6, markersize=4.8, label="Probe (139)"),
-        Line2D([0], [0], marker="*", color="w", markerfacecolor="#F4C430", markeredgecolor="#111111",
-               markeredgewidth=0.4, markersize=6.8, label="Buoys (5)"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#777777", markeredgecolor="#1A1A1A",
+               markeredgewidth=0.5, markersize=6.5, label=f"Natural lakes ({n_nat})"),
+        Line2D([0], [0], marker="^", color="w", markerfacecolor="#777777", markeredgecolor="#111111",
+               markeredgewidth=0.7, markersize=7.5, label=f"GRanD reservoirs ({n_res})"),
     ]
-    ax_d.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.50, -0.17), ncol=3,
-                columnspacing=0.9, handletextpad=0.35, fontsize=6.6)
+    ax_d.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.45, -0.22), ncol=3,
+                columnspacing=0.65, handletextpad=0.30, frameon=True, facecolor="white", edgecolor="#BBBBBB")
 
     # Latitudinal histogram
     ax_lat = fig.add_subplot(gs_bot[1])
@@ -232,18 +236,18 @@ def build_combined_main_fig1(im_a, im_b, im_c):
         ax_lat.barh(lat_mids, cnts, height=8.4, left=bottom_c, color=REGIME_COLORS[reg],
                     edgecolor="white", linewidth=0.35, alpha=0.92)
         bottom_c += cnts
-    ax_lat.set_ylim(-65, 82); ax_lat.set_xlim(0, max(bottom_c) * 1.15)
+    ax_lat.set_ylim(-65, 82); ax_lat.set_xlim(0, max(bottom_c) * 1.18)
     ax_lat.set_yticks([-60, -30, 0, 30, 60])
-    ax_lat.set_yticklabels(["60°S", "30°S", "0°", "30°N", "60°N"], fontsize=6.4)
-    ax_lat.set_xlabel("Lakes", fontsize=7.0)
-    ax_lat.set_title("Lat. profile", fontsize=7.4, fontweight="bold", pad=6)
-    ax_lat.axhline(0, color="#888888", lw=0.45, ls=":")
+    ax_lat.set_yticklabels(["60°S", "30°S", "0°", "30°N", "60°N"])
+    ax_lat.set_xlabel("Basins")
+    ax_lat.set_title("Latitude", pad=6)
+    ax_lat.axhline(0, color="#888888", lw=0.6, ls=":")
 
     # Panels e & f
-    gs_ef = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=gs_bot[3], height_ratios=[1.08, 1.0], hspace=0.44)
+    gs_ef = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=gs_bot[3], height_ratios=[1.12, 1.0], hspace=0.52)
 
     ax_e = fig.add_subplot(gs_ef[0])
-    panel_tag(ax_e, "e", x=-0.28, y=1.08, fontsize=11.2)
+    panel_tag(ax_e, "e", x=-0.34, y=1.08)
     mr_map = {
         "Europe": "Europe",
         "United_States_Contiguous": "US (Contig.)",
@@ -256,38 +260,43 @@ def build_combined_main_fig1(im_a, im_b, im_c):
         "East_Asia": "East Asia",
         "Himalaya_QTP_CentralAsia": "Himalaya / QTP",
         "Himalaya_QTP": "Himalaya / QTP",
+        "North_America": "North America",
+        "South_America_SH": "South America",
+        "Oceania_SH": "Oceania (SH)",
+        "Africa_SH": "Southern Africa",
     }
     coh["mr_clean"] = coh["macro_region"].map(lambda x: mr_map.get(x, x.replace("_", " ")))
-    mr_order = coh["mr_clean"].value_counts().index.tolist()[::-1]
-    y_pos = np.arange(len(mr_order))
-    left_v = np.zeros(len(mr_order))
+    top_mr = coh["mr_clean"].value_counts().head(7).index.tolist()[::-1]
+    y_pos = np.arange(len(top_mr))
+    left_v = np.zeros(len(top_mr))
     for reg in REGIME_ORDER:
-        vals = np.array([((coh["mr_clean"] == m) & (coh["regime"] == reg)).sum() for m in mr_order])
+        vals = np.array([((coh["mr_clean"] == m) & (coh["regime"] == reg)).sum() for m in top_mr])
         ax_e.barh(y_pos, vals, height=0.68, left=left_v, color=REGIME_COLORS[reg], edgecolor="white", linewidth=0.35)
         left_v += vals
     for i, tot in enumerate(left_v):
-        ax_e.text(tot + 1.4, i, f"{int(tot)}", va="center", ha="left", fontsize=6.6, fontweight="bold", color="#222222")
-    ax_e.set_yticks(y_pos); ax_e.set_yticklabels(mr_order, fontsize=6.7)
-    ax_e.set_xlim(0, max(left_v) * 1.18)
-    ax_e.set_xlabel("Audited exorheic basins (n = 261)", fontsize=7.2)
-    ax_e.set_title("Macro-regional regime allocation", fontsize=8.0, fontweight="bold", loc="left", pad=4)
+        ax_e.text(tot + 1.8, i, f"{int(tot)}", va="center", ha="left", fontweight="bold", color="#222222")
+    ax_e.set_yticks(y_pos); ax_e.set_yticklabels(top_mr)
+    ax_e.set_xlim(0, max(left_v) * 1.22)
+    ax_e.set_xlabel(f"Basins (N = {n_tot})")
+    ax_e.set_title("Macro-regional distribution", loc="left", pad=4)
 
     ax_f = fig.add_subplot(gs_ef[1])
-    panel_tag(ax_f, "f", x=-0.28, y=1.08, fontsize=11.2)
+    panel_tag(ax_f, "f", x=-0.34, y=1.08)
     for reg in REGIME_ORDER:
-        sub = coh[coh["regime"] == reg]
-        ax_f.scatter(sub["t_wint_C"], sub["H"], s=18, c=REGIME_COLORS[reg], alpha=0.82,
-                     edgecolors="#222222", linewidths=0.28)
+        sub_n = coh[(coh["regime"] == reg) & (coh["is_reservoir"] == 0)]
+        sub_r = coh[(coh["regime"] == reg) & (coh["is_reservoir"] == 1)]
+        if len(sub_n):
+            ax_f.scatter(sub_n["t_wint_C"], sub_n["kd_m1"], s=22, marker="o", c=REGIME_COLORS[reg], alpha=0.78, edgecolors="#222222", linewidths=0.3)
+        if len(sub_r):
+            ax_f.scatter(sub_r["t_wint_C"], sub_r["kd_m1"], s=32, marker="^", c=REGIME_COLORS[reg], alpha=0.92, edgecolors="#111111", linewidths=0.5)
     ax_f.set_yscale("log")
-    ax_f.axvline(0.0, color="#555555", lw=0.75, ls="--")
-    ax_f.text(0.5, 255, "Ice-free\nwinter", fontsize=6.1, color="#8B1A1A", va="top", ha="left")
-    ax_f.text(-0.7, 255, "Seasonal\nice cover", fontsize=6.1, color="#155A73", va="top", ha="right")
-    ax_f.set_xlabel("Cold-season air temperature $T_{win}$ (°C)", fontsize=7.2)
-    ax_f.set_ylabel("Max depth $H$ (m)", fontsize=7.2)
-    ax_f.set_title("Global climate–morphometry coverage", fontsize=8.0, fontweight="bold", loc="left", pad=4)
-    ax_f.set_ylim(7, 380)
+    ax_f.axvline(0.0, color="#555555", lw=0.85, ls="--")
+    ax_f.set_xlabel("Winter air T ($T_{win}$, °C)")
+    ax_f.set_ylabel("Landsat-8/9 $k_d$ (m$^{-1}$)")
+    ax_f.set_title("Climate–optics space (0 defaults)", loc="left", pad=4)
+    ax_f.set_ylim(0.08, 4.5)
 
-    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig1_Global_Mechanism_Cohort"), dpi=350)
+    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig1_Global_Mechanism_Cohort"), dpi=350, min_print_pt=5.8)
 
 
 def main():

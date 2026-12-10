@@ -1,6 +1,5 @@
 # Unpublished manuscripts, LaTeX sources & private drafts (kept local only)
 tex/
-scripts/word_builder/
 *.docx
 Manuscript_*.pdf
 混翻*.pdf
@@ -70,6 +69,12 @@ data/*
 !data/ng95_*.csv
 !data/ng95_*.json
 !data/ng95_*.npz
+!data/v6_*.csv
+!data/v6_*.json
+!data/v6_*.jsonl
+!data/v6_*.npz
+!data/v8_asia_biwa_ctd_profiles.csv
+!data/global_master_catalog_v4_optics.csv
 !data/fig_suite_assets/
 !data/fig_suite_assets/*.npz
 !data/fig_suite_assets/*.png

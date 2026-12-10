@@ -1,0 +1,235 @@
+{
+  "dedup_rule": "Full pairwise identity+spatial dedup across combined archive: <1.0 km OR identical normalized lake name (<=30 km) OR shared positive hylak_id (<=30 km) OR >=5 identical annual DO observations (<=25 km)",
+  "clustering_scheme": "1 deg x 1 deg spatial tiles (floor(lat), floor(lon)); CR1 SE + 2,000-draw Rademacher WCB",
+  "sh_chronology_convention": "Exact 6-calendar-month DateOffset inversion of SH Date_unif: ecological year Y pairs preceding winter (Jun-Aug Y-1) & preceding spring (Sep-Nov Y-1) with following summer (Dec Y-1..Feb Y / Jan-Mar Y)",
+  "summer_outcome_harmonized": "TRUE raw-cast late-summer MEAN bottom DO across BOTH native networks (rebuilt directly from repaired_casts_1982_2025.parquet, archived in v6_native_rawcast_summer_means.csv) and Lewis archive",
+  "n_total_dedup_summer_lakes_5yr": 588,
+  "n_total_dedup_summer_lakeyears": 11104,
+  "min_pairwise_sep_km": 1.0794,
+  "n_new_lewis_lakes_dedup": 452,
+  "n_overlaps_dropped_vs_native": 4,
+  "n_overlaps_dropped_lewis_internal": 64,
+  "n_overlaps_dropped_native_internal": 3,
+  "n_spring_panel_lakes_5yr": 299,
+  "n_spring_panel_lakeyears": 4928,
+  "n_spring_panel_casts_sum": 10132,
+  "carryover_ratio_warm_to_ice": 2.0,
+  "carryover_ratio_95ci": [
+    1.01,
+    3.7
+  ],
+  "regressions": [
+    {
+      "n_lakes": 285,
+      "n_obs": 4956,
+      "n_clusters": 72,
+      "beta": -0.0055,
+      "se_cr1": 0.0106,
+      "p_cr1": 0.6032,
+      "p_wcb": 0.5947,
+      "test_name": "ALL_Arctic_Subarctic"
+    },
+    {
+      "n_lakes": 5,
+      "n_obs": 95,
+      "n_clusters": 3,
+      "beta": -0.0907,
+      "se_cr1": 0.0831,
+      "p_cr1": 0.38924,
+      "p_wcb": null,
+      "test_name": "ALL_High_Alpine_Ice"
+    },
+    {
+      "n_lakes": 248,
+      "n_obs": 5100,
+      "n_clusters": 55,
+      "beta": -0.0317,
+      "se_cr1": 0.0241,
+      "p_cr1": 0.19378,
+      "p_wcb": 0.26037,
+      "test_name": "ALL_Temperate_Boreal_Ice"
+    },
+    {
+      "n_lakes": 50,
+      "n_obs": 953,
+      "n_clusters": 32,
+      "beta": -0.1599,
+      "se_cr1": 0.0551,
+      "p_cr1": 0.00676,
+      "p_wcb": 0.02199,
+      "test_name": "ALL_Warm_Monomictic"
+    },
+    {
+      "n_lakes": 43,
+      "n_obs": 758,
+      "n_clusters": 28,
+      "beta": -0.1547,
+      "se_cr1": 0.0721,
+      "p_cr1": 0.04106,
+      "p_wcb": 0.08496,
+      "test_name": "Warm_Monomictic_LEAVE_SWITZERLAND_OUT"
+    },
+    {
+      "n_lakes": 36,
+      "n_obs": 699,
+      "n_clusters": 26,
+      "beta": -0.159,
+      "se_cr1": 0.0733,
+      "p_cr1": 0.03992,
+      "p_wcb": 0.07396,
+      "test_name": "Warm_Monomictic_NEW_LEWIS_ONLY_NO_CH"
+    },
+    {
+      "n_lakes": 237,
+      "n_obs": 4801,
+      "n_clusters": 49,
+      "beta": -0.0387,
+      "se_cr1": 0.0254,
+      "p_cr1": 0.13483,
+      "p_wcb": 0.18641,
+      "test_name": "Temperate_Boreal_NEW_LEWIS_ONLY"
+    },
+    {
+      "n_lakes": 36,
+      "n_obs": 630,
+      "n_clusters": 23,
+      "beta": -0.2039,
+      "se_cr1": 0.0841,
+      "p_cr1": 0.024,
+      "p_wcb": 0.07646,
+      "test_name": "Warm_Monomictic_DEEP_15m_NO_CH"
+    },
+    {
+      "n_lakes": 29,
+      "n_obs": 534,
+      "n_clusters": 20,
+      "beta": -0.3299,
+      "se_cr1": 0.1,
+      "p_cr1": 0.00379,
+      "p_wcb": 0.01649,
+      "test_name": "SPRING_DO_Warm_Monomictic_ALL"
+    },
+    {
+      "n_lakes": 29,
+      "n_obs": 534,
+      "n_clusters": 20,
+      "beta": -0.3299,
+      "se_cr1": 0.1,
+      "p_cr1": 0.00379,
+      "p_wcb": 0.01649,
+      "test_name": "SPRING_DO_Warm_Monomictic_NO_SWISS"
+    },
+    {
+      "n_lakes": 25,
+      "n_obs": 505,
+      "n_clusters": 17,
+      "beta": -0.3515,
+      "se_cr1": 0.1051,
+      "p_cr1": 0.00412,
+      "p_wcb": 0.02899,
+      "test_name": "SPRING_DO_Warm_Monomictic_DEEP15m_NO_CH"
+    },
+    {
+      "n_lakes": 269,
+      "n_obs": 4377,
+      "n_clusters": 70,
+      "beta": 0.0771,
+      "se_cr1": 0.0399,
+      "p_cr1": 0.05743,
+      "p_wcb": 0.05997,
+      "test_name": "SPRING_DO_Seasonal_Ice_ALL"
+    },
+    {
+      "n_lakes": 184,
+      "n_obs": 3388,
+      "n_clusters": 57,
+      "beta": 0.0515,
+      "se_cr1": 0.0472,
+      "p_cr1": 0.27945,
+      "p_wcb": 0.28536,
+      "test_name": "SPRING_DO_Seasonal_Ice_LEAVE_WISCONSIN_OUT"
+    },
+    {
+      "n_lakes": 29,
+      "n_obs": 473,
+      "n_clusters": 20,
+      "beta": 0.2832,
+      "se_cr1": 0.074,
+      "p_cr1": 0.00114,
+      "p_wcb": 0.0005,
+      "test_name": "CARRYOVER_dDOsum_dDOspr_Warm_Monomictic_Marginal"
+    },
+    {
+      "n_lakes": 146,
+      "n_obs": 2446,
+      "n_clusters": 44,
+      "beta": 0.1413,
+      "se_cr1": 0.0309,
+      "p_cr1": 4e-05,
+      "p_wcb": 0.0005,
+      "test_name": "CARRYOVER_dDOsum_dDOspr_Temperate_Boreal_Ice"
+    }
+  ],
+  "regime_interactions": [
+    {
+      "test_name": "INTERACT_SUMMER_Warm_vs_Arctic",
+      "n_lakes": 335,
+      "n_clusters": 104,
+      "diff_beta": -0.1544,
+      "se_diff": 0.0556,
+      "t_stat": -2.775,
+      "p_cr1": 0.006565,
+      "p_wcb": 0.02599,
+      "z_stat": -2.775,
+      "p_two_sided": 0.006565
+    },
+    {
+      "test_name": "INTERACT_SUMMER_WarmNoCH_vs_Arctic",
+      "n_lakes": 328,
+      "n_clusters": 100,
+      "diff_beta": -0.1491,
+      "se_diff": 0.072,
+      "t_stat": -2.072,
+      "p_cr1": 0.040845,
+      "p_wcb": 0.09595,
+      "z_stat": -2.072,
+      "p_two_sided": 0.040845
+    },
+    {
+      "test_name": "INTERACT_SPRING_WarmNoCH_vs_SeasonalIce",
+      "n_lakes": 298,
+      "n_clusters": 90,
+      "diff_beta": -0.407,
+      "se_diff": 0.1061,
+      "t_stat": -3.834,
+      "p_cr1": 0.000235,
+      "p_wcb": 0.0025,
+      "z_stat": -3.834,
+      "p_two_sided": 0.000235
+    },
+    {
+      "test_name": "INTERACT_SPRING_WarmNoCH_vs_SeasonalIceNoWI",
+      "n_lakes": 213,
+      "n_clusters": 77,
+      "diff_beta": -0.3814,
+      "se_diff": 0.1089,
+      "t_stat": -3.503,
+      "p_cr1": 0.000773,
+      "p_wcb": 0.01299,
+      "z_stat": -3.503,
+      "p_two_sided": 0.000773
+    },
+    {
+      "test_name": "INTERACT_CARRYOVER_Warm_vs_TempBor",
+      "n_lakes": 175,
+      "n_clusters": 64,
+      "diff_beta": 0.1419,
+      "se_diff": 0.0789,
+      "t_stat": 1.798,
+      "p_cr1": 0.077031,
+      "p_wcb": 0.08796,
+      "z_stat": 1.798,
+      "p_two_sided": 0.077031
+    }
+  ]
+}

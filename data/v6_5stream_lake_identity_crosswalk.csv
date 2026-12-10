@@ -1,0 +1,16 @@
+site_key,site_name,continent,lat,lon,ctd_years,in_1014_eta_fit,min_dist_1014_fit_km,in_empirical_panel_identity,empirical_canonical_id,empirical_match_dist_km,empirical_match_basis,empirical_overlap_n_years,empirical_overlap_span,in_397_sim_cohort_identity,sim_cohort_lake_id,sim_cohort_dist_km,min_dist_120_optical_cal_km,in_120_optical_cal_1km
+bvr_va,"Beaverdam Reservoir (USA, Unmanaged Drinking-Water Res.)",North America,37.313,-79.816,2014-2025,0,33.24,1,LEWIS_aba31,0.63,spatial_<1km,8,2014-2021,0,,87.43,609.78,0
+fcr_va,"Falling Creek Reservoir (USA, HOx-Managed Drinking-Water Res.)",North America,37.303,-79.837,2014-2025,0,31.14,0,,2.51,disjoint,0,,0,,85.44,608.44,0
+ccr_va,"Carvins Cove Reservoir (USA, Municipal Drinking-Water Res.)",North America,37.37,-79.958,2016-2025,0,25.1,0,,14.69,disjoint,0,,0,,86.35,595.81,0
+rotoiti_nz,"Lake Rotoiti (NZ, SH Warm-Monomictic)",Oceania (SH),-38.037,176.415,2003-2011,0,111.24,1,NZ_Lake_Rotoiti,7.21,same_waterbody_name,9,2003-2011,0,,15.19,10893.27,0
+taupo_nz,"Lake Taupo (NZ, SH Ultra-Deep Oligotrophic)",Oceania (SH),-38.768,175.908,2004-2012,0,134.88,1,NZ_Lake_Taupo,5.02,same_waterbody_name,7,2005-2012,1,OLDPHY:PILLA_153:138,4.33,10977.24,0
+okareka_nz,"Lake Okareka (NZ, SH Warm-Monomictic)",Oceania (SH),-38.17,176.36,2002-2011,0,113.05,1,NZ_Lake_Okareka,0.24,spatial_<1km,8,2003-2011,0,,23.62,10905.99,0
+rotoma_nz,"Lake Rotoma (NZ, SH Clear Warm-Monomictic)",Oceania (SH),-38.049,176.586,2004-2011,0,125.79,1,NZ_Lake_Rotoma,0.05,spatial_<1km,7,2005-2011,1,OLDPHY:PILLA_153:121,0.67,10882.1,0
+biwa_jp,"Lake Biwa North Basin (Japan, Asia Deep Warm-Monomictic)",Asia,35.33,136.1,2005-2024,0,1785.52,1,JP_LakeBiwa_KU1,3.02,same_waterbody_name,8,2005-2022,1,OLDPHY:PILLA_153:14,3.03,7932.43,0
+murten,"Lake Murten (CH, ice-free)",Europe,46.93,7.08,2021-2023,0,2495.84,1,CH_LakeMurten,1.19,same_waterbody_name,3,2021-2023,0,,59.34,5877.03,0
+biel,"Lake Biel (CH, ice-free)",Europe,47.08,7.17,2021-2023,0,2496.15,1,CH_LakeBiel,3.41,same_waterbody_name,3,2021-2023,0,,63.88,5875.49,0
+thun,"Lake Thun (CH, ultra-deep)",Europe,46.69,7.72,2021-2023,0,2440.56,1,CH_LakeThun,3.81,same_waterbody_name,3,2021-2023,1,CH_1336,3.81,5932.56,0
+aegeri,"Lake Aegeri (CH, sub-alpine)",Europe,47.12,8.62,2020-2023,0,2398.17,1,CH_LakeAegeri,0.32,spatial_<1km,4,2020-2023,1,CH_1324,0.32,5970.8,0
+pallasjarvi,"Lake Pallasjarvi (FI, 68.0 N True Arctic)",Europe,68.02,24.16,2019-2023,0,3711.98,1,SYKE_37657,1.43,same_waterbody_name,5,2019-2023,0,,179.9,5794.37,0
+paajarvi,"Lake Paajarvi (FI, 61.1 N Cold-Boreal)",Europe,61.06,25.13,2019-2023,0,2947.35,1,SYKE_2100,0.28,spatial_<1km,5,2019-2023,0,,9.76,6184.18,0
+lappajarvi,"Lake Lappajarvi (FI, 63.1 N Cold-Boreal)",Europe,63.14,23.67,2019-2023,0,3190.24,1,SYKE_4996,4.39,same_waterbody_name,5,2019-2023,1,FI:lappajarvi,4.39,6008.03,0

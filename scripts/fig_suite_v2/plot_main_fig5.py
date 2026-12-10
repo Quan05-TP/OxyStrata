@@ -1,10 +1,25 @@
 #!/usr/bin/env python3
-"""Main Figure 5: Global Spatial Allocation of Thermal & Stratification Responses Across
-261 Audited Basins x 3 Independent PDE Engines (Woolway Robinson & North Polar Stereographic Style).
+"""v6 Nature Water Main Figure 5: Global 397-Basin Multi-Engine Thermal-Ice & Coupled Oxygen Allocation
+(3 Independent Thermal-Ice Engines: GeoGate, Simstrat v3.05, GLM v3.05 +
+ 2 Independent Coupled Physical-Oxygen Engines: GeoGate-Oxy, Simstrat v3.05 + AED2).
+
+Panels:
+  a: Global ΔIce duration (d yr-1, +4 C winter-spring warming) across 397 traceable-optics basins (300 lakes + 97 reservoirs)
+  b: Global ΔLate-summer minimum hypolimnetic O2 inventory (g m-2, Fsed=-15) — clear bipolar sign contrast!
+  c: Global ΔAnnual hypoxia/anoxia exposure (DO < 1 mg L-1 days yr-1, Fsed=-40) + drinking-water reservoir hotspots
+  d: Inter-engine coupled O2 convergence (GeoGate-Oxy vs. Simstrat+AED2 across all 397 basins, Spearman r & sign agreement)
+  e: 3-Engine thermal-ice convergence (GeoGate vs. Simstrat vs. GLM ΔIce duration across 4 regimes)
+  f: Regime-resolved water-security risk shifts (ΔHypoxia DO<2, ΔAnoxia DO<1, & ΔHODE stock g O2 m-2)
+
+Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
 """
+from __future__ import annotations
 import os, sys
 import numpy as np
 import pandas as pd
+from scipy import stats
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from matplotlib.colors import TwoSlopeNorm
@@ -12,170 +27,156 @@ import cartopy.crs as ccrs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plot_style import (
-    DATA_DIR, OUT_MAIN, MODEL_COLORS,
-    CMAP_TEMP, CMAP_ICE, CMAP_DIV_T,
-    apply_nature_rc, panel_tag, style_robinson_ax, style_polar_ax, save_pub_fig,
+    DATA_DIR, OUT_MAIN, REGIME_ORDER, REGIME_TINY, REGIME_COLORS, MODEL_COLORS,
+    CMAP_DIV_O2, CMAP_DIV_T, apply_nature_rc, panel_tag, style_robinson_ax, save_pub_fig
 )
 
+def lake_delta(df, scen_w, scen_c="CTRL", fs=-15.0, col="ls_o2_inv_min", has_fs=True):
+    sc = df[(df["scenario"] == scen_c) & (df["fsed_mmol"] == fs)] if has_fs else df[df["scenario"] == scen_c]
+    sw = df[(df["scenario"] == scen_w) & (df["fsed_mmol"] == fs)] if has_fs else df[df["scenario"] == scen_w]
+    mc = sc.groupby("lake_id")[col].mean()
+    mw = sw.groupby("lake_id")[col].mean()
+    idx = mc.index.intersection(mw.index)
+    return (mw.loc[idx] - mc.loc[idx]).rename("delta").reset_index()
 
 def main():
-    apply_nature_rc()
-    coh = pd.read_csv(os.path.join(DATA_DIR, "ng90_cohort_280lakes_global.csv"))
-    p3 = pd.read_csv(os.path.join(DATA_DIR, "ng90_phase3_3model_paired_deltas_280lakes.csv"))
-    diode = pd.read_csv(os.path.join(DATA_DIR, "ng90_phase3_stratification_diode_280lakes.csv"))
+    FIG_W = 13.4
+    apply_nature_rc(fig_w=FIG_W)
 
-    w4 = p3[(p3["scenario"] == "WINT_WARM_4C") & ((p3["fsed_mmol"] == -40) | (p3["model"] == "GLM_v305"))]
-    ens_w4 = w4.groupby("lake_id", as_index=False).agg(
-        ctrl_iceoff_doy=("ctrl_iceoff_doy", "mean"),
-        d_iceoff_doy=("d_iceoff_doy", "mean"),
-        ctrl_ice_days=("ctrl_ice_days", "mean"),
-        d_ls_qh_mjm2=("d_ls_qh_mjm2", "mean"),
-        d_ls_t_bot=("d_ls_t_bot", "mean"),
-        d_ls_t_surf=("d_ls_t_surf", "mean"),
-    ).merge(coh[["lake_id", "lat", "lon", "H", "elev_m", "t_wint_C", "t_sum_C", "regime"]], on="lake_id")
+    coh = pd.read_csv(os.path.join(DATA_DIR, "v6_cohort_final_weather.csv"))
+    gg = pd.read_csv(os.path.join(DATA_DIR, "v6_geogate_400basins_annual.csv"))
+    ss = pd.read_csv(os.path.join(DATA_DIR, "v6_simstrat_aed2_400basins_annual.csv"))
+    glm = pd.read_csv(os.path.join(DATA_DIR, "v6_glm_thermal_ice_400basins_annual.csv"))
 
-    hw6 = p3[(p3["scenario"] == "SUMMER_HW5_6C") & ((p3["fsed_mmol"] == -15) | (p3["model"] == "GLM_v305"))]
-    ens_hw6 = hw6.groupby("lake_id", as_index=False).agg(
-        d_hw10_t_surf=("d_hw10_t_surf", "mean"),
-        d_hw10_t_bot=("d_hw10_t_bot", "mean"),
-    ).merge(coh[["lake_id", "lat", "lon", "H", "regime"]], on="lake_id")
+    d_ice_gg = lake_delta(gg, "WINT_WARM_4C", "CTRL", -15.0, "ice_days", True).merge(coh, on="lake_id")
+    d_o2_gg15 = lake_delta(gg, "WINT_WARM_4C", "CTRL", -15.0, "ls_o2_inv_min", True).merge(coh, on="lake_id")
+    d_an_gg40 = lake_delta(gg, "WINT_WARM_4C", "CTRL", -40.0, "anox1_days", True).merge(coh, on="lake_id")
+    d_hy_gg40 = lake_delta(gg, "WINT_WARM_4C", "CTRL", -40.0, "hypox2_days", True).merge(coh, on="lake_id")
+    d_ho_gg40 = lake_delta(gg, "WINT_WARM_4C", "CTRL", -40.0, "hode_stock_gm2", True).merge(coh, on="lake_id")
 
-    fig = plt.figure(figsize=(12.4, 9.8))
-    gs_outer = gridspec.GridSpec(2, 1, height_ratios=[1.55, 1.0], hspace=0.22,
-                                 left=0.04, right=0.97, top=0.95, bottom=0.05)
+    d_o2_ss15 = lake_delta(ss, "WINT_WARM_4C", "CTRL", -15.0, "ls_o2_inv_min", True)
+    d_ice_ss = lake_delta(ss, "WINT_WARM_4C", "CTRL", -15.0, "ice_days", True).merge(coh[["lake_id", "regime"]], on="lake_id")
+    d_ice_glm = lake_delta(glm, "WINT_WARM_4C", "CTRL", -15.0, "ice_days", False).merge(coh[["lake_id", "regime"]], on="lake_id")
 
-    # ================= TOP 2x2: GLOBAL ROBINSON MAPS =================
-    gs_top = gridspec.GridSpecFromSubplotSpec(2, 2, subplot_spec=gs_outer[0], wspace=0.10, hspace=0.30)
+    fig = plt.figure(figsize=(FIG_W, 10.6))
+    gs = gridspec.GridSpec(2, 3, height_ratios=[1.12, 1.0], hspace=0.38, wspace=0.28,
+                           left=0.04, right=0.98, top=0.94, bottom=0.07)
 
-    # Panel a: Ice-off advance
-    ax_a = fig.add_subplot(gs_top[0, 0], projection=ccrs.Robinson())
-    style_robinson_ax(ax_a, show_labels=True, label_size=5.6)
-    panel_tag(ax_a, "a", x=-0.04, y=1.04, fontsize=10.5)
-    ax_a.set_title("Ice-off advance under +4 °C winter–spring warming (3-model mean)", fontsize=7.8, fontweight="bold", loc="left", pad=5)
-    no_ice = ens_w4[ens_w4["d_iceoff_doy"].isna()]
-    has_ice = ens_w4[ens_w4["d_iceoff_doy"].notna()]
-    ax_a.scatter(no_ice["lon"], no_ice["lat"], s=14, facecolors="#E0E0E0", edgecolors="#777777",
-                 linewidths=0.35, alpha=0.65, transform=ccrs.PlateCarree(), zorder=3)
-    sc_a = ax_a.scatter(has_ice["lon"], has_ice["lat"], s=25, c=has_ice["d_iceoff_doy"].clip(-45, 0),
-                        cmap=CMAP_ICE, vmin=-45, vmax=0, edgecolors="#1A1A1A", linewidths=0.32,
-                        alpha=0.92, transform=ccrs.PlateCarree(), zorder=5)
-    cb_a = fig.colorbar(sc_a, ax=ax_a, orientation="horizontal", fraction=0.042, pad=0.095, aspect=34, extend="min")
-    cb_a.set_label("$\\Delta$Ice-off date (days; negative = earlier; grey = ice-free)", fontsize=6.5)
-    cb_a.set_ticks([-45, -30, -15, 0]); cb_a.ax.tick_params(labelsize=6.1)
+    # Helper to plot lakes (circles) and GRanD reservoirs (triangles) on Robinson projection
+    def scatter_map(ax, df_m, cmap, norm, title, cb_label, tag):
+        style_robinson_ax(ax, show_labels=False)
+        panel_tag(ax, tag, x=-0.10, y=1.08)
+        ax.set_title(title, loc="left", pad=8)
+        nat = df_m[df_m["is_reservoir"] == 0]
+        res = df_m[df_m["is_reservoir"] == 1]
+        sc = ax.scatter(nat["lon"], nat["lat"], c=nat["delta"], cmap=cmap, norm=norm, s=24, marker="o",
+                        edgecolors="#222222", linewidths=0.35, alpha=0.90, transform=ccrs.PlateCarree(), zorder=4)
+        ax.scatter(res["lon"], res["lat"], c=res["delta"], cmap=cmap, norm=norm, s=38, marker="^",
+                   edgecolors="#111111", linewidths=0.60, alpha=0.96, transform=ccrs.PlateCarree(), zorder=6)
+        cb = fig.colorbar(sc, ax=ax, orientation="horizontal", pad=0.05, fraction=0.055, aspect=26, extend="both")
+        cb.set_label(cb_label)
 
-    # Panel b: Late-summer deep heat injection Delta Q_h (tighter vmax=60 for rich global contrast!)
-    ax_b = fig.add_subplot(gs_top[0, 1], projection=ccrs.Robinson())
-    style_robinson_ax(ax_b, show_labels=True, label_size=5.6)
-    panel_tag(ax_b, "b", x=-0.04, y=1.04, fontsize=10.5)
-    ax_b.set_title("Late-summer deep heat injection $\\Delta Q_h$ (+4 °C winter–spring)", fontsize=7.8, fontweight="bold", loc="left", pad=5)
-    norm_qh = TwoSlopeNorm(vmin=-10, vcenter=0.0, vmax=65)
-    sc_b = ax_b.scatter(ens_w4["lon"], ens_w4["lat"], s=25, c=ens_w4["d_ls_qh_mjm2"].clip(-10, 65),
-                        cmap=CMAP_DIV_T, norm=norm_qh, edgecolors="#1A1A1A", linewidths=0.32,
-                        alpha=0.92, transform=ccrs.PlateCarree(), zorder=5)
-    cb_b = fig.colorbar(sc_b, ax=ax_b, orientation="horizontal", fraction=0.042, pad=0.095, aspect=34, extend="both")
-    cb_b.set_label("Hypolimnetic heat anomaly $\\Delta Q_h$ (MJ m$^{-2}$)", fontsize=6.5)
-    cb_b.set_ticks([-10, 0, 20, 40, 60]); cb_b.ax.tick_params(labelsize=6.1)
+    # Panel a: ΔIce duration
+    scatter_map(
+        fig.add_subplot(gs[0, 0], projection=ccrs.Robinson()),
+        d_ice_gg, CMAP_DIV_T.reversed(), TwoSlopeNorm(vmin=-90, vcenter=0, vmax=15),
+        f"ΔIce duration (+4 °C; N = {len(d_ice_gg)})", "ΔIce duration (d yr$^{-1}$)", "a"
+    )
 
-    # Panel c: Late-summer bottom warming Delta T_bot
-    ax_c = fig.add_subplot(gs_top[1, 0], projection=ccrs.Robinson())
-    style_robinson_ax(ax_c, show_labels=True, label_size=5.6)
-    panel_tag(ax_c, "c", x=-0.04, y=1.04, fontsize=10.5)
-    ax_c.set_title("Late-summer bottom warming $\\Delta T_{bot}$ (+4 °C winter–spring)", fontsize=7.8, fontweight="bold", loc="left", pad=5)
-    norm_tb = TwoSlopeNorm(vmin=-0.5, vcenter=0.0, vmax=3.0)
-    sc_c = ax_c.scatter(ens_w4["lon"], ens_w4["lat"], s=25, c=ens_w4["d_ls_t_bot"].clip(-0.5, 3.0),
-                        cmap=CMAP_DIV_T, norm=norm_tb, edgecolors="#1A1A1A", linewidths=0.32,
-                        alpha=0.92, transform=ccrs.PlateCarree(), zorder=5)
-    cb_c = fig.colorbar(sc_c, ax=ax_c, orientation="horizontal", fraction=0.042, pad=0.095, aspect=34, extend="both")
-    cb_c.set_label("Bottom water temperature shift $\\Delta T_{bot}$ (°C)", fontsize=6.5)
-    cb_c.set_ticks([-0.5, 0, 1.0, 2.0, 3.0]); cb_c.ax.tick_params(labelsize=6.1)
+    # Panel b: ΔHypolimnetic O2 inventory (Fsed=-15)
+    scatter_map(
+        fig.add_subplot(gs[0, 1], projection=ccrs.Robinson()),
+        d_o2_gg15, CMAP_DIV_O2, TwoSlopeNorm(vmin=-12, vcenter=0, vmax=12),
+        "ΔLate-summer O$_2$ ($F_{sed}=-15$)", "ΔHypolimnetic O$_2$ (g m$^{-2}$)", "b"
+    )
 
-    # Panel d: Acute 5-d +6C HW surface heating
-    ax_d = fig.add_subplot(gs_top[1, 1], projection=ccrs.Robinson())
-    style_robinson_ax(ax_d, show_labels=True, label_size=5.6)
-    panel_tag(ax_d, "d", x=-0.04, y=1.04, fontsize=10.5)
-    ax_d.set_title("Acute 5-d +6 °C summer heatwave: surface warming $\\Delta T_{surf}$ (vs. shielded depth)", fontsize=7.8, fontweight="bold", loc="left", pad=5)
-    sc_d = ax_d.scatter(ens_hw6["lon"], ens_hw6["lat"], s=25, c=ens_hw6["d_hw10_t_surf"].clip(0, 3.2),
-                        cmap=CMAP_TEMP, vmin=0, vmax=3.2, edgecolors="#1A1A1A", linewidths=0.32,
-                        alpha=0.92, transform=ccrs.PlateCarree(), zorder=5)
-    cb_d = fig.colorbar(sc_d, ax=ax_d, orientation="horizontal", fraction=0.042, pad=0.095, aspect=34, extend="max")
-    cb_d.set_label("10-d epilimnetic warming $\\Delta T_{surf}$ (°C); stratified deep $\\Delta T_{bot}$ median = +0.00 °C", fontsize=6.4)
-    cb_d.set_ticks([0, 0.8, 1.6, 2.4, 3.2]); cb_d.ax.tick_params(labelsize=6.1)
+    # Panel c: ΔAnnual anoxia days (DO < 1 mg/L, Fsed=-40)
+    scatter_map(
+        fig.add_subplot(gs[0, 2], projection=ccrs.Robinson()),
+        d_an_gg40, CMAP_DIV_T, TwoSlopeNorm(vmin=-45, vcenter=0, vmax=45),
+        "ΔAnoxia days (DO<1; $F_{sed}=-40$)", "ΔAnoxia duration (d yr$^{-1}$)", "c"
+    )
 
-    # ================= BOTTOM ROW: POLAR MAPS + DRIVER SCATTER + ZERO-FLOOR-FREE DIODE =================
-    # Explicit spacer column between Panel g (with its vertical cbar) and Panel h!
-    gs_bot = gridspec.GridSpecFromSubplotSpec(1, 5, subplot_spec=gs_outer[1], width_ratios=[1.0, 1.0, 1.15, 0.16, 1.08], wspace=0.26)
+    # ------------------------------------------------------------------
+    # Panel d: Inter-Engine Coupled O2 Convergence (GeoGate-Oxy vs. Simstrat+AED2)
+    # ------------------------------------------------------------------
+    ax_d = fig.add_subplot(gs[1, 0])
+    panel_tag(ax_d, "d", x=-0.16, y=1.06)
+    ax_d.set_title("2-engine O$_2$ convergence\n(GeoGate vs. Simstrat+AED2)", loc="left", pad=8)
 
-    nh = ens_w4[ens_w4["lat"] >= 30.0].copy()
-    nh_ice = nh[nh["ctrl_iceoff_doy"].notna()]
+    m_gs = d_o2_gg15[["lake_id", "regime", "is_reservoir", "delta"]].merge(d_o2_ss15, on="lake_id", suffixes=("_gg", "_ss"))
+    r_sp, _ = stats.spearmanr(m_gs["delta_gg"], m_gs["delta_ss"])
+    nonneg = (m_gs["delta_gg"].abs() >= 0.1) & (m_gs["delta_ss"].abs() >= 0.1)
+    sgn_ag = 100.0 * float(np.mean(np.sign(m_gs.loc[nonneg, "delta_gg"]) == np.sign(m_gs.loc[nonneg, "delta_ss"]))) if nonneg.any() else np.nan
+    for reg in REGIME_ORDER:
+        sub = m_gs[m_gs["regime"] == reg]
+        ax_d.scatter(sub["delta_gg"], sub["delta_ss"], s=24, c=REGIME_COLORS[reg], alpha=0.80,
+                     edgecolors="#222222", linewidths=0.35, label=REGIME_TINY[reg], zorder=4)
+    lim = 18.0
+    ax_d.axhline(0, color="#666666", lw=0.8, ls=":"); ax_d.axvline(0, color="#666666", lw=0.8, ls=":")
+    ax_d.plot([-lim, lim], [-lim, lim], color="#333333", lw=1.0, ls="--", zorder=2)
+    ax_d.set_xlim(-lim, lim); ax_d.set_ylim(-lim, lim)
+    ax_d.set_xlabel("GeoGate-Oxy ΔO$_2$ min (g m$^{-2}$)")
+    ax_d.set_ylabel("Simstrat+AED2 ΔO$_2$ min (g m$^{-2}$)")
+    ax_d.text(0.03, 0.96, f"N = {len(m_gs)} basins\nSpearman r = {r_sp:.3f}\nSign agree (|Δ|≥0.1): {sgn_ag:.1f}%",
+              transform=ax_d.transAxes, ha="left", va="top", fontweight="bold",
+              bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#0072B2", lw=0.9))
+    ax_d.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#BBBBBB", ncol=2, columnspacing=0.6, handletextpad=0.3)
 
-    # Panel e: North Polar Stereographic — Baseline ice-off DOY
-    ax_e = fig.add_subplot(gs_bot[0], projection=ccrs.NorthPolarStereo())
-    style_polar_ax(ax_e, min_lat=30.0)
-    panel_tag(ax_e, "e", x=-0.08, y=1.05, fontsize=10.5)
-    ax_e.set_title("Baseline ice-off onset\n(NH $\\geq$ 30°N)", fontsize=7.6, fontweight="bold", pad=4)
-    sc_e = ax_e.scatter(nh_ice["lon"], nh_ice["lat"], s=24, c=nh_ice["ctrl_iceoff_doy"].clip(60, 200),
-                        cmap="viridis_r", vmin=60, vmax=200, edgecolors="#1A1A1A", linewidths=0.3,
-                        transform=ccrs.PlateCarree(), zorder=5)
-    cb_e = fig.colorbar(sc_e, ax=ax_e, orientation="horizontal", fraction=0.056, pad=0.04, aspect=20, extend="both")
-    cb_e.set_label("Ice-off date (DOY)", fontsize=6.5)
-    cb_e.set_ticks([60, 100, 140, 180]); cb_e.ax.tick_params(labelsize=6.0)
+    # ------------------------------------------------------------------
+    # Panel e: 3-Engine Thermal-Ice Convergence (GeoGate vs. Simstrat vs. GLM v3.05)
+    # ------------------------------------------------------------------
+    ax_e = fig.add_subplot(gs[1, 1])
+    panel_tag(ax_e, "e", x=-0.16, y=1.06)
+    ax_e.set_title("3-engine thermal–ice convergence\n(GeoGate, Simstrat & GLM v3.05)", loc="left", pad=8)
 
-    # Panel f: North Polar Stereographic — Cold-season air temp
-    ax_f = fig.add_subplot(gs_bot[1], projection=ccrs.NorthPolarStereo())
-    style_polar_ax(ax_f, min_lat=30.0)
-    panel_tag(ax_f, "f", x=-0.08, y=1.05, fontsize=10.5)
-    ax_f.set_title("Cold-season air temp.\n($T_{win}$, NH $\\geq$ 30°N)", fontsize=7.6, fontweight="bold", pad=4)
-    norm_tw = TwoSlopeNorm(vmin=-35, vcenter=0.0, vmax=12)
-    sc_f = ax_f.scatter(nh["lon"], nh["lat"], s=24, c=nh["t_wint_C"].clip(-35, 12),
-                        cmap=CMAP_DIV_T, norm=norm_tw, edgecolors="#1A1A1A", linewidths=0.3,
-                        transform=ccrs.PlateCarree(), zorder=5)
-    cb_f = fig.colorbar(sc_f, ax=ax_f, orientation="horizontal", fraction=0.056, pad=0.04, aspect=20, extend="both")
-    cb_f.set_label("Cold-season $T_{win}$ (°C)", fontsize=6.5)
-    cb_f.set_ticks([-30, -15, 0, 10]); cb_f.ax.tick_params(labelsize=6.0)
+    x_r = np.arange(len(REGIME_ORDER))
+    x_lbl2 = ["Boreal–\nArctic", "Alpine", "Temp–\nBoreal", "Warm–\nMono"]
+    w = 0.25
+    for ei, (df_e, nm, col) in enumerate([
+        (d_ice_gg, "GeoGate-Oxy", MODEL_COLORS["GeoGate-Oxy"]),
+        (d_ice_ss, "Simstrat v3.05", MODEL_COLORS["Simstrat+AED2"]),
+        (d_ice_glm, "GLM v3.05 (thermal-ice)", MODEL_COLORS["GLM v3.05"]),
+    ]):
+        meds = [float(df_e.loc[df_e["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+        q25 = [float(df_e.loc[df_e["regime"] == r, "delta"].quantile(0.25)) for r in REGIME_ORDER]
+        q75 = [float(df_e.loc[df_e["regime"] == r, "delta"].quantile(0.75)) for r in REGIME_ORDER]
+        yerr = [np.abs(np.array(meds) - np.array(q25)), np.abs(np.array(q75) - np.array(meds))]
+        ax_e.bar(x_r + (ei - 1) * w, meds, width=w, color=col, edgecolor="#111111", lw=0.6, label=nm, zorder=3)
+        ax_e.errorbar(x_r + (ei - 1) * w, meds, yerr=yerr, fmt="none", ecolor="#222222", elinewidth=1.0, capsize=2.5, zorder=4)
+    ax_e.axhline(0, color="#333333", lw=0.9)
+    ax_e.set_xticks(x_r)
+    ax_e.set_xticklabels(x_lbl2)
+    ax_e.set_ylabel("Median ΔIce duration (d yr$^{-1}$, ±IQR)")
+    ax_e.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_e.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#BBBBBB")
 
-    # Panel g: Nonlinear physical driver scatter (with clean right vertical cbar + spacer col!)
-    ax_g = fig.add_subplot(gs_bot[2])
-    panel_tag(ax_g, "g", x=-0.18, y=1.05, fontsize=10.5)
-    sc_g = ax_g.scatter(nh_ice["t_wint_C"], nh_ice["ctrl_iceoff_doy"], s=22,
-                        c=np.log10(nh_ice["H"].clip(8, 250)), cmap="viridis",
-                        edgecolors="#222222", linewidths=0.28, alpha=0.88)
-    x_s = np.linspace(nh_ice["t_wint_C"].min(), nh_ice["t_wint_C"].max(), 100)
-    coef = np.polyfit(nh_ice["t_wint_C"], nh_ice["ctrl_iceoff_doy"], 2)
-    ax_g.plot(x_s, np.polyval(coef, x_s), color="#222222", lw=1.1, ls="--", alpha=0.8)
-    cb_g = fig.colorbar(sc_g, ax=ax_g, orientation="vertical", fraction=0.065, pad=0.04)
-    cb_g.set_label("Max depth $H$ (m)", fontsize=6.4, labelpad=2)
-    cb_g.set_ticks([1.0, 1.5, 2.0]); cb_g.set_ticklabels(["10", "32", "100"])
-    cb_g.ax.tick_params(labelsize=6.0)
-    ax_g.set_xlabel("Cold-season air temp. $T_{win}$ (°C)", fontsize=7.0)
-    ax_g.set_ylabel("Baseline ice-off onset (DOY)", fontsize=7.0)
-    ax_g.set_title("Thermal control of ice-off gate", fontsize=7.5, fontweight="bold", loc="left", pad=4)
-    ax_g.set_ylim(45, 215)
+    # ------------------------------------------------------------------
+    # Panel f: Regime-Resolved Water-Security Risk Shifts (DO<2, DO<1, HODE @ Fsed=-40)
+    # ------------------------------------------------------------------
+    ax_f = fig.add_subplot(gs[1, 2])
+    panel_tag(ax_f, "f", x=-0.16, y=1.06)
+    ax_f.set_title("Water-security risk shifts\n($F_{sed}=-40$; GeoGate-Oxy)", loc="left", pad=8)
 
-    # Panel h: Zero-floor-free +6C 5-day heatwave shielding on headline late-summer min DO!
-    ax_h = fig.add_subplot(gs_bot[4])
-    panel_tag(ax_h, "h", x=-0.20, y=1.05, fontsize=10.5)
-    d15 = diode[(diode["fsed_mmol"] == -15) & (diode["ctrl_oxy_ge_05"] == True) & (diode["ctrl_dt_strat_C"] >= 5.0)]
-    for mdl, col, mk, lbl_s in [
-        ("GeoGate_Oxy", MODEL_COLORS["GeoGate_Oxy"], "o", "GeoGate-Oxy"),
-        ("Simstrat_AED2", MODEL_COLORS["Simstrat_AED2"], "^", "Simstrat+AED2"),
-    ]:
-        dm = d15[d15["model"] == mdl]
-        med = float(dm["d_ls_do_bot_min"].median())
-        ax_h.scatter(dm["d_hw10_t_surf"], dm["d_ls_do_bot_min"].clip(-0.45, 0.25), s=18, marker=mk, c=col, alpha=0.72,
-                     edgecolors="white", linewidths=0.25, label=f"{lbl_s} (n={len(dm)}, med {med:+.4f})")
-    ax_h.axhline(0.0, color="#222222", lw=0.75, ls="--")
-    ax_h.axhspan(-0.15, 0.15, color="#B0C4DE", alpha=0.22, zorder=0)
-    ax_h.set_ylim(-0.47, 0.30)
-    ax_h.set_xlim(0.3, 3.6)
-    ax_h.set_xlabel("Heatwave surface $\\Delta T_{surf}$ (°C)", fontsize=7.0)
-    ax_h.set_ylabel("Late-summer min $\\Delta$DO$_{bot}$ (mg L$^{-1}$)", fontsize=7.0)
-    ax_h.set_title("Zero-floor-free HW diode ($F_{sed}=-15$)", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_h.legend(loc="upper left", fontsize=5.8, handletextpad=0.3)
-    ax_h.text(0.97, 0.69, "$\\pm 0.15$ mg L$^{-1}$ band", transform=ax_h.transAxes,
-              ha="right", va="bottom", fontsize=5.6, color="#3A5470", fontweight="bold")
+    w2 = 0.34
+    an_med = [float(d_an_gg40.loc[d_an_gg40["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+    hy_med = [float(d_hy_gg40.loc[d_hy_gg40["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+    ho_med = [float(d_ho_gg40.loc[d_ho_gg40["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+    ax_f.bar(x_r - w2 / 2, hy_med, width=w2, color="#E69F00", edgecolor="#111111", lw=0.6, label="ΔHypoxia days (DO < 2 mg L$^{-1}$)")
+    ax_f.bar(x_r + w2 / 2, an_med, width=w2, color="#D55E00", edgecolor="#111111", lw=0.6, label="ΔAnoxia days (DO < 1 mg L$^{-1}$)")
+    for xi, (hm, am, hom) in enumerate(zip(hy_med, an_med, ho_med)):
+        top_y = max(hm, am, 0) + 1.0 if max(hm, am) >= 0 else min(hm, am) - 1.0
+        va_t = "bottom" if max(hm, am) >= 0 else "top"
+        ax_f.text(xi, top_y, f"ΔHODE\n{hom:+.2f}", ha="center", va=va_t, fontweight="bold", color="#004477")
+    ax_f.axhline(0, color="#333333", lw=0.9)
+    ax_f.set_xticks(x_r)
+    ax_f.set_xticklabels(x_lbl2)
+    ax_f.set_ylabel("Median ΔDuration (d yr$^{-1}$)")
+    ax_f.set_ylim(-15.5, 43.0)
+    ax_f.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_f.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#BBBBBB", title="Labels: ΔHODE stock (g m$^{-2}$)")
 
-    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig5_Global_Thermal_Allocation"))
-
+    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig5_Global_Thermal_Allocation"), dpi=350, min_print_pt=5.8)
 
 if __name__ == "__main__":
     main()

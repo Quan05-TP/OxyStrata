@@ -1,0 +1,21 @@
+{
+  "n_basins": 397,
+  "n_reservoirs": 97,
+  "n_default_055": 0,
+  "n_in_1014_eta_fit": 0,
+  "max_enthalpy_closure_resid_mjm2": 1.1115434972452931e-07,
+  "max_o2_closure_resid_gm2": 1.251466863472217e-08,
+  "same_forcing_control_max_dT_C": 0.0,
+  "same_forcing_control_max_dO2_mgL": 0.0,
+  "reset_max_thermal_diff_C": 0.0,
+  "calendar_window_nh": "Jul 15 - Sep 15 (unified)",
+  "calendar_window_sh": "Jan 15 - Mar 15 (unified)",
+  "onsets_ok_fb_ctrl": [
+    3585,
+    52
+  ],
+  "onsets_ok_fb_warm": [
+    3615,
+    22
+  ]
+}

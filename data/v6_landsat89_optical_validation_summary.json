@@ -1,0 +1,57 @@
+{
+  "n_candidates_blind": 446,
+  "n_passed_traceable_optics": 397,
+  "n_excluded_optical_qc": 49,
+  "n_default_055_placeholders": 0,
+  "n_with_obs_seasonality": 270,
+  "n_reservoirs": 97,
+  "n_in_1014_eta_fit": 0,
+  "kd_source_counts": {
+    "landsat89_c2l2_stac_2017_2025": 359,
+    "insitu_par_or_secchi": 15,
+    "landsat89_c2l2_stac_1scene": 12,
+    "sat_oli_30m_2013_25": 8,
+    "verified_oli_30m_2013_25": 3
+  },
+  "oof_validation": {
+    "model_family": "50/50 Ridge (alpha=2.0) + GradientBoostingRegressor ensemble (5-fold shuffled CV)",
+    "n_cal_lakes": 120,
+    "r2_log": 0.3738,
+    "r2_pred_log": 0.3738,
+    "pearson_r2_log": 0.3825,
+    "spearman_r": 0.646,
+    "rmse_log": 0.5317,
+    "rmse_m1": 0.8493,
+    "bias_log": -0.0053,
+    "q10_log_err": -0.6975,
+    "q90_log_err": 0.5714,
+    "oof_80_coverage_pct": 80.0,
+    "by_water_type": {
+      "Algal_Eutrophic": {
+        "n": 51,
+        "rmse_log": 0.5512,
+        "bias_log": -0.1415,
+        "rmse_m1": 1.0181
+      },
+      "CDOM_Humic_Dark": {
+        "n": 12,
+        "rmse_log": 0.5822,
+        "bias_log": -0.2786,
+        "rmse_m1": 0.8118
+      },
+      "Mineral_Turbid": {
+        "n": 8,
+        "rmse_log": 0.8446,
+        "bias_log": -0.0013,
+        "rmse_m1": 1.5936
+      },
+      "Moderate_Mixed": {
+        "n": 47,
+        "rmse_log": 0.421,
+        "bias_log": 0.2034,
+        "rmse_m1": 0.3399
+      }
+    }
+  },
+  "elapsed_sec": 1.7
+}

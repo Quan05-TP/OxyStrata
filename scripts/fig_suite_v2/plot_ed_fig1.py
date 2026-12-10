@@ -10,26 +10,19 @@ from matplotlib.colors import TwoSlopeNorm
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plot_style import (
-    WORK_DATA, OUT_ED, CMAP_TEMP, CMAP_DIV_O2, CMAP_DIV_T,
+    DATA_DIR, OUT_ED, CMAP_TEMP, CMAP_DIV_O2, CMAP_DIV_T,
     apply_nature_rc, panel_tag, save_pub_fig,
 )
 from plot_main_fig2 import compute_zth
 
 
 def main():
-    apply_nature_rc()
-    dat = np.load(os.path.join(WORK_DATA, "four_regime_profiles.npz"), allow_pickle=True)
+    apply_nature_rc(fig_w=13.0)
+    dat = np.load(os.path.join(DATA_DIR, "v6_focal_8basin_profiles.npz"), allow_pickle=True)
     lake_ids = list(dat["lake_ids"])
     combos = list(dat["combos"])
     doy = dat["doy_2019"]
     z_grid = dat["z_grid"]
-
-    chosen = [
-        ("HL_137999",  "High-Arctic (250-d Ice)\nSiberia HL_137999 (Russia, 68.4°N)", "#1B7898"),
-        ("L13K_3064",  "Polymictic Alpine (4,267 m)\nLake Ngoring (QTP, China)", "#735399"),
-        ("NTL:TR",     "Temperate–Boreal Deep\nTrout Lake (USA, 46.0°N)", "#D97724"),
-        ("CH_1336",    "Ultra-Deep Sub-Alpine (208 m)\nLake Thun (Switzerland, 46.7°N)", "#B8332A"),
-    ]
 
     i_c15  = combos.index("CTRL_F15")
     i_w15  = combos.index("WINT_WARM_4C_F15")
@@ -40,10 +33,18 @@ def main():
 
     T_clim, O_clim, I_clim = dat["T_clim"], dat["O_clim"], dat["I_clim"]
     T_19, O_19 = dat["T_2019"], dat["O_2019"]
+    sib_ice_d = int(np.sum(I_clim[i_c15, lake_ids.index("HL_137999")] >= 0.01))
 
-    fig = plt.figure(figsize=(12.2, 9.0))
-    gs = gridspec.GridSpec(4, 5, width_ratios=[1, 1, 1, 1, 0.055], height_ratios=[1, 1, 1, 0.92],
-                           wspace=0.16, hspace=0.32, left=0.06, right=0.92, top=0.92, bottom=0.06)
+    chosen = [
+        ("HL_137999",  f"High-Arctic ({sib_ice_d}-d Ice)\nSiberia HL_137999 (68.4°N)", "#1B7898"),
+        ("L13K_3064",  "Polymictic Alpine (4,267 m)\nLake Ngoring (QTP, China)", "#735399"),
+        ("NTL:TR",     "Temperate–Boreal Deep\nTrout Lake (USA, 46.0°N)", "#D97724"),
+        ("CH_1336",    "Ultra-Deep Sub-Alpine (208 m)\nLake Thun (CH, 46.7°N)", "#B8332A"),
+    ]
+
+    fig = plt.figure(figsize=(13.0, 9.6))
+    gs = gridspec.GridSpec(4, 5, width_ratios=[1, 1, 1, 1, 0.055], height_ratios=[1, 1, 1, 0.96],
+                           wspace=0.22, hspace=0.35, left=0.06, right=0.91, top=0.89, bottom=0.06)
 
     m_doys = [1, 60, 121, 182, 244, 305]
     m_lbls = ["Jan", "Mar", "May", "Jul", "Sep", "Nov"]
@@ -73,8 +74,8 @@ def main():
                              color="#DDF2FD", edgecolor="#2B7BBA", lw=0.4, zorder=5)
         ax0.set_ylim(z_bot, z_top); ax0.set_xlim(1, 365)
         ax0.set_xticks(m_doys); ax0.set_xticklabels([])
-        ax0.set_title(title, fontsize=7.4, fontweight="bold", color=reg_col, pad=6)
-        panel_tag(ax0, letters[0][col], x=-0.10, y=1.04, fontsize=9.5)
+        ax0.set_title(title, fontsize=7.4, fontweight="bold", color=reg_col, pad=7)
+        panel_tag(ax0, letters[0][col], x=-0.12, y=1.10, fontsize=9.5)
         if col == 0:
             ax0.set_ylabel("CTRL Temp.\nDepth (m)", fontsize=7.2, fontweight="bold")
 
@@ -114,19 +115,24 @@ def main():
         ax3.plot(doy, do_c, color="#222222", lw=1.25, label="CTRL")
         ax3.plot(doy, do_w, color="#C02920", lw=1.25, label="+4 °C Wint–Spr")
         ax3.plot(doy, do_h, color="#1B7898", lw=1.1, ls="--", label="+6 °C 5-d HW")
-        ax3.axvspan(213, 217, color="#D62728", alpha=0.16)
+        ax3.axvspan(206, 210, color="#D55E00", alpha=0.18)
         ax3.set_xlim(1, 365); ax3.set_ylim(0, 14.2)
         ax3.set_xticks(m_doys); ax3.set_xticklabels(m_lbls, fontsize=6.5)
         panel_tag(ax3, letters[3][col], x=-0.10, y=1.06, fontsize=9.5)
         if col == 0:
             ax3.set_ylabel("Bottom DO\n(mg L$^{-1}$)", fontsize=7.1, fontweight="bold")
-            ax3.legend(loc="lower left", fontsize=5.3, handlelength=1.2)
+            ax3.legend(loc="upper left", fontsize=5.3, handlelength=1.2, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
         else:
             ax3.set_yticklabels([])
         if lid == "L13K_3064":
-            ax3.text(0.50, 0.12, "Polymictic ($\\Delta T_{strat}=0.2$°C):\nHW reaches bottom",
+            dt_st = float(np.mean(Tc[181:243, 0] - Tc[181:243, -1]))
+            ax3.text(0.50, 0.12, f"Polymictic ($\\Delta T_{{strat}}={dt_st:.1f}$ °C):\nHW reaches bottom",
                      transform=ax3.transAxes, ha="center", va="bottom", fontsize=5.3, fontweight="bold",
                      color="#735399", bbox=dict(boxstyle="round,pad=0.14", fc="#F7F3FB", ec="#735399", lw=0.4))
+        elif lid == "CH_1336":
+            ax3.text(0.50, 0.48, f"Uniform $r_{{w20}}=0.02$:\nDO $\\approx$ {float(np.max(do_c)):.3f} mg L$^{{-1}}$\n(near-zero; see $r_{{w20}}=0$)",
+                     transform=ax3.transAxes, ha="center", va="center", fontsize=5.3, fontweight="bold",
+                     color="#B8332A", bbox=dict(boxstyle="round,pad=0.18", fc="#FDF2F2", ec="#B8332A", lw=0.5))
 
     cb_info = [
         (0, "CTRL Temp.\n$T$ (°C)", [0, 8, 16, 24]),

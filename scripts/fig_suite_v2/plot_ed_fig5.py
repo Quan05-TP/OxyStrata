@@ -1,159 +1,143 @@
 #!/usr/bin/env python3
-"""Extended Data Figure 5: Zero-Floor-Free Acute Heatwave Verification, Stratification Diode
-Threshold Diagnostics, and Equal-Duration 14-Day Spring vs. Summer Pulse Intercomparison.
+"""v6 Nature Water Extended Data Figure 5: Acute Summer Heatwave Thermocline Diode (HW_5D_6C & HW_15D_6C)
+vs. Chronic Seasonal Warming (WINT_WARM_4C, SUM_WARM_4C, ANNUAL_WARM_4C) &
+Strict Individual Lake-Year Zero-Floor-Free Event-Window (19-d event+post-HW) Audit (N=397).
+
+Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
 """
+from __future__ import annotations
 import os, sys
 import numpy as np
 import pandas as pd
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plot_style import (
-    DATA_DIR, OUT_ED, MODEL_COLORS, REGIME_COLORS,
-    apply_nature_rc, panel_tag, save_pub_fig,
+    DATA_DIR, OUT_ED, REGIME_ORDER, REGIME_TINY,
+    apply_nature_rc, panel_tag, save_pub_fig
 )
 
 
+def lake_delta(df, scen_w, scen_c="CTRL", fs=-15.0, col="ls_o2_inv_min"):
+    sc = df[(df["scenario"] == scen_c) & (df["fsed_mmol"] == fs)].groupby(["lake_id", "regime"])[col].mean()
+    sw = df[(df["scenario"] == scen_w) & (df["fsed_mmol"] == fs)].groupby(["lake_id", "regime"])[col].mean()
+    idx = sc.index.intersection(sw.index)
+    return pd.DataFrame({"ctrl": sc.loc[idx], "warm": sw.loc[idx], "delta": sw.loc[idx] - sc.loc[idx]}).reset_index()
+
+
 def main():
-    apply_nature_rc()
-    p3 = pd.read_csv(os.path.join(DATA_DIR, "ng90_phase3_3model_paired_deltas_280lakes.csv"))
-    diode = pd.read_csv(os.path.join(DATA_DIR, "ng90_phase3_stratification_diode_280lakes.csv"))
+    FIG_W = 13.0
+    apply_nature_rc(fig_w=FIG_W)
 
-    fig = plt.figure(figsize=(12.4, 8.6))
-    gs = gridspec.GridSpec(2, 3, wspace=0.28, hspace=0.36, left=0.06, right=0.97, top=0.93, bottom=0.08)
+    gg = pd.read_csv(os.path.join(DATA_DIR, "v6_geogate_400basins_annual.csv"))
+    ss = pd.read_csv(os.path.join(DATA_DIR, "v6_simstrat_aed2_400basins_annual.csv"))
+    hw_ev = pd.read_csv(os.path.join(DATA_DIR, "v6_hw5d_event_window_lakeyears.csv"))
 
-    # Panel a: CTRL zero-floor censoring rate across Fsed = -15, -40, -80
+    fig = plt.figure(figsize=(FIG_W, 9.6))
+    gs = gridspec.GridSpec(2, 2, hspace=0.42, wspace=0.30, left=0.07, right=0.98, top=0.93, bottom=0.08)
+
+    # Panel a: Acute Heatwaves (HW_5D_6C, HW_15D_6C) vs Chronic Seasonal Warming (WINT, SUM, ANNUAL +4C) on ΔDO_bot
     ax_a = fig.add_subplot(gs[0, 0])
-    panel_tag(ax_a, "a", x=-0.18, y=1.06, fontsize=10.5)
-    fseds = [-15, -40, -80]
-    xa = np.arange(3); bw = 0.34
-    for mi, (mdl, mlbl, col) in enumerate([("GeoGate_Oxy", "GeoGate-Oxy", MODEL_COLORS["GeoGate_Oxy"]),
-                                           ("Simstrat_AED2", "Simstrat+AED2", MODEL_COLORS["Simstrat_AED2"])]):
-        pct_fl = []
-        for fs in fseds:
-            sub = p3[(p3["model"] == mdl) & (p3["scenario"] == "SUMMER_HW5_6C") & (p3["fsed_mmol"] == fs)]
-            pct_fl.append(100.0 * (sub["ctrl_ls_do_bot_min"] < 0.5).mean())
-        pos = xa + (mi - 0.5) * bw
-        ax_a.bar(pos, pct_fl, width=bw * 0.92, color=col, edgecolor="#1A1A1A", lw=0.45, alpha=0.88, label=mlbl)
-        for px, py in zip(pos, pct_fl):
-            ax_a.text(px, py + 1.5, f"{py:.0f}%", ha="center", va="bottom", fontsize=5.8, fontweight="bold", color=col)
-    ax_a.set_xticks(xa); ax_a.set_xticklabels(["Low ($-15$)\n(Primary test)", "Moderate\n($-40$)", "High\n($-80$)"], fontsize=6.4)
-    ax_a.set_ylim(0, 95)
-    ax_a.set_ylabel("CTRL floor-censored basins (% < 0.5 mg L$^{-1}$)", fontsize=6.9)
-    ax_a.set_title("Baseline zero-floor censoring across $F_{sed}$", fontsize=7.5, fontweight="bold", loc="left", pad=4)
-    ax_a.legend(loc="upper left", fontsize=6.0)
+    panel_tag(ax_a, "a", x=-0.14, y=1.06)
+    ax_a.set_title("Acute summer heatwave diode vs. chronic warming (N = 397)", loc="left", pad=8)
 
-    # Panel b: Zero-floor-free +6C HW late-summer min DO (CTRL DO >= 0.5 & dT >= 5C, Fsed=-15)
+    scens = [
+        ("HW_5D_6C", "5-d +6 °C\nHeatwave", "#56B4E9"),
+        ("HW_15D_6C", "15-d +6 °C\nHeatwave", "#0072B2"),
+        ("SUM_WARM_4C", "+4 °C\nSummer", "#E69F00"),
+        ("WINT_WARM_4C", "+4 °C\nWint–Spr", "#D55E00"),
+        ("ANNUAL_WARM_4C", "+4 °C\nAnnual", "#8B2500"),
+    ]
+    xs = np.arange(len(scens))
+    data_s = [lake_delta(gg, s[0], "CTRL", -15.0, "ls_o2_bot_min")["delta"].to_numpy(float) for s in scens]
+    bp = ax_a.boxplot(data_s, positions=xs, widths=0.52, patch_artist=True, showfliers=False,
+                      medianprops=dict(color="#111111", lw=2.0))
+    for p, (_, _, col) in zip(bp["boxes"], scens):
+        p.set_facecolor(col); p.set_alpha(0.78); p.set_edgecolor("#111111")
+    ax_a.axhline(0, color="#333333", lw=0.9, ls="--")
+    ax_a.set_xticks(xs); ax_a.set_xticklabels([s[1] for s in scens])
+    ax_a.set_ylabel("ΔLate-summer bottom DO (mg L$^{-1}$, $F_{sed}=-15$)")
+    ax_a.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+
+    # Panel b: STRICT INDIVIDUAL LAKE-YEAR ZERO-FLOOR-FREE & STRATIFIED EVENT-WINDOW AUDIT!
+    # Every included lake-year satisfies: ctrl_do_p14_min >= 0.5, ctrl_do_ls_min >= 0.5, and ctrl_dT_ev5 >= 5.0 C!
     ax_b = fig.add_subplot(gs[0, 1])
-    panel_tag(ax_b, "b", x=-0.18, y=1.06, fontsize=10.5)
-    d15 = diode[(diode["fsed_mmol"] == -15) & (diode["ctrl_oxy_ge_05"] == True) & (diode["ctrl_dt_strat_C"] >= 5.0)]
-    bins_b = np.linspace(-0.25, 0.10, 32)
-    for mdl, mlbl, col in [("GeoGate_Oxy", "GeoGate-Oxy", MODEL_COLORS["GeoGate_Oxy"]),
-                           ("Simstrat_AED2", "Simstrat+AED2", MODEL_COLORS["Simstrat_AED2"])]:
-        vals = d15.loc[d15["model"] == mdl, "d_ls_do_bot_min"].dropna().to_numpy()
-        med = float(np.median(vals))
-        iqr = np.percentile(vals, [25, 75])
-        ax_b.hist(np.clip(vals, -0.25, 0.10), bins=bins_b, color=col, alpha=0.48, edgecolor=col, lw=0.7,
-                  label=f"{mlbl} (n={len(vals)})\nmed={med:+.4f}, IQR=[{iqr[0]:.3f},{iqr[1]:.3f}]")
-    ax_b.axvline(0.0, color="#111111", lw=0.85, ls="--")
-    ax_b.set_xlabel("Late-summer min $\\Delta$DO$_{bot}$ (mg L$^{-1}$)", fontsize=7.0)
-    ax_b.set_ylabel("Stratified oxygenated basins", fontsize=7.0)
-    ax_b.set_title("Zero-floor-free +6 °C HW (CTRL DO $\\geq$ 0.5)", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_b.legend(loc="upper left", fontsize=5.5)
+    panel_tag(ax_b, "b", x=-0.14, y=1.06)
+    ax_b.set_title("Lake-year zero-floor-free event-window audit (DO ≥ 0.5, ΔT ≥ 5 °C)", loc="left", pad=8)
 
-    # Panel c: Separate non-nested O2-inventory criterion (CTRL inv >= 10 g m^-2 & dT >= 5C, Fsed=-15)
-    ax_c = fig.add_subplot(gs[0, 2])
-    panel_tag(ax_c, "c", x=-0.18, y=1.06, fontsize=10.5)
-    # Merge ctrl_ls_o2_inv_min from p3 with ctrl_dt_strat_C from diode
-    p3_hw15 = p3[(p3["scenario"] == "SUMMER_HW5_6C") & (p3["fsed_mmol"] == -15) & (p3["model"].isin(["GeoGate_Oxy", "Simstrat_AED2"]))]
-    m_inv = p3_hw15.merge(diode[diode["fsed_mmol"] == -15][["model", "lake_id", "ctrl_dt_strat_C"]], on=["model", "lake_id"])
-    m_inv_ok = m_inv[(m_inv["ctrl_ls_o2_inv_mean"] >= 10.0) & (m_inv["ctrl_dt_strat_C"] >= 5.0)]
-    bins_c = np.linspace(-0.5, 0.3, 30)
-    for mdl, mlbl, col in [("GeoGate_Oxy", "GeoGate-Oxy", MODEL_COLORS["GeoGate_Oxy"]),
-                           ("Simstrat_AED2", "Simstrat+AED2", MODEL_COLORS["Simstrat_AED2"])]:
-        vals = m_inv_ok.loc[m_inv_ok["model"] == mdl, "d_ls_o2_inv_mean"].dropna().to_numpy()
-        med = float(np.median(vals))
-        ax_c.hist(np.clip(vals, -0.5, 0.3), bins=bins_c, color=col, alpha=0.48, edgecolor=col, lw=0.7,
-                  label=f"{mlbl} (n={len(vals)}, med={med:+.3f} g m$^{{-2}}$)")
-    ax_c.axvline(0.0, color="#111111", lw=0.85, ls="--")
-    ax_c.set_xlabel("Late-summer mean $\\Delta$O$_{2,inv}$ (g m$^{-2}$)", fontsize=7.0)
-    ax_c.set_ylabel("Basins (CTRL inv $\\geq$ 10 g m$^{-2}$)", fontsize=7.0)
-    ax_c.set_title("Separate O$_2$-inventory zero-floor check", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_c.legend(loc="upper left", fontsize=5.6)
+    ev15 = hw_ev[hw_ev["fsed_mmol"] == -15.0] if "fsed_mmol" in hw_ev.columns else hw_ev
+    ev_ok = ev15[(ev15["ctrl_do_p14_min"] >= 0.5) & (ev15["ctrl_do_ls_min"] >= 0.5) & (ev15["ctrl_dT_ev5_C"] >= 5.0)]
 
-    # Panel d: Stratification diode threshold (Delta DO_bot vs baseline Delta T_strat)
-    ax_d = fig.add_subplot(gs[1, 0])
-    panel_tag(ax_d, "d", x=-0.18, y=1.06, fontsize=10.5)
-    d15_all = diode[(diode["fsed_mmol"] == -15) & (diode["ctrl_oxy_ge_05"] == True)]
-    ax_d.axvspan(0, 5.0, color="#FDECE8", alpha=0.55, zorder=0)
-    ax_d.axvline(5.0, color="#9E221A", lw=0.9, ls="--", zorder=2)
-    ax_d.axhline(0.0, color="#222222", lw=0.7, ls=":")
-    for mdl, mlbl, col, mk in [("GeoGate_Oxy", "GeoGate-Oxy", MODEL_COLORS["GeoGate_Oxy"], "o"),
-                               ("Simstrat_AED2", "Simstrat+AED2", MODEL_COLORS["Simstrat_AED2"], "^")]:
-        dm = d15_all[d15_all["model"] == mdl]
-        ax_d.scatter(dm["ctrl_dt_strat_C"], dm["d_hw10_do_bot"].clip(-0.85, 0.35), s=16, marker=mk,
-                     c=col, alpha=0.68, ec="white", lw=0.22, label=mlbl, zorder=4)
-    ax_d.text(2.5, -0.78, "Weak strat.\n($\\Delta T < 5$°C)", ha="center", va="bottom", fontsize=5.6, color="#8B1A1A", fontweight="bold")
-    ax_d.text(14.5, 0.24, "Strong stratification diode\n(near-zero penetration)", ha="center", va="top", fontsize=5.6, color="#1B4F8A", fontweight="bold")
-    ax_d.set_xlim(0, 24); ax_d.set_ylim(-0.88, 0.32)
-    ax_d.set_xlabel("Baseline stratification $\\Delta T_{strat} = T_{surf} - T_{bot}$ (°C)", fontsize=6.9)
-    ax_d.set_ylabel("10-d HW $\\Delta$DO$_{bot}$ (mg L$^{-1}$)", fontsize=6.9)
-    ax_d.set_title("Stratification threshold of diode shielding", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_d.legend(loc="lower right", fontsize=5.8)
+    ss_do_c = "ls_o2_bot_min" if "ls_o2_bot_min" in ss.columns else "ls_do_bot_min"
+    ss_c = ss[(ss["scenario"] == "CTRL") & (ss["fsed_mmol"] == -15.0)][["lake_id", "year", "regime", ss_do_c, "t_surf_sum", "t_bot_sum"]]
+    ss_h = ss[(ss["scenario"] == "HW_5D_6C") & (ss["fsed_mmol"] == -15.0)][["lake_id", "year", ss_do_c]]
+    ss_m = ss_c.merge(ss_h, on=["lake_id", "year"], suffixes=("_c", "_h"))
+    ss_m["d_do"] = ss_m[f"{ss_do_c}_h"] - ss_m[f"{ss_do_c}_c"]
+    ss_ok = ss_m[(ss_m[f"{ss_do_c}_c"] >= 0.5) & ((ss_m["t_surf_sum"] - ss_m["t_bot_sum"]) >= 5.0)]
 
-    # Panel e: Equal-duration 14-day +4C Spring Pulse vs Summer Pulse on Deep Heat Delta Q_h (All 3 engines!)
-    ax_e = fig.add_subplot(gs[1, 1])
-    panel_tag(ax_e, "e", x=-0.18, y=1.06, fontsize=10.5)
-    mdls_3 = [("GeoGate_Oxy", "GeoGate", MODEL_COLORS["GeoGate_Oxy"]),
-              ("Simstrat_AED2", "Simstrat", MODEL_COLORS["Simstrat_AED2"]),
-              ("GLM_v305", "GLM", MODEL_COLORS["GLM_v305"])]
-    xe = np.arange(3); bw3 = 0.34
-    sp_meds, su_meds = [], []
-    sp_iqr, su_iqr = [], []
-    for mdl, mlbl, _ in mdls_3:
-        m_sp = p3[(p3["model"] == mdl) & (p3["scenario"] == "SPRING_PULSE_14D") & ((p3["fsed_mmol"] == -40) | (mdl == "GLM_v305"))]["d_ls_qh_mjm2"].dropna()
-        m_su = p3[(p3["model"] == mdl) & (p3["scenario"] == "SUMMER_PULSE_14D") & ((p3["fsed_mmol"] == -40) | (mdl == "GLM_v305"))]["d_ls_qh_mjm2"].dropna()
-        sp_meds.append(float(m_sp.median())); su_meds.append(float(m_su.median()))
-        sp_iqr.append(np.percentile(m_sp, [25, 75])); su_iqr.append(np.percentile(m_su, [25, 75]))
-    ax_e.axhline(0.0, color="#222222", lw=0.75, ls="--")
-    ax_e.bar(xe - bw3 / 2, sp_meds, width=bw3, color="#C94A3D", ec="#1A1A1A", lw=0.45, alpha=0.88, label="14-d Spring pulse (+4 °C)")
-    ax_e.bar(xe + bw3 / 2, su_meds, width=bw3, color="#4C78A8", ec="#1A1A1A", lw=0.45, alpha=0.88, label="14-d Summer pulse (+4 °C)")
-    for i in range(3):
-        ax_e.plot([xe[i] - bw3 / 2] * 2, sp_iqr[i], color="#111111", lw=1.1)
-        ax_e.plot([xe[i] + bw3 / 2] * 2, su_iqr[i], color="#111111", lw=1.1)
-    ax_e.set_xticks(xe); ax_e.set_xticklabels([m[1] for m in mdls_3], fontsize=6.8, fontweight="bold")
-    ax_e.set_ylabel("Cohort median $\\Delta Q_h$ (MJ m$^{-2}$, IQR)", fontsize=6.9)
-    ax_e.set_title("Equal-duration 14-d pulse: $\\Delta Q_h$ (261 basins)", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_e.legend(loc="upper right", fontsize=5.8)
+    xr = np.arange(len(REGIME_ORDER)); w3 = 0.26
+    g_p14 = [float(ev_ok.loc[ev_ok["regime"] == r, "d_do_p14_min_mgL"].median()) for r in REGIME_ORDER]
+    g_ls = [float(ev_ok.loc[ev_ok["regime"] == r, "d_do_ls_min_mgL"].median()) for r in REGIME_ORDER]
+    s_ls = [float(ss_ok.loc[ss_ok["regime"] == r, "d_do"].median()) for r in REGIME_ORDER]
+    ax_b.bar(xr - w3, g_p14, width=w3, color="#0072B2", edgecolor="#111111", lw=0.65,
+             label=f"GeoGate 19-d event+post-HW ({len(ev_ok):,} ly)")
+    ax_b.bar(xr, g_ls, width=w3, color="#56B4E9", edgecolor="#111111", lw=0.65,
+             label=f"GeoGate late-summer ({len(ev_ok):,} ly)")
+    ax_b.bar(xr + w3, s_ls, width=w3, color="#E69F00", edgecolor="#111111", lw=0.65,
+             label=f"Simstrat late-summer ({len(ss_ok):,} ly)")
+    ax_b.axhline(0, color="#333333", lw=0.9)
+    ax_b.set_ylim(-0.32, 0.32)
+    ax_b.set_xticks(xr); ax_b.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER])
+    ax_b.set_ylabel("5-d +6 °C HW median ΔDO$_{bot}$ (mg L$^{-1}$)")
+    ax_b.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_b.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB")
 
-    # Panel f: Equal-duration 14-day +4C Spring Pulse vs Summer Pulse on Stage-1 O2 & Late-Summer O2 (GeoGate & Simstrat)
-    ax_f = fig.add_subplot(gs[1, 2])
-    panel_tag(ax_f, "f", x=-0.18, y=1.06, fontsize=10.5)
-    # Compare seasonal-ice vs warm-mono median |Delta O2_inv_min| under 14-d Spring vs 14-d Summer pulse!
-    cats_f = ["Seasonal-Ice\n(GeoGate)", "Warm-Mono.\n(GeoGate)", "Seasonal-Ice\n(Simstrat)", "Warm-Mono.\n(Simstrat)"]
-    xf = np.arange(4); bw4 = 0.34
-    v_sp, v_su = [], []
-    for mdl, is_w in [("GeoGate_Oxy", False), ("GeoGate_Oxy", True), ("Simstrat_AED2", False), ("Simstrat_AED2", True)]:
-        sub_sp = p3[(p3["model"] == mdl) & (p3["scenario"] == "SPRING_PULSE_14D") & (p3["fsed_mmol"] == -40)]
-        sub_su = p3[(p3["model"] == mdl) & (p3["scenario"] == "SUMMER_PULSE_14D") & (p3["fsed_mmol"] == -40)]
-        f_m = (lambda d: d["regime"] == "Marginal_Ice_Warm_Monomictic") if is_w else (lambda d: d["regime"] != "Marginal_Ice_Warm_Monomictic")
-        v_sp.append(float(sub_sp[f_m(sub_sp)]["d_ls_o2_inv_min"].abs().median()))
-        v_su.append(float(sub_su[f_m(sub_su)]["d_ls_o2_inv_min"].abs().median()))
-    ax_f.bar(xf - bw4 / 2, v_sp, width=bw4, color="#C94A3D", ec="#1A1A1A", lw=0.45, alpha=0.88, label="14-d Spring pulse")
-    ax_f.bar(xf + bw4 / 2, v_su, width=bw4, color="#4C78A8", ec="#1A1A1A", lw=0.45, alpha=0.88, label="14-d Summer pulse")
-    for xi, a_v, b_v in zip(xf, v_sp, v_su):
-        ax_f.text(xi - bw4 / 2, a_v + 0.003, f"{a_v:.2f}", ha="center", va="bottom", fontsize=5.3, fontweight="bold", color="#9E221A")
-        ax_f.text(xi + bw4 / 2, b_v + 0.003, f"{b_v:.2f}", ha="center", va="bottom", fontsize=5.3, fontweight="bold", color="#2B5B84")
-    ax_f.set_xticks(xf); ax_f.set_xticklabels(cats_f, fontsize=5.9)
-    ax_f.set_ylim(0, max(v_sp + v_su) * 1.25)
-    ax_f.set_ylabel("Median $|\\Delta$O$_{2,min}|$ inv. (g m$^{-2}$)", fontsize=6.9)
-    ax_f.set_title("Equal-duration 14-d pulse: O$_2$ sensitivity", fontsize=7.4, fontweight="bold", loc="left", pad=4)
-    ax_f.legend(loc="upper left", fontsize=5.8)
+    # Panel c: Surface vs Bottom Warming Contrast Under 5-d +6C Heatwave vs +4C Winter-Spring
+    ax_c = fig.add_subplot(gs[1, 0])
+    panel_tag(ax_c, "c", x=-0.14, y=1.06)
+    ax_c.set_title("Deep thermal transmission: ΔT$_{bot}$ under HW vs. Wint–Spr", loc="left", pad=8)
 
-    fig.suptitle("Extended Data Fig. 5 | Zero-Floor-Free Acute Heatwave Audit, Diode Stratification Threshold & 14-Day Pulse Timing",
-                 fontsize=9.1, fontweight="bold", y=0.985)
-    save_pub_fig(fig, os.path.join(OUT_ED, "ED_Fig5_ZeroFloor_Heatwave_Pulse_Audit"))
+    tb_hw = lake_delta(gg, "HW_5D_6C", "CTRL", -15.0, "t_bot_sum")
+    tb_wi = lake_delta(gg, "WINT_WARM_4C", "CTRL", -15.0, "t_bot_sum")
+    w = 0.34
+    m_hw = [float(tb_hw.loc[tb_hw["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+    m_wi = [float(tb_wi.loc[tb_wi["regime"] == r, "delta"].median()) for r in REGIME_ORDER]
+    ax_c.bar(xr - w / 2, m_hw, width=w, color="#56B4E9", edgecolor="#111111", lw=0.7, label="5-d +6 °C summer heatwave")
+    ax_c.bar(xr + w / 2, m_wi, width=w, color="#D55E00", edgecolor="#111111", lw=0.7, label="+4 °C winter–spring warming")
+    ax_c.axhline(0, color="#333333", lw=0.9)
+    ax_c.set_xticks(xr); ax_c.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER])
+    ax_c.set_ylabel("Median summer ΔT$_{bot}$ (°C)")
+    ax_c.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_c.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#BBBBBB")
+
+    # Panel d: Individual Lake-Year Zero-Floor-Free Check for +4 C Winter-Spring Warming (Fsed=-15 vs -40)
+    ax_d = fig.add_subplot(gs[1, 1])
+    panel_tag(ax_d, "d", x=-0.14, y=1.06)
+    ax_d.set_title("Bipolar +4 °C signal in lake-year floor-free subset (DO ≥ 0.5)", loc="left", pad=8)
+
+    def ly_floorfree_wint(fs_v):
+        sc = gg[(gg["scenario"] == "CTRL") & (gg["fsed_mmol"] == fs_v)][["lake_id", "year", "regime", "ls_o2_bot_min", "ls_o2_inv_min"]]
+        sw = gg[(gg["scenario"] == "WINT_WARM_4C") & (gg["fsed_mmol"] == fs_v)][["lake_id", "year", "ls_o2_inv_min"]]
+        m = sc.merge(sw, on=["lake_id", "year"], suffixes=("_c", "_w"))
+        m["d_inv"] = m["ls_o2_inv_min_w"] - m["ls_o2_inv_min_c"]
+        return m[m["ls_o2_bot_min"] >= 0.5]
+
+    zf15 = ly_floorfree_wint(-15.0)
+    zf40 = ly_floorfree_wint(-40.0)
+    v15 = [float(zf15.loc[zf15["regime"] == r, "d_inv"].median()) for r in REGIME_ORDER]
+    v40 = [float(zf40.loc[zf40["regime"] == r, "d_inv"].median()) for r in REGIME_ORDER]
+    ax_d.bar(xr - w / 2, v15, width=w, color="#0072B2", edgecolor="#111111", lw=0.7, label=f"$F_{{sed}}=-15$ ({len(zf15):,} ly)")
+    ax_d.bar(xr + w / 2, v40, width=w, color="#E69F00", edgecolor="#111111", lw=0.7, label=f"$F_{{sed}}=-40$ ({len(zf40):,} ly)")
+    ax_d.axhline(0, color="#333333", lw=0.9)
+    ax_d.set_xticks(xr); ax_d.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER])
+    ax_d.set_ylabel("Median ΔHypolimnetic O$_2$ min (g m$^{-2}$)")
+    ax_d.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_d.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#BBBBBB")
+
+    save_pub_fig(fig, os.path.join(OUT_ED, "ED_Fig5_ZeroFloor_Heatwave_Pulse_Audit"), dpi=350, min_print_pt=5.8)
 
 
 if __name__ == "__main__":

@@ -218,6 +218,44 @@ def shortwave_water_and_bed_fractions(g, k):
     return w_frac, b_frac
 
 
+def shortwave_water_and_bed_fractions_profile(g, k_prof):
+    """Exact energy-conserving Beer-Lambert water & benthic absorption for piecewise-constant depth-varying k(z) [B, N]."""
+    dev = g["H"].device
+    B, N = g["V"].shape
+    k = torch.as_tensor(k_prof, dtype=torch.float64, device=dev)
+    if k.ndim == 1 and k.shape[0] == B:
+        k = k[:, None].expand(B, N)
+    elif k.ndim == 0:
+        k = k.expand(B, N)
+    k = k.reshape(B, N).clamp_min(1e-8)
+    a, b = g["edges"][:, :-1], g["edges"][:, 1:]
+    dz = (b - a).clamp_min(0.0)
+    # Cumulative optical depth tau at layer edges [B, N+1]
+    tau_edges = torch.zeros((B, N + 1), dtype=torch.float64, device=dev)
+    tau_edges[:, 1:] = torch.cumsum(k * dz, dim=1)
+    tau_top = tau_edges[:, :-1]
+    q = (g["H"] / g["Hbar"] - 1.0)[:, None]
+    width = torch.minimum(dz, 42.0 / k.clamp_min(1e-300))
+    nodes, weights = np.polynomial.legendre.leggauss(32)
+    acc = torch.zeros_like(a)
+    for node, weight in zip(nodes, weights):
+        dz_loc = ((node + 1.0) / 2.0) * width
+        z = a + dz_loc
+        tau_z = tau_top + k * dz_loc
+        ratio = (1.0 - z / g["H"][:, None]).clamp_min(0.0) ** q
+        acc += (0.5 * weight) * torch.exp(-tau_z) * ratio
+    w_frac = acc * k * width
+    flux_edges = (g["A"] / g["A0"][:, None]) * torch.exp(-tau_edges)
+    total_abs = torch.empty_like(w_frac)
+    total_abs[:, :-1] = flux_edges[:, :-2] - flux_edges[:, 1:-1]
+    total_abs[:, -1] = flux_edges[:, -2]
+    b_frac = (total_abs - w_frac).clamp_min(0.0)
+    has_sed = g["A_b"] > 0.0
+    w_frac = torch.where(has_sed, w_frac, total_abs)
+    b_frac = torch.where(has_sed, b_frac, torch.zeros_like(b_frac))
+    return w_frac, b_frac
+
+
 def total_enthalpy_mjm2(g, state, sed_active=True):
     e_water = CP * RHO0 * (state["T"] * g["V"]).sum(1) / g["A0"]
     e_ice = -LF * (state["ice"] + state["snow"])
@@ -1280,12 +1318,15 @@ def _mech_mix_cpu(g, s, wind, rhoa, eta_mode, eta_c0, eta_c1, dt):
 # -----------------------------------------------------------------------------
 # Public API
 # -----------------------------------------------------------------------------
-def prepare_column(g, kd, oxy_params=None, *, dt_day=86400.0, substeps=48):
+def prepare_column(g, kd, oxy_params=None, *, dt_day=86400.0, substeps=48, kd_profile=None):
     p = {**DEFAULT_OXY_PARAMS, **(oxy_params or {})}
     dt_th = dt_day / substeps / 2.0
     kd_v = _vector(kd, g).contiguous()
     vis, nk = PARAMETERS["visible_fraction"], PARAMETERS["nir_extinction"]
-    wv, bv = shortwave_water_and_bed_fractions(g, kd_v)
+    if kd_profile is not None:
+        wv, bv = shortwave_water_and_bed_fractions_profile(g, kd_profile)
+    else:
+        wv, bv = shortwave_water_and_bed_fractions(g, kd_v)
     wn, bn = shortwave_water_and_bed_fractions(g, nk)
     w_frac = (vis * wv + (1.0 - vis) * wn).contiguous()
     b_frac = (vis * bv + (1.0 - vis) * bn).contiguous()
@@ -1348,14 +1389,53 @@ def _parse_eta_spec(eta_spec):
 @torch.no_grad()
 def rollout_daily(
     g, init_state, forcing_dict, kd, oxy_params=None, eta_spec="symmix_frozen",
-    *, substeps=48, record_profiles=False
+    *, substeps=48, record_profiles=False, kd_profile=None, kd_monthly=None, dates_month=None
 ):
-    """Roll out T_days of daily forcing [T_days, B] using single-launch fused CUDA kernel (or CPU reference)."""
+    """Roll out T_days of daily forcing [T_days, B] using single-launch fused CUDA kernel (or CPU reference).
+
+    Optional optical extensions (100% backward-compatible when omitted):
+      - `kd_profile`: [B, N] vertical layer attenuation profile k_d(z) via exact cumulative optical depth.
+      - `kd_monthly` + `dates_month`: [12, B] seasonal k_d(t) climatology and length-T_days month indices (1..12);
+        updates BOTH water (`w_frac`) and benthic (`b_frac`) shortwave deposition dynamically at every month boundary
+        while preserving FP64 energy & O2 conservation.
+    """
     dev = g["H"].device
     eta_mode, eta_c0, eta_c1 = _parse_eta_spec(eta_spec)
-    prep = prepare_column(g, kd, oxy_params=oxy_params, substeps=substeps)
+    prep = prepare_column(g, kd, oxy_params=oxy_params, substeps=substeps, kd_profile=kd_profile)
     T_days = int(forcing_dict["tas"].shape[0])
     B, N = g["V"].shape
+
+    monthly_preps = None
+    month_spans = None
+    if kd_monthly is not None:
+        if dates_month is None:
+            raise ValueError("dates_month (1..12 array of length T_days) is required when kd_monthly is supplied")
+        dm_arr = np.asarray(dates_month, dtype=np.int32).reshape(-1)
+        if len(dm_arr) != T_days:
+            raise ValueError(f"dates_month length {len(dm_arr)} != T_days {T_days}")
+        kdm = np.asarray(kd_monthly.detach().cpu().numpy() if torch.is_tensor(kd_monthly) else kd_monthly, dtype=np.float64)
+        if kdm.shape != (12, B):
+            raise ValueError(f"kd_monthly must have shape (12, {B}), got {kdm.shape}")
+        vis, nk = PARAMETERS["visible_fraction"], PARAMETERS["nir_extinction"]
+        wn, bn = shortwave_water_and_bed_fractions(g, nk)
+        monthly_preps = {}
+        for m_idx in range(1, 13):
+            kd_m = _vector(kdm[m_idx - 1], g).contiguous()
+            wv_m, bv_m = shortwave_water_and_bed_fractions(g, kd_m)
+            monthly_preps[m_idx] = (
+                kd_m,
+                (vis * wv_m + (1.0 - vis) * wn).contiguous(),
+                (vis * bv_m + (1.0 - vis) * bn).contiguous(),
+            )
+        month_spans = []
+        s0_i = 0
+        while s0_i < T_days:
+            cur_m = int(dm_arr[s0_i])
+            s1_i = s0_i + 1
+            while s1_i < T_days and int(dm_arr[s1_i]) == cur_m:
+                s1_i += 1
+            month_spans.append((s0_i, s1_i - s0_i, cur_m))
+            s0_i = s1_i
 
     fdev = {k: torch.as_tensor(v, dtype=torch.float64, device=dev).contiguous() for k, v in forcing_dict.items()}
     s = {k: v.clone().contiguous() for k, v in init_state.items()}
@@ -1390,15 +1470,25 @@ def rollout_daily(
             out_T_surf, out_T_bot, out_O_surf, out_O_bot, out_ice,
             out_enth, out_o2mass, out_net_heat, out_jatm, out_jsod, out_jresp, out_jprod, out_conn,
         )
-        chunk_sz = 365
-        for day0 in range(0, T_days, chunk_sz):
-            n_ch = min(chunk_sz, T_days - day0)
-            mod.rollout_chunk_inplace(
-                g, s, prep, fdev, qa_all, rhoa_all, eta_mode, eta_c0, eta_c1,
-                outs_all, out_T_prof, out_O_prof, record_profiles, day0, n_ch
-            )
+        if monthly_preps is not None:
+            for day0, n_ch, cur_m in month_spans:
+                prep["kd"], prep["w_frac"], prep["b_frac"] = monthly_preps[cur_m]
+                mod.rollout_chunk_inplace(
+                    g, s, prep, fdev, qa_all, rhoa_all, eta_mode, eta_c0, eta_c1,
+                    outs_all, out_T_prof, out_O_prof, record_profiles, day0, n_ch
+                )
+        else:
+            chunk_sz = 365
+            for day0 in range(0, T_days, chunk_sz):
+                n_ch = min(chunk_sz, T_days - day0)
+                mod.rollout_chunk_inplace(
+                    g, s, prep, fdev, qa_all, rhoa_all, eta_mode, eta_c0, eta_c1,
+                    outs_all, out_T_prof, out_O_prof, record_profiles, day0, n_ch
+                )
     else:
         for day in range(T_days):
+            if monthly_preps is not None:
+                prep["kd"], prep["w_frac"], prep["b_frac"] = monthly_preps[int(dates_month[day])]
             wd = {k: v[day] for k, v in fdev.items()}
             net_h = torch.zeros(B, dtype=torch.float64, device=dev)
             jatm = torch.zeros_like(net_h)

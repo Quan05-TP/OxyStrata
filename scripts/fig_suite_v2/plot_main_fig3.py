@@ -1,321 +1,225 @@
 #!/usr/bin/env python3
-"""Main Figure 3: Multi-Network Empirical Evidence — Multi-Decade Trends with Regional Insets,
-16-Lake CR1 Separation, Spring Solubility vs. Ventilation Control, and Repaired 139-Lake
-Cross-Regime Sign-Flip Probe (Directly Inspired by Woolway Reference Figures 4 & 5).
+"""v6 Nature Water Main Figure 3: Globally Deduplicated Multi-Decadal Empirical Evidence
+(588 unique summer lakes, 11,104 lake-years; 299 non-Swiss spring lakes, 10,132 spring casts;
+strict SH ecological-year chronology; Leave-Switzerland-Out & Leave-Wisconsin-Out with CR1 + WCB P;
+identical plotted & fitted carryover panel).
+
+Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
 """
+from __future__ import annotations
 import os, sys, json
 import numpy as np
 import pandas as pd
-from scipy import stats
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
-from matplotlib.colors import TwoSlopeNorm
 import cartopy.crs as ccrs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plot_style import (
-    DATA_DIR, OUT_MAIN, REGIME_COLORS, CMAP_DIV_O2,
-    apply_nature_rc, panel_tag, style_regional_ax, save_pub_fig,
+    DATA_DIR, OUT_MAIN, apply_nature_rc, panel_tag, style_robinson_ax, save_pub_fig
 )
 
 
 def main():
-    apply_nature_rc()
-    p1 = pd.read_csv(os.path.join(DATA_DIR, "ng85_phase1_events_master.csv"))
-    a1 = json.load(open(os.path.join(DATA_DIR, "ng85_phase1_audit_report.json")))
-    probe = pd.read_csv(os.path.join(DATA_DIR, "ng90_repaired_probe_139lakes_summer_panel.csv"))
-    pr_sum = json.load(open(os.path.join(DATA_DIR, "ng90_repaired_probe_audit_summary.json")))
+    FIG_W = 12.6
+    apply_nature_rc(fig_w=FIG_W)
 
-    fig = plt.figure(figsize=(12.2, 10.2))
-    gs_outer = gridspec.GridSpec(3, 1, height_ratios=[1.12, 1.02, 1.08], hspace=0.30,
-                                 left=0.06, right=0.97, top=0.96, bottom=0.05)
+    emp = json.loads(open(os.path.join(DATA_DIR, "v6_global_dedup_empirical_summary.json"), encoding="utf-8").read())
+    df_sum = pd.read_csv(os.path.join(DATA_DIR, "v6_global_dedup_empirical_summer_panel.csv"))
+    df_co = pd.read_csv(os.path.join(DATA_DIR, "v6_global_spring_to_summer_carryover_panel.csv"))
+    reg_map = {r["test_name"]: r for r in emp["regressions"]}
+    int_map = {r["test_name"]: r for r in emp["regime_interactions"]}
 
-    # ================= ROW 1: MULTI-DECADE TIME SERIES WITH EMBEDDED INSET MAPS + EFFECT BARS (Image 4 style!) =================
-    gs_r1 = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_outer[0], width_ratios=[2.35, 1.0], wspace=0.20)
+    # Unique lake locations for global Robinson map
+    lakes_u = df_sum.groupby("canonical_id", as_index=False).agg(
+        lat=("lat", "first"), lon=("lon", "first"), regime=("regime", "first"),
+        n_yrs=("year", "nunique"),
+    )
 
-    ax_a = fig.add_subplot(gs_r1[0])
-    panel_tag(ax_a, "a", x=-0.08, y=1.05, fontsize=10.5)
+    fig = plt.figure(figsize=(FIG_W, 10.0))
+    gs = gridspec.GridSpec(2, 2, height_ratios=[1.06, 1.08], width_ratios=[1.16, 1.0],
+                           hspace=0.40, wspace=0.44, left=0.05, right=0.98, top=0.93, bottom=0.07)
 
-    # Compute annual standardized anomalies (1982-2023) in the 139-lake audited probe (within-lake demeaned!)
-    pr_sub = probe[(probe["year"] >= 1982) & (probe["year"] <= 2023)].copy()
-    pr_sub["tws_anom"] = pr_sub["t_ws_precast"] - pr_sub.groupby("lake_id")["t_ws_precast"].transform("mean")
-    ann = pr_sub.groupby("year").agg(
-        tws_m=("tws_anom", "mean"),
-        tws_sd=("tws_anom", "std"),
-        hw_m=("hw5_precast_30d", "mean"),
-        hw_sd=("hw5_precast_30d", "std"),
-        n=("lake_id", "count"),
-    ).reset_index()
-    ann = ann[ann["n"] >= 15]
-
-    yrs = ann["year"].to_numpy(float)
-    # Plot winter-spring air warming anomaly (red) & 5-d HW frequency (blue) on dual y-axis!
-    ax_a.fill_between(yrs, ann["tws_m"] - 0.5 * ann["tws_sd"], ann["tws_m"] + 0.5 * ann["tws_sd"],
-                      color="#E34A33", alpha=0.14, zorder=1)
-    ax_a.plot(yrs, ann["tws_m"], color="#C02920", lw=1.35, marker="o", markersize=3.5,
-              label="Winter–spring $T_{air}$ anomaly (°C)", zorder=4)
-    sl_t, ic_t, _, p_t, _ = stats.linregress(yrs, ann["tws_m"])
-    ax_a.plot(yrs, ic_t + sl_t * yrs, color="#A81E17", lw=1.1, ls="--", zorder=5)
-
-    ax_a.axhline(0.0, color="#888888", lw=0.5, ls=":")
-    ax_a.set_xlim(1981, 2024.5)
-    ax_a.set_ylim(-2.6, 4.6)
-    ax_a.set_xlabel("Year (1982–2023 audited 139-lake empirical probe)", fontsize=7.4)
-    ax_a.set_ylabel("Winter–spring $T_{air}$ anomaly (°C)", fontsize=7.4, color="#A81E17")
-    ax_a.tick_params(axis="y", colors="#A81E17")
-    ax_a.set_title("Multi-decadal divergence of winter–spring warming vs. pre-cast 5-d summer heatwaves",
-                   fontsize=8.0, fontweight="bold", loc="left", pad=5)
-
-    # Secondary axis: pre-cast 30-d 5-day heatwave days (blue)
-    ax_a2 = ax_a.twinx()
-    ax_a2.spines["top"].set_visible(False)
-    ax_a2.spines["right"].set_color("#2B6EA6")
-    ax_a2.fill_between(yrs, np.maximum(0, ann["hw_m"] - 0.5 * ann["hw_sd"]), ann["hw_m"] + 0.5 * ann["hw_sd"],
-                       color="#3A86C8", alpha=0.14, zorder=1)
-    ax_a2.plot(yrs, ann["hw_m"], color="#2B6EA6", lw=1.25, marker="s", markersize=3.2,
-               label="Pre-cast 30-d HW days (d)", zorder=3)
-    sl_h, ic_h, _, p_h, _ = stats.linregress(yrs, ann["hw_m"])
-    ax_a2.plot(yrs, ic_h + sl_h * yrs, color="#1B5282", lw=1.05, ls="--", zorder=4)
-    ax_a2.set_ylim(-0.5, 11.4)
-    ax_a2.set_ylabel("Pre-cast 5-d HW exposure (days)", fontsize=7.2, color="#1B5282")
-    ax_a2.tick_params(axis="y", colors="#1B5282", labelsize=7.0)
-
-    # Trend annotations (exact OLS slopes!)
-    st_t = "***" if p_t < 0.001 else ("**" if p_t < 0.01 else ("*" if p_t < 0.05 else "n.s."))
-    st_h = "***" if p_h < 0.001 else ("**" if p_h < 0.01 else ("*" if p_h < 0.05 else "n.s."))
-    ax_a.text(0.985, 0.95, f"Wint–Spr $T_{{air}}$: {sl_t*10:+.2f} °C dec$^{{-1}}$ ({st_t})",
-              transform=ax_a.transAxes, ha="right", va="top", fontsize=6.5, fontweight="bold", color="#A81E17",
-              bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.86))
-    ax_a.text(0.985, 0.84, f"Pre-cast HW5: {sl_h*10:+.2f} d dec$^{{-1}}$ ({st_h})",
-              transform=ax_a.transAxes, ha="right", va="top", fontsize=6.5, fontweight="bold", color="#1B5282",
-              bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.86))
-
-    # Embedded Regional Inset Maps in top-left whitespace (Image 4a style: US Phase-1 + Europe Probe!)
-    ins_us = ax_a.inset_axes([0.02, 0.57, 0.25, 0.39], projection=ccrs.PlateCarree())
-    style_regional_ax(ins_us, [-102, -74, 38, 50], states=False, show_labels=False)
-    p1_us = p1[p1["network"].isin(["NTL_LTER_WI", "US_L1_Midwest"])].drop_duplicates("physical_lake_id")
-    ins_us.scatter(p1_us["lon"], p1_us["lat"], s=16, c="#C02920", edgecolors="white", lw=0.3,
-                   transform=ccrs.PlateCarree(), zorder=5)
-    ins_us.text(0.05, 0.08, "US Primary", transform=ins_us.transAxes, fontsize=5.3, fontweight="bold",
-                color="#222222", bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.85))
-
-    ins_eu = ax_a.inset_axes([0.29, 0.57, 0.23, 0.39], projection=ccrs.PlateCarree())
-    style_regional_ax(ins_eu, [4, 33, 45, 71], states=False, show_labels=False)
-    eu_lks = probe[probe["network"].isin(["SYKE_Finland", "Eawag_Swiss"])].drop_duplicates("lake_id")
-    ins_eu.scatter(eu_lks["lon"], eu_lks["lat"], s=9, c="#2B6EA6", edgecolors="white", lw=0.22,
-                   transform=ccrs.PlateCarree(), zorder=5)
-    ins_eu.text(0.05, 0.85, "Europe Probe", transform=ins_eu.transAxes, fontsize=5.3, fontweight="bold",
-                color="#222222", bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none", alpha=0.85))
-
-    # Panel b: Exact small-cluster |t_CR1| from exp4_empirical_and_registry.json (no 1.96 CI inversion!)
-    ax_b = fig.add_subplot(gs_r1[1])
-    panel_tag(ax_b, "b", x=-0.16, y=1.05, fontsize=10.5)
-    exp4_path = os.path.join(DATA_DIR, "ng95_empirical_hardening_summary.json")
-    exp4 = json.load(open(exp4_path))
-    p1h = exp4["phase1_hardening"]["endpoints"]
-
-    def get_exact_t(k_e4):
-        d = p1h[k_e4]
-        obj = d["pooled"] if "pooled" in d else d
-        return abs(float(obj["t"])), float(obj["p"]), float(obj["t_crit_05"]), int(obj["df"]), float(d["fdr_q"])
-
-    exact_b = [
-        ("Deep $Q_h$\n(+10 d ice)", get_exact_t("ls_qh_mjm2__iceoff_doy"), "#D55E00"),
-        ("Spring DO\n(+10 d ice)", get_exact_t("spring_do_bot__iceoff_doy"), "#0072B2"),
-        ("AFT anoxia\n(+10 d ice)", get_exact_t("aft_anoxia_onset"), "#7E57C2"),
-        ("Surf. $T_{surf}$\n(5-d HW)", get_exact_t("aug_t_surf__hw5_prev14_aug_t_obs"), "#E69F00"),
-        ("Min DO$_{bot}$\n(5-d HW)", get_exact_t("ls_do_bot_min__hw5_jun1_to_ls_min"), "#56B4E9"),
+    # ------------------------------------------------------------------
+    # Panel a: Global Robinson Map of Strictly Deduplicated Multi-Decadal Lakes
+    # ------------------------------------------------------------------
+    ax_a = fig.add_subplot(gs[0, 0], projection=ccrs.Robinson())
+    style_robinson_ax(ax_a, show_labels=False)
+    panel_tag(ax_a, "a", x=-0.03, y=1.05)
+    ax_a.set_title(
+        f"Deduplicated empirical panel (N = {emp['n_total_dedup_summer_lakes_5yr']} lakes; {emp['n_total_dedup_summer_lakeyears']:,} lake-yr)",
+        loc="left", pad=8,
+    )
+    reg_cfg = [
+        ("Arctic_Subarctic", "Arctic / Subarctic", "#0072B2", "o"),
+        ("Temperate_Boreal_Ice", "Temperate–Boreal (ice)", "#E69F00", "o"),
+        ("High_Alpine_Ice", "High-Alpine (ice)", "#7E57C2", "D"),
+        ("Warm_Monomictic_Marginal", "Warm-Monomictic (8 nations)", "#D55E00", "^"),
     ]
-    xb = np.arange(len(exact_b))
-    for i, (lb, (tv, pv, tc, df_i, qv), col) in enumerate(exact_b):
-        ax_b.bar(i, tv, width=0.58, color=col, edgecolor="#222222", linewidth=0.5, alpha=0.90)
-        sig = "***" if pv < 0.001 else ("**" if pv < 0.01 else ("*" if pv < 0.05 else "n.s."))
-        ax_b.text(i, tv + 0.16, f"{tv:.1f}\n({sig})", ha="center", va="bottom", fontsize=5.7, fontweight="bold", color="#111111")
-        ax_b.plot([i - 0.30, i + 0.30], [tc, tc], color="#111111", lw=1.0, ls="--", zorder=5)
-    ax_b.text(4.42, 4.35, "dashed = exact $t_{0.05,G-1}$", ha="right", va="bottom", fontsize=5.8, color="#333333")
-    ax_b.set_xticks(xb)
-    ax_b.set_xticklabels([e[0] for e in exact_b], fontsize=5.6)
-    ax_b.set_ylim(0, max(e[1][0] for e in exact_b) * 1.24)
-    ax_b.set_ylabel("Exact lake-clustered $|t_{CR1}|$", fontsize=7.1)
-    ax_b.set_title("Primary 16-lake physical separation", fontsize=7.8, fontweight="bold", loc="left", pad=5)
+    for rk, lab, col, mk in reg_cfg:
+        sub = lakes_u[lakes_u["regime"] == rk]
+        if len(sub) == 0:
+            continue
+        sz = np.clip(18 + 0.9 * sub["n_yrs"], 20, 56) if rk != "Warm_Monomictic_Marginal" else np.clip(36 + 1.4 * sub["n_yrs"], 42, 85)
+        ax_a.scatter(
+            sub["lon"], sub["lat"], s=sz, c=col, marker=mk, alpha=0.86,
+            edgecolors="#1A1A1A", linewidths=0.45, transform=ccrs.PlateCarree(),
+            zorder=5 if rk == "Warm_Monomictic_Marginal" else 4,
+            label=f"{lab} (n={len(sub)})",
+        )
+    ax_a.legend(loc="lower center", bbox_to_anchor=(0.50, -0.17), ncol=2, frameon=True,
+                facecolor="white", edgecolor="#BBBBBB", framealpha=0.96, handletextpad=0.35, columnspacing=0.9)
 
-    # ================= ROW 2: EXACT LAKE-CR1 FOREST (c) + SPRING DO VS SOLUBILITY (d) =================
-    gs_r2 = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs_outer[1], width_ratios=[1.15, 1.15], wspace=0.26)
+    # ------------------------------------------------------------------
+    # Panel b: Phase 1 Spring Ventilation Gate (True cast count — ZERO Swiss lakes!)
+    # ------------------------------------------------------------------
+    ax_b = fig.add_subplot(gs[0, 1])
+    panel_tag(ax_b, "b", x=-0.24, y=1.05)
+    n_spr_casts = int(emp["n_spring_panel_casts_sum"])
+    n_spr_lakes = int(emp["n_spring_panel_lakes_5yr"])
+    ax_b.set_title(f"Phase 1: Spring DO vs. winter–spring air T\n({n_spr_casts:,} casts; {n_spr_lakes} non-Swiss lakes)", loc="left", pad=8)
 
-    # Panel c: Exact signed lake-CR1 t-ratios with endpoint-specific t_{G-1} & FDR q-values!
-    ax_c = fig.add_subplot(gs_r2[0])
-    panel_tag(ax_c, "c", x=-0.16, y=1.06, fontsize=10.5)
-    c_items = [
-        ("spring_do_bot__iceoff_doy", "Earlier ice-off → Spring DO$_{bot}$ (G=15)", "#0072B2"),
-        ("spring_do_sat_bot__iceoff_doy", "Earlier ice-off → Spring O$_2$ sat. (G=13)", "#56B4E9"),
-        ("spring_do_csat_bot__iceoff_doy", "Earlier ice-off → Thermal $C_{sat}(T)$ (G=13)", "#777777"),
-        ("ls_qh_mjm2__iceoff_doy", "Earlier ice-off → Late-sum. $Q_h$ (G=13)", "#D55E00"),
-        ("ls_t_bot__iceoff_doy", "Earlier ice-off → Late-sum. $T_{bot}$ (G=13)", "#E69F00"),
-        ("aft_anoxia_onset", "Earlier ice-off → AFT anoxia onset (G=16)", "#7E57C2"),
-        ("aug_t_surf__hw5_prev14_aug_t_obs", "5-d HW (prev 14 d) → Surface $T_{surf}$ (G=13)", "#CC79A7"),
-        ("ls_do_bot_min__hw5_jun1_to_ls_min", "5-d HW (Jun–min) → Min DO$_{bot}$ (G=15)", "#4C78A8"),
+    b_keys = [
+        ("SPRING_DO_Seasonal_Ice_ALL", "Seasonal-Ice\n(all)", "#0072B2"),
+        ("SPRING_DO_Seasonal_Ice_LEAVE_WISCONSIN_OUT", "Seasonal-Ice\n(Leave-WI-Out)", "#56B4E9"),
+        ("SPRING_DO_Warm_Monomictic_NO_SWISS", "Warm-Monomictic\n(no Swiss)", "#D55E00"),
+        ("SPRING_DO_Warm_Monomictic_DEEP15m_NO_CH", "Warm-Mono. deep\n(≥15 m, no CH)", "#8B2500"),
     ]
-    yc = np.arange(len(c_items))[::-1]
-    ax_c.axvline(0.0, color="#222222", lw=0.75, ls="-")
-    for yi, (key, lbl, col) in zip(yc, c_items):
-        d = p1h[key]
-        obj = d["pooled"] if "pooled" in d else d
-        t_val = float(obj["t"])
-        tc = float(obj["t_crit_05"])
-        p_v = float(obj["p"])
-        q_v = float(d["fdr_q"])
-        # Endpoint-specific exact small-cluster null band [-t_{G-1}, +t_{G-1}]
-        ax_c.barh(yi, 2 * tc, left=-tc, height=0.68, color="#E8ECF0", edgecolor="none", zorder=0)
-        ax_c.hlines(yi, 0, t_val, color=col, lw=2.0, zorder=3)
-        ax_c.scatter([t_val], [yi], s=32, c=col, edgecolors="#111111", linewidths=0.45, zorder=4)
-        p_str = f"P={p_v:.1e}" if p_v < 0.001 else f"P={p_v:.3f}"
-        q_str = f"q={q_v:.3f}" if q_v >= 0.001 else f"q={q_v:.1e}"
-        ha_s = "left" if t_val >= 0 else "right"
-        off = 0.25 if t_val >= 0 else -0.25
-        ax_c.text(t_val + off, yi, f"{p_str} ({q_str})", va="center", ha=ha_s, fontsize=5.1, color="#111111")
+    y_pos = np.arange(len(b_keys))
+    b_labels = []
+    ax_b.axvline(0.0, color="#444444", lw=1.0, ls="--", zorder=1)
+    for yi, (tk, lab, col) in enumerate(b_keys):
+        r = reg_map[tk]
+        b_labels.append(f"{lab}\n(n={r['n_lakes']}, {r['n_clusters']} tiles)")
+        b, se = r["beta"], r["se_cr1"]
+        ci95 = 1.96 * se
+        ax_b.errorbar(b, yi, xerr=ci95, fmt="o", color=col, ecolor=col, elinewidth=2.2,
+                      capsize=4.5, capthick=1.6, markersize=8.5, markeredgecolor="#111111", markeredgewidth=0.7, zorder=4)
+        ax_b.text(b, yi - 0.30, f"{b:+.3f} (p_WCB={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
+    ax_b.set_yticks(y_pos)
+    ax_b.set_yticklabels(b_labels)
+    ax_b.invert_yaxis()
+    ax_b.set_xlim(-0.68, 0.28)
+    ax_b.set_ylim(len(b_keys) + 0.72, -0.78)
+    ax_b.set_xlabel(r"Within-lake FE slope $\partial\mathrm{DO}_{\mathrm{spring}}/\partial T_{\mathrm{win-spr}}$ (mg L$^{-1}$ °C$^{-1}$)")
+    ax_b.grid(axis="x", ls=":", color="#CCCCCC", alpha=0.8)
+    i1 = int_map["INTERACT_SPRING_WarmNoCH_vs_SeasonalIce"]
+    i2 = int_map["INTERACT_SPRING_WarmNoCH_vs_SeasonalIceNoWI"]
+    ax_b.text(
+        0.02, 0.03,
+        f"Joint clustered interaction (Warm-NoCH vs Ice):\n"
+        f"All Ice: Δβ={i1['diff_beta']:+.3f} (p_WCB={i1['p_wcb']:.4f})\n"
+        f"Leave-WI-Out: Δβ={i2['diff_beta']:+.3f} (p_WCB={i2['p_wcb']:.4f})",
+        transform=ax_b.transAxes, ha="left", va="bottom",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#FFF8F0", ec="#D55E00", lw=0.9),
+    )
+
+    # ------------------------------------------------------------------
+    # Panel c: Phase 2 Late-Summer Bottom DO Sensitivity (CR1 & WCB P both reported!)
+    # ------------------------------------------------------------------
+    ax_c = fig.add_subplot(gs[1, 0])
+    panel_tag(ax_c, "c", x=-0.28, y=1.05)
+    ax_c.set_title("Phase 2: Late-summer bottom DO & Leave-CH-Out", loc="left", pad=8)
+
+    c_keys = [
+        ("ALL_Arctic_Subarctic", "Arctic / Subarctic", "#0072B2"),
+        ("ALL_Temperate_Boreal_Ice", "Temperate–Boreal Ice", "#E69F00"),
+        ("ALL_Warm_Monomictic", "Warm-Monomictic ALL", "#D55E00"),
+        ("Warm_Monomictic_LEAVE_SWITZERLAND_OUT", "Warm-Mono. No-CH", "#CC79A7"),
+        ("Warm_Monomictic_DEEP_15m_NO_CH", "Warm-Mono. ≥15 m No-CH", "#8B2500"),
+    ]
+    yc = np.arange(len(c_keys))
+    c_labels = []
+    ax_c.axvline(0.0, color="#444444", lw=1.0, ls="--", zorder=1)
+    for yi, (tk, lab, col) in enumerate(c_keys):
+        r = reg_map[tk]
+        c_labels.append(f"{lab}\n(n={r['n_lakes']}, {r['n_clusters']} tiles)")
+        b, se = r["beta"], r["se_cr1"]
+        ci95 = 1.96 * se
+        ax_c.errorbar(b, yi, xerr=ci95, fmt="s", color=col, ecolor=col, elinewidth=2.2,
+                      capsize=4.5, capthick=1.6, markersize=8.0, markeredgecolor="#111111", markeredgewidth=0.7, zorder=4)
+        ax_c.text(b, yi - 0.30, f"{b:+.3f} (CR1={r['p_cr1']:.3f}; WCB={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
     ax_c.set_yticks(yc)
-    ax_c.set_yticklabels([x[1] for x in c_items], fontsize=6.1)
-    ax_c.set_xlim(-6.2, 11.4)
-    ax_c.set_xlabel("Exact signed lake-clustered $t_{CR1}$ (grey = endpoint $|t| < t_{0.05,G-1}$)", fontsize=6.8)
-    ax_c.set_title("Two-stage empirical signature vs. solubility & 5-d HW (FDR-adjusted)", fontsize=7.5, fontweight="bold", loc="left", pad=5)
+    ax_c.set_yticklabels(c_labels)
+    ax_c.invert_yaxis()
+    ax_c.set_xlim(-0.42, 0.14)
+    ax_c.set_ylim(len(c_keys) + 0.72, -0.78)
+    ax_c.set_xlabel(r"Within-lake FE slope $\partial\mathrm{DO}_{\mathrm{summer}}/\partial T_{\mathrm{win-spr}}$ (mg L$^{-1}$ °C$^{-1}$)")
+    ax_c.grid(axis="x", ls=":", color="#CCCCCC", alpha=0.8)
+    isum = int_map["INTERACT_SUMMER_Warm_vs_Arctic"]
+    ax_c.text(
+        0.02, 0.03,
+        f"Joint Warm vs. Arctic: Δβ={isum['diff_beta']:+.3f}, p_CR1={isum['p_cr1']:.4f}, p_WCB={isum['p_wcb']:.4f}",
+        transform=ax_c.transAxes, ha="left", va="bottom",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#F4F8FC", ec="#0072B2", lw=0.9),
+    )
 
-    # Panel d: Spring DO vs Thermal Solubility C_sat(T) across 16 primary lakes (EXACT full-network & matched stats!)
-    ax_d = fig.add_subplot(gs_r2[1])
-    panel_tag(ax_d, "d", x=-0.14, y=1.06, fontsize=10.5)
-    sp_df = p1[(p1["network_role"] == "temperate_boreal_primary") & p1["spring_do_bot"].notna() & p1["spring_do_csat_bot"].notna()].copy()
-    sp_df["io_anom"] = sp_df["iceoff_doy"] - sp_df.groupby("physical_lake_id")["iceoff_doy"].transform("mean")
-    norm_io = TwoSlopeNorm(vmin=-20, vcenter=0.0, vmax=20)
-    # Reversed diverging cmap so negative io_anom (earlier ice-off) maps to BLUE and positive (later) to VERMILION!
-    sc_d = ax_d.scatter(sp_df["spring_do_csat_bot"], sp_df["spring_do_bot"], s=22,
-                        c=sp_df["io_anom"].clip(-20, 20), cmap=CMAP_DIV_O2.reversed(), norm=norm_io,
-                        edgecolors="#222222", linewidths=0.3, alpha=0.86, zorder=4)
-    lims = [8.0, 14.2]
-    ax_d.plot(lims, lims, color="#222222", lw=1.0, ls="--", zorder=3, label="100% saturation ($\\mathrm{DO} = C_{sat}$)")
-    ax_d.fill_between(lims, [0, 0], lims, color="#FDF3F2", alpha=0.35, zorder=0)
-    cb_d = fig.colorbar(sc_d, ax=ax_d, orientation="vertical", fraction=0.048, pad=0.03)
-    cb_d.set_label("Ice-off anomaly (d;\nblue = earlier)", fontsize=6.5)
-    cb_d.set_ticks([-20, -10, 0, 10, 20]); cb_d.ax.tick_params(labelsize=6.1)
-    ax_d.set_xlim(9.5, 13.8)
-    ax_d.set_ylim(0.5, 14.5)
-    ax_d.set_xlabel("Thermal O$_2$ solubility $C_{sat}(T_{bot})$ (mg L$^{-1}$)", fontsize=7.1)
-    ax_d.set_ylabel("Observed spring bottom DO (mg L$^{-1}$)", fontsize=7.1)
-    ax_d.set_title(f"Spring ventilation shortfall vs. solubility ({len(sp_df)} paired obs.)", fontsize=7.6, fontweight="bold", loc="left", pad=5)
-    sp_full = p1h["spring_do_bot__iceoff_doy"]["pooled"]
-    sp_mat = exp4["phase1_hardening"]["matched_spring_246"]
-    ax_d.text(0.035, 0.05,
-              f"Earlier ice-off (+10 d), full network:\n"
-              f"  Spring DO (n={sp_full['n']}): {sp_full['beta']:+.3f} mg L$^{{-1}}$ (P={sp_full['p']:.3f})\n"
-              f"  Matched (n={sp_mat['spring_do']['n']}): DO {sp_mat['spring_do']['beta']:+.3f} (P={sp_mat['spring_do']['p']:.3f})\n"
-              f"  Thermal $C_{{sat}}$ (n={sp_mat['spring_csat']['n']}): {sp_mat['spring_csat']['beta']:+.4f} (P={sp_mat['spring_csat']['p']:.3f})",
-              transform=ax_d.transAxes, ha="left", va="bottom", fontsize=5.4,
-              bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#888888", lw=0.45, alpha=0.93))
-    ax_d.legend(loc="upper left", fontsize=6.2)
+    # ------------------------------------------------------------------
+    # Panel d: Spring-to-Summer Carryover (explicitly distinguish plotted 2-regime subset vs full archive!)
+    # ------------------------------------------------------------------
+    ax_d = fig.add_subplot(gs[1, 1])
+    panel_tag(ax_d, "d", x=-0.18, y=1.05)
+    n_co_all_lakes = int(df_co["canonical_id"].nunique())
+    n_co_all_ly = int(len(df_co))
+    sub_2reg = df_co[df_co["regime"].isin(["Temperate_Boreal_Ice", "Warm_Monomictic_Marginal"])]
+    n_co_2_lakes = int(sub_2reg["canonical_id"].nunique())
+    n_co_2_ly = int(len(sub_2reg))
+    ax_d.set_title(
+        f"Spring-to-summer DO carryover\n(plotted {n_co_2_lakes} lakes, {n_co_2_ly:,} ly; full archive {n_co_all_lakes})",
+        loc="left", pad=8,
+    )
 
-    # ================= ROW 3: REPAIRED 139-LAKE CROSS-REGIME PROBE (Image 5 style!) =================
-    gs_r3 = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=gs_outer[2], width_ratios=[1.15, 1.0, 1.15], wspace=0.22)
+    df_co["d_spr"] = df_co["do_bot_spr"] - df_co.groupby("canonical_id")["do_bot_spr"].transform("mean")
+    df_co["d_sum"] = df_co["DO_mgL_BOT"] - df_co.groupby("canonical_id")["DO_mgL_BOT"].transform("mean")
 
-    # Compute per-lake within-lake slope of summer do_bot vs t_ws_precast (for lakes with >=6 yrs!)
-    lk_slopes = []
-    for lid, grp in probe.groupby("lake_id"):
-        g = grp.dropna(subset=["do_bot", "t_ws_precast"])
-        if len(g) >= 6 and g["t_ws_precast"].std() > 0.2:
-            sl = stats.linregress(g["t_ws_precast"], g["do_bot"]).slope
-            lk_slopes.append(dict(
-                lake_id=lid, lat=g["lat"].iloc[0], lon=g["lon"].iloc[0],
-                z=g["z_station_m"].median(), regime=g["regime"].iloc[0],
-                network=g["network"].iloc[0], beta_ws=sl, n=len(g),
-            ))
-    df_sl = pd.DataFrame(lk_slopes)
+    x_grid = np.linspace(-3.5, 3.5, 100)
+    for rk, reg_key, col, lab_base in [
+        ("Temperate_Boreal_Ice", "CARRYOVER_dDOsum_dDOspr_Temperate_Boreal_Ice", "#0072B2", "Temperate–Boreal Ice"),
+        ("Warm_Monomictic_Marginal", "CARRYOVER_dDOsum_dDOspr_Warm_Monomictic_Marginal", "#D55E00", "Warm-Monomictic"),
+    ]:
+        sub = df_co[df_co["regime"] == rk]
+        r = reg_map[reg_key]
+        assert int(sub["canonical_id"].nunique()) == int(r["n_lakes"]), (
+            f"Carryover plotted/fitted mismatch for {rk}: {sub['canonical_id'].nunique()} vs {r['n_lakes']}"
+        )
+        ax_d.scatter(sub["d_spr"], sub["d_sum"], s=9, c=col, alpha=0.14, edgecolors="none", zorder=2)
+        bins = np.linspace(-3.0, 3.0, 9)
+        bx, by, bse = [], [], []
+        for b0, b1 in zip(bins[:-1], bins[1:]):
+            g = sub[(sub["d_spr"] >= b0) & (sub["d_spr"] < b1)]
+            if len(g) >= 8:
+                bx.append(g["d_spr"].mean())
+                by.append(g["d_sum"].mean())
+                bse.append(g["d_sum"].std() / np.sqrt(len(g)))
+        ax_d.errorbar(bx, by, yerr=np.array(bse) * 1.96, fmt="o", color=col, ecolor=col,
+                      markersize=6.2, markeredgecolor="#111111", markeredgewidth=0.6, elinewidth=1.4, capsize=3.0, zorder=5)
+        sl, se = r["beta"], r["se_cr1"]
+        ax_d.plot(x_grid, sl * x_grid, color=col, lw=2.4, zorder=4,
+                  label=f"{lab_base} (n={r['n_lakes']}): {sl:+.3f} ± {se:.3f}")
+        ax_d.fill_between(x_grid, (sl - 1.96 * se) * x_grid, (sl + 1.96 * se) * x_grid, color=col, alpha=0.14, zorder=3)
 
-    # Panel e: Fennoscandia + Alps Regional Probe Map (color = beta_ws, size = depth z!)
-    ax_e = fig.add_subplot(gs_r3[0], projection=ccrs.PlateCarree())
-    style_regional_ax(ax_e, [4, 33, 45, 71], states=False, show_labels=True, label_size=5.6)
-    panel_tag(ax_e, "e", x=-0.10, y=1.05, fontsize=10.5)
-    ax_e.set_title("European probe ($\\beta_{WS}$ & depth)", fontsize=7.6, fontweight="bold", loc="left", pad=4)
-    eu_sl = df_sl[df_sl["network"].isin(["SYKE_Finland", "Eawag_Swiss"])]
-    norm_b = TwoSlopeNorm(vmin=-0.8, vcenter=0.0, vmax=0.8)
-    sz_eu = 12 + 34 * np.clip(np.log10(eu_sl["z"].clip(5, 250)) - 0.7, 0.0, 1.7)
-    sc_e = ax_e.scatter(eu_sl["lon"], eu_sl["lat"], s=sz_eu, c=eu_sl["beta_ws"].clip(-0.8, 0.8),
-                        cmap=CMAP_DIV_O2, norm=norm_b, edgecolors="#1A1A1A", linewidths=0.35,
-                        alpha=0.90, transform=ccrs.PlateCarree(), zorder=5)
-    # Dashed regional callout boxes like Image 5a!
-    ax_e.add_patch(plt.Rectangle((5.5, 45.7), 4.8, 2.2, fill=False, ec="#B8332A", lw=0.85, ls="--", transform=ccrs.PlateCarree(), zorder=6))
-    ax_e.text(10.8, 46.8, "Swiss Alps\n(Warm-Mono)", fontsize=5.4, fontweight="bold", color="#9E221A", va="center", transform=ccrs.PlateCarree())
-    ax_e.add_patch(plt.Rectangle((19.5, 60.0), 11.5, 10.2, fill=False, ec="#1B7898", lw=0.85, ls="--", transform=ccrs.PlateCarree(), zorder=6))
-    ax_e.text(19.0, 68.5, "Finland\n(Arctic/Bor)", fontsize=5.4, fontweight="bold", color="#155A73", ha="right", va="top", transform=ccrs.PlateCarree())
-    cb_e = fig.colorbar(sc_e, ax=ax_e, orientation="horizontal", fraction=0.055, pad=0.11, aspect=24, extend="both")
-    cb_e.set_label("Per-lake $\\beta_{WS}$ (mg L$^{-1}$ °C$^{-1}$)", fontsize=6.0)
-    cb_e.set_ticks([-0.8, -0.4, 0, 0.4, 0.8]); cb_e.ax.tick_params(labelsize=5.6)
+    ax_d.axhline(0.0, color="#666666", lw=0.8, ls=":")
+    ax_d.axvline(0.0, color="#666666", lw=0.8, ls=":")
+    ax_d.set_xlim(-3.5, 3.5)
+    ax_d.set_ylim(-2.5, 2.5)
+    ax_d.set_xlabel(r"Within-lake spring bottom DO anomaly $\Delta\mathrm{DO}_{\mathrm{spring}}$ (mg L$^{-1}$)")
+    ax_d.set_ylabel(r"Late-summer bottom DO anomaly $\Delta\mathrm{DO}_{\mathrm{summer}}$ (mg L$^{-1}$)")
+    ax_d.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#BBBBBB", framealpha=0.94)
+    co_rat = float(emp["carryover_ratio_warm_to_ice"])
+    co_ci = emp["carryover_ratio_95ci"]
+    ico = int_map["INTERACT_CARRYOVER_Warm_vs_TempBor"]
+    ax_d.text(
+        0.97, 0.04,
+        f"Ratio = {co_rat:.2f}× (95% CI: {co_ci[0]:.2f}–{co_ci[1]:.2f})\n"
+        f"Joint diff p_WCB = {ico['p_wcb']:.3f}\n"
+        f"(both within-regime p_WCB ≤ 0.001)",
+        transform=ax_d.transAxes, ha="right", va="bottom", fontweight="bold", color="#D55E00",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#FFF8F0", ec="#D55E00", lw=0.9),
+    )
 
-    # Panel f: Pooled Mixed-Effect Cross-Regime Slopes + Significance Brackets (Image 5c style!)
-    ax_f = fig.add_subplot(gs_r3[1])
-    panel_tag(ax_f, "f", x=-0.20, y=1.05, fontsize=10.5)
-    m_full = pr_sum["models"]["full_rel_depth"]
-    reg_f = [
-        ("Arctic_Subarctic", "Cold-Boreal\n& Arctic", REGIME_COLORS["Arctic_Subarctic_Short_Isolation"]),
-        ("Temperate_Boreal_Ice", "Temp.–\nBoreal", REGIME_COLORS["Temperate_Boreal_Seasonal_Ice"]),
-        ("Warm_Monomictic_Marginal", "Warm-\nMono.", REGIME_COLORS["Marginal_Ice_Warm_Monomictic"]),
-    ]
-    xf = np.arange(len(reg_f))
-    ax_f.axhline(0.0, color="#222222", lw=0.75, ls="--")
-    for i, (rk, lbl, col) in enumerate(reg_f):
-        rd = m_full["regimes"][rk]
-        sl, se = float(rd["slope"]), float(rd["se_series"])
-        tc_f = float(stats.t.ppf(0.975, df=max(int(rd["n_series"]) - 1, 1)))
-        ax_f.bar(i, sl, width=0.52, color=col, alpha=0.82, edgecolor="#1A1A1A", lw=0.55, zorder=3)
-        ax_f.errorbar(i, sl, yerr=tc_f * se, fmt="none", ecolor="#111111", elinewidth=1.25, capsize=3.0, zorder=4)
-        ax_f.text(i, sl - tc_f * se - 0.032 if sl < 0 else sl + tc_f * se + 0.02,
-                  f"n={rd['n_lakes']}\n({rd['n_ly']} ly)", ha="center", va="top" if sl < 0 else "bottom",
-                  fontsize=6.1, color="#222222")
-    # Significance brackets (exact series-clustered p!)
-    ax_f.plot([0, 0, 2, 2], [0.14, 0.175, 0.175, 0.14], color="#111111", lw=0.8)
-    ax_f.text(1.0, 0.18, "Warm − Cold = −0.253**\n(p = 0.0029; wild boot p = 0.022)",
-              ha="center", va="bottom", fontsize=6.0, fontweight="bold", color="#8B1A1A")
-    ax_f.set_xticks(xf)
-    ax_f.set_xticklabels([r[1] for r in reg_f], fontsize=6.8, fontweight="bold")
-    ax_f.set_ylim(-0.62, 0.32)
-    ax_f.set_ylabel("Summer DO$_{bot}$ slope $\\beta_{WS}$ (mg L$^{-1}$ °C$^{-1}$)", fontsize=7.1)
-    ax_f.set_title("139-lake cross-regime slope (exact $t_{G-1}$ CI)", fontsize=7.5, fontweight="bold", loc="left", pad=4)
-
-    # Panel g: Specification, Multi-Cast, Swiss-Removed & Solubility Audit (ZERO hiding; exact t_{G-1} CIs!)
-    ax_g = fig.add_subplot(gs_r3[2])
-    panel_tag(ax_g, "g", x=-0.20, y=1.05, fontsize=10.5)
-    ws_p = pr_sum["warm_spring_strict_precast"]
-    pr_s = exp4["probe_139_hardening"]["sensitivity"]
-    tc_ws_do = float(stats.t.ppf(0.975, df=max(int(ws_p["warm_t_ws_precast__do_bot"].get("G", 10)) - 1, 1)))
-    tc_ws_cs = float(stats.t.ppf(0.975, df=max(int(ws_p["warm_t_ws_precast__c_sat_bot"].get("G", 10)) - 1, 1)))
-    g_items = [
-        ("Full 139-lake\n(Warm − Cold)", m_full["Warm_minus_Arctic"]["diff"], m_full["Warm_minus_Arctic"]["ci95"], "#D55E00"),
-        ("Multi-cast ≥2\n(n=915 ly)", pr_s["multi_cast_only_ge2"]["Warm_minus_Arctic"]["diff"], pr_s["multi_cast_only_ge2"]["Warm_minus_Arctic"]["ci95"], "#0072B2"),
-        ("Strict ≥85% z\n(Warm − Cold)", pr_sum["models"]["strict_85pct_synced"]["Warm_minus_Arctic"]["diff"], pr_sum["models"]["strict_85pct_synced"]["Warm_minus_Arctic"]["ci95"], "#E69F00"),
-        ("Common 2000–25\n(Warm − Cold)", pr_sum["models"]["common_2000_2025_rel_depth"]["Warm_minus_Arctic"]["diff"], pr_sum["models"]["common_2000_2025_rel_depth"]["Warm_minus_Arctic"]["ci95"], "#7E57C2"),
-        ("Swiss removed\n(7 non-CH warm)", pr_sum["models"]["swiss_removed_full_rel_depth"]["Warm_minus_Arctic"]["diff"], pr_sum["models"]["swiss_removed_full_rel_depth"]["Warm_minus_Arctic"]["ci95"], "#777777"),
-        ("Warm spring DO\n(pre-cast $T_{WS}$)", float(ws_p["warm_t_ws_precast__do_bot"]["slope"]),
-         [float(ws_p["warm_t_ws_precast__do_bot"]["slope"]) - tc_ws_do * float(ws_p["warm_t_ws_precast__do_bot"]["se"]),
-          float(ws_p["warm_t_ws_precast__do_bot"]["slope"]) + tc_ws_do * float(ws_p["warm_t_ws_precast__do_bot"]["se"])], "#B8332A"),
-        ("Warm spring $C_{sat}$\n(solubility only)", float(ws_p["warm_t_ws_precast__c_sat_bot"]["slope"]),
-         [float(ws_p["warm_t_ws_precast__c_sat_bot"]["slope"]) - tc_ws_cs * float(ws_p["warm_t_ws_precast__c_sat_bot"]["se"]),
-          float(ws_p["warm_t_ws_precast__c_sat_bot"]["slope"]) + tc_ws_cs * float(ws_p["warm_t_ws_precast__c_sat_bot"]["se"])], "#555555"),
-    ]
-
-    yg = np.arange(len(g_items))[::-1]
-    ax_g.axvline(0.0, color="#222222", lw=0.75, ls="--")
-    for yi, (lbl, val, ci, col) in zip(yg, g_items):
-        lo, hi = float(ci[0]), float(ci[1])
-        lo_c, hi_c = max(lo, -0.95), min(hi, 0.72)
-        ax_g.errorbar(val, yi, xerr=[[max(0, val - lo_c)], [max(0, hi_c - val)]], fmt="o", color=col, ecolor=col,
-                      elinewidth=1.25, capsize=2.4, markersize=4.6, zorder=4)
-        if "Swiss" in lbl:
-            ax_g.text(val, yi + 0.16, f"{val:+.2f} (n.s., CI clipped)", va="bottom", ha="center", fontsize=5.6, fontweight="bold", color=col)
-        else:
-            ax_g.text(lo_c - 0.025, yi, f"{val:+.2f}", va="center", ha="right", fontsize=6.0, fontweight="bold", color=col)
-    ax_g.set_yticks(yg)
-    ax_g.set_yticklabels([x[0] for x in g_items], fontsize=6.1)
-    ax_g.set_xlim(-1.22, 0.76)
-    ax_g.set_xlabel("Slope / contrast (mg L$^{-1}$ °C$^{-1}$, exact $t_{G-1}$ 95% CI)", fontsize=6.9)
-    ax_g.set_title("Robustness, Swiss-removed & solubility audit", fontsize=7.3, fontweight="bold", loc="left", pad=4)
-
-    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig3_Empirical_MultiNetwork_Evidence"))
+    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig3_Empirical_MultiNetwork_Evidence"), dpi=350, min_print_pt=5.8)
 
 
 if __name__ == "__main__":

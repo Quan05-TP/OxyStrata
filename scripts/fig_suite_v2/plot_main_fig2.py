@@ -11,7 +11,7 @@ from matplotlib.colors import TwoSlopeNorm
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plot_style import (
-    WORK_DATA, OUT_MAIN, CMAP_TEMP, CMAP_DO, CMAP_DIV_O2, CMAP_DIV_T,
+    DATA_DIR, OUT_MAIN, CMAP_TEMP, CMAP_DO, CMAP_DIV_O2, CMAP_DIV_T,
     apply_nature_rc, panel_tag, save_pub_fig,
 )
 
@@ -30,8 +30,8 @@ def compute_zth(T_prof, z_vec):
 
 
 def main():
-    apply_nature_rc()
-    dat = np.load(os.path.join(WORK_DATA, "four_regime_profiles.npz"), allow_pickle=True)
+    apply_nature_rc(fig_w=13.2)
+    dat = np.load(os.path.join(DATA_DIR, "v6_focal_8basin_profiles.npz"), allow_pickle=True)
     lake_ids = list(dat["lake_ids"])
     combos = list(dat["combos"])
     doy = dat["doy_2019"]
@@ -55,9 +55,9 @@ def main():
     T_19   = dat["T_2019"]
     O_19   = dat["O_2019"]
 
-    fig = plt.figure(figsize=(12.2, 8.9))
+    fig = plt.figure(figsize=(13.2, 9.6))
     gs = gridspec.GridSpec(4, 5, width_ratios=[1, 1, 1, 1, 0.055], height_ratios=[1, 1, 1, 1],
-                           wspace=0.15, hspace=0.30, left=0.06, right=0.92, top=0.92, bottom=0.06)
+                           wspace=0.24, hspace=0.34, left=0.06, right=0.91, top=0.885, bottom=0.06)
 
     month_doys = [1, 60, 121, 182, 244, 305]
     month_lbls = ["Jan", "Mar", "May", "Jul", "Sep", "Nov"]
@@ -162,7 +162,7 @@ def main():
                  transform=ax2.transAxes, ha="right", va="bottom", fontsize=6.0, fontweight="bold",
                  color=sign_col, bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=sign_col, lw=0.55, alpha=0.93))
 
-        # ---- ROW 3: +6C 5-D SUMMER HEATWAVE (AUG 1-5, ZOOMED JUL 1 - OCT 1) ----
+        # ---- ROW 3: +6C 5-D SUMMER HEATWAVE (DOY 206-210 = JUL 25-29, ZOOMED JUL 1 - OCT 1) ----
         ax3 = fig.add_subplot(gs[3, col])
         m_hw = (doy >= 182) & (doy <= 274)
         D_hw, Z_hw = np.meshgrid(doy[m_hw], z, indexing="ij")
@@ -170,20 +170,21 @@ def main():
         im3 = ax3.pcolormesh(D_hw, Z_hw, dT_h[m_hw], cmap=CMAP_DIV_T, norm=norm_t, shading="gouraud", rasterized=True)
         mappables[3] = im3
         ax3.plot(doy[m_hw], zth_19[m_hw], color="#111111", lw=1.15, ls="--")
-        ax3.axvspan(213, 217, color="#D62728", alpha=0.14, zorder=4)
-        ax3.axvline(213, color="#9E1B1B", lw=0.65, ls=":")
-        ax3.axvline(217, color="#9E1B1B", lw=0.65, ls=":")
+        ax3.axvspan(206, 210, color="#D55E00", alpha=0.16, zorder=4)
+        ax3.axvline(206, color="#8B2500", lw=0.65, ls=":")
+        ax3.axvline(210, color="#8B2500", lw=0.65, ls=":")
         ax3.set_ylim(z_bot, z_top)
         ax3.set_xlim(182, 274)
-        ax3.set_xticks([182, 213, 244, 274])
-        ax3.set_xticklabels(["Jul 1", "Aug 1", "Sep 1", "Oct 1"], fontsize=6.6)
+        ax3.set_xticks([182, 213, 244])
+        ax3.set_xticklabels(["Jul 1", "Aug 1", "Sep 1"])
         panel_tag(ax3, row_letters[3][col], x=-0.10, y=1.04, fontsize=9.5)
         if col == 0:
             ax3.set_ylabel("+6 °C 5-d HW\nDepth (m)", fontsize=7.3, fontweight="bold")
-            ax3.text(219, z_top + 0.08 * (z_bot - z_top), "Aug 1–5\n+6 °C",
-                     ha="left", va="top", fontsize=5.5, fontweight="bold", color="#8B0000")
-        hw10 = (doy >= 213) & (doy <= 222)
-        dts = float(np.max(dT_h[hw10, 0]))
+            ax3.text(213, z_top + 0.36 * (z_bot - z_top), "Jul 25–29\n+6 °C",
+                     ha="left", va="top", fontsize=5.5, fontweight="bold", color="#8B2500",
+                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.85))
+        hw10 = (doy >= 206) & (doy <= 220)
+        dts = float(np.max(dT_h[(doy >= 206) & (doy <= 210), 0]))
         dtb = float(np.mean(dT_h[hw10][:, bot_m]))
         dob = float(np.mean(dO_h[hw10][:, bot_m]))
         ax3.text(0.97, 0.07, f"Peak $\\Delta T_{{surf}}$: +{dts:.1f}°C\n$\\Delta T_{{bot}}$: {dtb:+.2f}°C · $\\Delta$DO: {dob:+.3f}",

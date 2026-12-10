@@ -1,289 +1,206 @@
 #!/usr/bin/env python3
-"""Main Figure 4 (Upgraded Twin Ice-Free & Seasonally Ice-Covered CTD Validation + 7-Lake Audit):
-  - Panel a (Left 5-row): Ice-free Lake Murten (CH, 36 monthly CTD casts, 2021-2023, 0-44 m)
-    DO(z,t) In-situ vs Simstrat+AED2 vs GeoGate-Oxy (r_w20=0.00 parity) & |Error| carpets.
-  - Panel b (Center 5-row): Seasonally ice-covered True-Arctic Lake Pallasjarvi (FI, 68.03 N,
-    33 casts incl. under-ice, 2019-2023, 211 d ice) DO(z,t) In-situ vs Simstrat+AED2 vs GeoGate-Oxy
-    & |Error| carpets with ice-cover bars directly validating under-ice depletion & spring turnover!
-  - Panel c (Top-right): Complete transparent 7-lake zero-per-lake-calibration DO RMSE audit
-    (Murten, Biel, Thun, Aegeri + Pallasjarvi, Paajarvi, Lappajarvi) comparing GeoGate r_w20=0.02,
-    GeoGate r_w20=0.00, Const-eta0, and Simstrat+AED2.
-  - Panel d (Middle-right): Phase 2A Shared 219-Storm Buoy Mixing Benchmark (0/5 training overlap).
-  - Panel e (Bottom-right): Phase 2B Grouped Outer CV Transfer Benchmark (neutral colorblind-safe shading).
-Reads 100% from tracked data/ng95_ctd_validation_7lakes_* (zero .v11_work dependency!).
+"""v6 Nature Water Main Figure 4: 15-Site Blind Global CTD Validation (4 Continents, r_w20=0.02 parity),
+Strict Common-Support 4-Model Held-Out Benchmark, Hypolimnetic (>=5 m) Reservoir Mn/Fe Redox Thresholds
+(FCR & BVR 2015-2022, US EPA 0.05/0.30 & WHO 0.08 total-Mn ref.), and Measured-PAR Vertical Kd(z) Diagnostic.
+
+Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
 """
-import os, sys, json
+from __future__ import annotations
+import os, sys
 import numpy as np
 import pandas as pd
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
-import matplotlib.dates as mdates
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from plot_style import (
-    DATA_DIR, OUT_MAIN, MODEL_COLORS,
-    CMAP_TEMP, CMAP_DO, CMAP_ABSERR_T, CMAP_ABSERR_DO,
-    apply_nature_rc, panel_tag, save_pub_fig,
-)
-
-
-def draw_ice_bar(ax, ice_dates, ice_m, yr0, yr1, z_top, z_bot):
-    """Draw pale-blue ice-cover duration bar at top of depth-time carpet."""
-    m = (ice_dates.year >= yr0) & (ice_dates.year <= yr1) & (ice_m >= 0.01)
-    if not m.any():
-        return
-    t_ice = mdates.date2num(ice_dates[m])
-    # Group contiguous days
-    breaks = np.where(np.diff(t_ice) > 2.5)[0] + 1
-    segs = np.split(t_ice, breaks)
-    bar_h = 0.055 * (z_bot - z_top)
-    for seg in segs:
-        if len(seg) >= 3:
-            ax.fill_between([seg[0], seg[-1]], z_top, z_top + bar_h,
-                            color="#DDF2FD", edgecolor="#0072B2", lw=0.45, zorder=5)
+from plot_style import DATA_DIR, OUT_MAIN, apply_nature_rc, panel_tag, save_pub_fig
 
 
 def main():
-    apply_nature_rc()
-    val = np.load(os.path.join(DATA_DIR, "ng95_ctd_validation_7lakes_arrays.npz"), allow_pickle=True)
-    ctd_df = pd.read_csv(os.path.join(DATA_DIR, "ng95_ctd_validation_7lakes_summary.csv")).set_index("lake_key")
-    s2a = json.load(open(os.path.join(DATA_DIR, "ng85_phase2a_3model_storms_summary.json")))
-    s2b = json.load(open(os.path.join(DATA_DIR, "ng85_phase2b_requal_report.json")))
+    FIG_W = 13.0
+    apply_nature_rc(fig_w=FIG_W)
 
-    # Lake 1: Ice-free Lake Murten (CH, 36 casts, 2021-2023)
-    dts_m = pd.to_datetime(val["murten_dates"])
-    z_m = val["murten_z"]
-    O_m_obs = val["murten_O_obs"]
-    O_m_ss  = val["murten_O_ss"]
-    O_m_gg  = val["murten_O_gg_rw00"]
-    eO_m_ss = np.abs(O_m_ss - O_m_obs)
-    eO_m_gg = np.abs(O_m_gg - O_m_obs)
+    ctd15 = pd.read_csv(os.path.join(DATA_DIR, "v6_ctd_validation_15sites_summary.csv"))
+    bench4 = pd.read_csv(os.path.join(DATA_DIR, "v6_heldout_4model_predictive_benchmark.csv"))
+    redox = pd.read_csv(os.path.join(DATA_DIR, "v6_reservoir_mn_fe_redox_validation.csv"))
+    par_kdz = pd.read_csv(os.path.join(DATA_DIR, "v6_par_vertical_kdz_and_seasonal_kdt_diagnostic.csv"))
 
-    # Lake 2: Seasonally ice-covered True-Arctic Lake Pallasjarvi (FI, 68.03 N, 33 casts, 2019-2023)
-    # Use SAME snow-enabled GeoGate configuration for BOTH O2 field and ice-cover bar (100% configuration-consistent!)
-    dts_p = pd.to_datetime(val["pallasjarvi_dates"])
-    z_p = val["pallasjarvi_z"]
-    O_p_obs = val["pallasjarvi_O_obs"]
-    O_p_ss  = val["pallasjarvi_O_ss"]
-    O_p_gg  = val["pallasjarvi_O_gg_snow"]
-    eO_p_ss = np.abs(O_p_ss - O_p_obs)
-    eO_p_gg = np.abs(O_p_gg - O_p_obs)
-    ice_dts_p = pd.to_datetime(val["pallasjarvi_ice_dates"])
-    ice_m_gg = val["pallasjarvi_ice_gg_snow"]
-    ice_dts_ss = pd.to_datetime(val["pallasjarvi_ice_ss_dates"]) if "pallasjarvi_ice_ss_dates" in val else ice_dts_p
-    ice_m_ss = val["pallasjarvi_ice_ss"] if "pallasjarvi_ice_ss" in val else np.zeros_like(ice_m_gg)
+    fig = plt.figure(figsize=(FIG_W, 10.2))
+    gs = gridspec.GridSpec(2, 2, height_ratios=[1.14, 1.0], width_ratios=[1.16, 1.0],
+                           hspace=0.42, wspace=0.35, left=0.14, right=0.98, top=0.93, bottom=0.08)
 
-    cm_row = ctd_df.loc["murten"]
-    cp_row = ctd_df.loc["pallasjarvi"]
-    ice_gg_d = float(cp_row["ice_days_snow"])
-    ice_ss_d = float(cp_row["ice_days_ss"]) if "ice_days_ss" in cp_row else float("nan")
+    # ------------------------------------------------------------------
+    # Panel a: 15-Site Blind Zero-Calibration CTD Validation (all >=25.1 km, production r_w20=0.02)
+    # ------------------------------------------------------------------
+    ax_a = fig.add_subplot(gs[0, 0])
+    panel_tag(ax_a, "a", x=-0.26, y=1.05)
+    min_d_km = float(ctd15["min_dist_1014_fit_km"].min())
+    ax_a.set_title(f"15-site blind CTD validation (≥{min_d_km:.1f} km from fit; r_w20=0.02)", loc="left", pad=8)
 
-    fig = plt.figure(figsize=(13.4, 9.7))
-    gs_outer = gridspec.GridSpec(1, 2, width_ratios=[1.75, 1.05], wspace=0.22,
-                                 left=0.05, right=0.985, top=0.935, bottom=0.06)
+    cont_col = {
+        "Europe": "#0072B2",
+        "North America": "#D55E00",
+        "Oceania (SH)": "#56B4E9",
+        "Asia": "#7E57C2",
+    }
+    order_map = {"North America": 0, "Oceania (SH)": 1, "Asia": 2, "Europe": 3}
+    c_df = ctd15.copy()
+    c_df["c_ord"] = c_df["continent"].map(lambda x: order_map.get(x, 9))
+    c_df = c_df.sort_values(["c_ord", "O2_rmse_gg_cont"], ascending=[True, True]).reset_index(drop=True)
 
-    # ================= LEFT SIDE: TWIN 5-ROW DO(z,t) CARPETS (ICE-FREE MURTEN vs TRUE-ARCTIC PALLASJARVI) =================
-    gs_left = gridspec.GridSpecFromSubplotSpec(5, 4, subplot_spec=gs_outer[0],
-                                               width_ratios=[1.0, 0.14, 1.0, 0.055],
-                                               height_ratios=[1, 1, 1, 1, 1],
-                                               wspace=0.08, hspace=0.30)
+    short_nm = {
+        "bvr_va": "Beaverdam Res. (US*)", "fcr_va": "Falling Creek Res. (US†)", "ccr_va": "Carvins Cove Res. (US*)",
+        "rotoiti_nz": "Rotoiti (NZ, SH)", "taupo_nz": "Taupo (NZ, SH)", "okareka_nz": "Okareka (NZ, SH)", "rotoma_nz": "Rotoma (NZ, SH)",
+        "biwa_jp": "Biwa 1 & 72–92 m (JP)",
+        "murten": "Murten (CH)", "biel": "Biel (CH)", "thun": "Thun (CH)", "aegeri": "Ägeri (CH)",
+        "pallasjarvi": "Pallasjärvi (FI)", "paajarvi": "Pääjärvi (FI)", "lappajarvi": "Lappajärvi (FI)",
+    }
+    y = np.arange(len(c_df))
+    for i, r in c_df.iterrows():
+        col = cont_col.get(r["continent"], "#555555")
+        ax_a.barh(i - 0.16, r["O2_rmse_gg_cont"], height=0.32, color=col, alpha=0.92, edgecolor="#1A1A1A", lw=0.4)
+        ax_a.barh(i + 0.18, r["T_rmse_gg"], height=0.28, color="#BDBDBD", alpha=0.90, edgecolor="#333333", lw=0.35)
+        if pd.notna(r.get("O2_rmse_gg_fsed_lo")) and pd.notna(r.get("O2_rmse_gg_fsed_hi")):
+            lo = min(r["O2_rmse_gg_fsed_lo"], r["O2_rmse_gg_fsed_hi"], r["O2_rmse_gg_cont"])
+            hi = max(r["O2_rmse_gg_fsed_lo"], r["O2_rmse_gg_fsed_hi"], r["O2_rmse_gg_cont"])
+            ax_a.plot([lo, hi], [i - 0.16, i - 0.16], color="#111111", lw=1.4, zorder=6)
+        if pd.notna(r.get("O2_rmse_gg_rw00_snow")):
+            ax_a.plot(r["O2_rmse_gg_rw00_snow"], i - 0.16, marker="D", ms=5.0, mfc="white", mec="#003366", mew=1.1, zorder=7)
+    ax_a.set_yticks(y)
+    ax_a.set_yticklabels([short_nm.get(k, k) for k in c_df["site_key"]])
+    ax_a.invert_yaxis()
+    ax_a.set_xlim(0, 7.6)
+    ax_a.set_xlabel("Profile RMSE: DO (mg L$^{-1}$, color) & T (°C, gray)")
+    ax_a.grid(axis="x", ls=":", color="#CCCCCC", alpha=0.8)
+    med_o2 = float(c_df["O2_rmse_gg_cont"].median())
+    med_t = float(c_df["T_rmse_gg"].median())
+    ax_a.axvline(med_o2, color="#D55E00", lw=1.0, ls="--", alpha=0.8)
+    ax_a.text(0.98, 0.56, f"15-site median (r_w20=0.02):\nDO = {med_o2:.2f} mg L$^{{-1}}$ | T = {med_t:.2f} °C\n$\\diamond$ EU r_w20=0+snow sens.\n*Unman. res.  †HOx res.",
+              transform=ax_a.transAxes, ha="right", va="center",
+              bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#666666", lw=0.8, alpha=0.95))
 
-    t_m = mdates.date2num(dts_m); TT_m, ZZ_m = np.meshgrid(t_m, z_m, indexing="ij")
-    t_p = mdates.date2num(dts_p); TT_p, ZZ_p = np.meshgrid(t_p, z_p, indexing="ij")
+    # ------------------------------------------------------------------
+    # Panel b: STRICT COMMON-SUPPORT 4-Model Held-Out Benchmark + Full Unmanaged M1 vs M2
+    # ------------------------------------------------------------------
+    ax_b = fig.add_subplot(gs[0, 1])
+    panel_tag(ax_b, "b", x=-0.16, y=1.05)
+    ax_b.set_title("Depth-matched late-summer DO benchmark (causal SH)", loc="left", pad=8)
 
-    specs_m = [
-        (O_m_obs, CMAP_DO, 0, 14.5, "In-situ CTD: Ice-free Lake Murten (CH, 36 casts)", None),
-        (O_m_ss,  CMAP_DO, 0, 14.5, "Simstrat+AED2 (zero per-lake cal., $F_{sed}=-40$)", None),
-        (O_m_gg,  CMAP_DO, 0, 14.5, "GeoGate-Oxy ($r_{w20}=0.00$ parity, $F_{sed}=-40$)", None),
-        (eO_m_ss, CMAP_ABSERR_DO, 0, 5.5, "Simstrat+AED2 |DO error|", f"DO RMSE = {cm_row['O2_rmse_ss']:.2f} mg L$^{{-1}}$ (T {cm_row['T_rmse_ss']:.2f} °C)"),
-        (eO_m_gg, CMAP_ABSERR_DO, 0, 5.5, "GeoGate-Oxy |DO error|", f"DO RMSE = {cm_row['O2_rmse_gg_rw00']:.2f} (rw02: {cm_row['O2_rmse_gg_rw02']:.2f}); T {cm_row['T_rmse_gg']:.2f} °C"),
+    b_unm = bench4[bench4["is_hox_managed"] == 0] if "is_hox_managed" in bench4.columns else bench4
+    models = [
+        ("cont_err_mgL", "M1:\nContinuous", "#0072B2"),
+        ("reset_err_mgL", "M2:\n100% Reset", "#D55E00"),
+        ("obsspr_err_mgL", "M3:\nObs-Spring", "#56B4E9"),
+        ("empmem_err_mgL", "M4: LOYO\n(retrosp.)", "#CC79A7"),
     ]
-    ss_ice_lbl = f"Simstrat ice {ice_ss_d:.0f} d" if np.isfinite(ice_ss_d) else "zero cal."
-    specs_p = [
-        (O_p_obs, CMAP_DO, 0, 14.5, "In-situ CTD: Arctic Lake Pallasjärvi (68.0° N, 33 casts)", None),
-        (O_p_ss,  CMAP_DO, 0, 14.5, f"Simstrat+AED2 ({ss_ice_lbl}, $F_{{sed}}=-15$)", None),
-        (O_p_gg,  CMAP_DO, 0, 14.5, f"GeoGate-Oxy snow ($r_{{w20}}=0.00$; ice {ice_gg_d:.0f} d, $F_{{sed}}=-15$)", None),
-        (eO_p_ss, CMAP_ABSERR_DO, 0, 5.5, "Simstrat+AED2 |DO error|", f"DO RMSE = {cp_row['O2_rmse_ss']:.2f} mg L$^{{-1}}$ (T {cp_row['T_rmse_ss']:.2f} °C)"),
-        (eO_p_gg, CMAP_ABSERR_DO, 0, 5.5, "GeoGate-Oxy snow |DO error|", f"DO RMSE = {cp_row['O2_rmse_gg_snow']:.2f} (no-snow: {cp_row['O2_rmse_gg_rw00']:.2f}); T {cp_row['T_rmse_gg_snow']:.2f} °C"),
-    ]
+    c4_unm = b_unm.dropna(subset=[m[0] for m in models])
+    c2_unm = b_unm.dropna(subset=["cont_err_mgL", "reset_err_mgL"])
+    n_c4_ly, n_c4_sites = len(c4_unm), int(c4_unm["site_key"].nunique())
+    n_c2_ly, n_c2_sites = len(c2_unm), int(c2_unm["site_key"].nunique())
 
-    im_val, im_err = None, None
-    for r_i in range(5):
-        # Col 0: Lake Murten
-        axM = fig.add_subplot(gs_left[r_i, 0])
-        arr, cm, vmin, vmax, ttl, box = specs_m[r_i]
-        im = axM.pcolormesh(TT_m, ZZ_m, arr, cmap=cm, vmin=vmin, vmax=vmax, shading="gouraud", rasterized=True)
-        if r_i == 0:
-            im_val = im
-            panel_tag(axM, "a", x=-0.16, y=1.11, fontsize=10.5)
-        if r_i == 3:
-            im_err = im
-        axM.set_ylim(z_m[-1], z_m[0])
-        axM.set_title(ttl, fontsize=6.5, fontweight="bold", pad=2.5)
-        axM.set_ylabel("Depth (m)", fontsize=6.5)
-        axM.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
-        if r_i < 4:
-            axM.set_xticklabels([])
+    x_m = np.arange(len(models))
+    rmses_c4, biases_c4, rmses_c2 = [], [], []
+    for col, _, _ in models:
+        vc4 = c4_unm[col].dropna()
+        rmses_c4.append(float(np.sqrt(np.mean(vc4 ** 2))) if len(vc4) else np.nan)
+        biases_c4.append(float(np.mean(vc4)) if len(vc4) else np.nan)
+        if col in ("cont_err_mgL", "reset_err_mgL"):
+            vc2 = c2_unm[col].dropna()
+            rmses_c2.append(float(np.sqrt(np.mean(vc2 ** 2))) if len(vc2) else np.nan)
         else:
-            axM.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
-            axM.tick_params(axis="x", labelsize=5.9)
-        if box:
-            axM.text(0.025, 0.09, box, transform=axM.transAxes, ha="left", va="bottom",
-                     fontsize=5.4, fontweight="bold", color="#111111",
-                     bbox=dict(boxstyle="square,pad=0.20", fc="white", ec="#222222", lw=0.5, alpha=0.94))
+            rmses_c2.append(np.nan)
 
-        # Col 2: True-Arctic Lake Pallasjarvi (draw each engine's OWN modeled ice bar ONLY on its own row — ZERO model bar on Obs!)
-        axP = fig.add_subplot(gs_left[r_i, 2])
-        arrP, cmP, vminP, vmaxP, ttlP, boxP = specs_p[r_i]
-        axP.pcolormesh(TT_p, ZZ_p, np.ma.masked_invalid(arrP), cmap=cmP, vmin=vminP, vmax=vmaxP, shading="auto", rasterized=True)
-        if r_i == 0:
-            panel_tag(axP, "b", x=-0.15, y=1.11, fontsize=10.5)
-            axP.text(0.98, 0.88, "33 casts (1 May cast; no obs. ice dates)", transform=axP.transAxes, ha="right", va="top",
-                     fontsize=5.3, fontweight="bold", color="#222222",
-                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#666666", lw=0.45, alpha=0.92), zorder=7)
-        elif r_i == 1:
-            draw_ice_bar(axP, ice_dts_ss, ice_m_ss, 2019, 2023, z_p[0], z_p[-1])
-            axP.text(0.98, 0.82, "Top bar = Simstrat modeled ice", transform=axP.transAxes, ha="right", va="top",
-                     fontsize=5.2, fontweight="bold", color="#00528A",
-                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#0072B2", lw=0.45, alpha=0.92), zorder=7)
-        elif r_i == 2:
-            draw_ice_bar(axP, ice_dts_p, ice_m_gg, 2019, 2023, z_p[0], z_p[-1])
-            axP.text(0.98, 0.82, "Top bar = GeoGate snow-model ice", transform=axP.transAxes, ha="right", va="top",
-                     fontsize=5.2, fontweight="bold", color="#00528A",
-                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#0072B2", lw=0.45, alpha=0.92), zorder=7)
-        axP.set_ylim(z_p[-1], z_p[0])
-        axP.set_title(ttlP, fontsize=6.5, fontweight="bold", pad=2.5)
-        axP.set_ylabel("Depth (m)", fontsize=6.5)
-        axP.xaxis.set_major_locator(mdates.YearLocator())
-        if r_i < 4:
-            axP.set_xticklabels([])
+    ax_b.bar(x_m - 0.20, rmses_c4, width=0.36, color=[m[2] for m in models], edgecolor="#111111", lw=0.7,
+             label=f"Common 4-model support ({n_c4_ly} ly, {n_c4_sites} sites)")
+    # Plot full unmanaged M1 vs M2 bars only where defined
+    for xi in range(2):
+        ax_b.bar(xi + 0.20, rmses_c2[xi], width=0.36, color=models[xi][2], alpha=0.45, edgecolor="#111111", lw=0.7, hatch="//",
+                 label=f"Full unmanaged M1 vs M2 ({n_c2_ly} ly, {n_c2_sites} sites)" if xi == 0 else None)
+    for xi, (r4, b4, r2) in enumerate(zip(rmses_c4, biases_c4, rmses_c2)):
+        if np.isfinite(r4) and np.isfinite(r2):
+            b2 = float(c2_unm[models[xi][0]].mean())
+            ax_b.text(xi - 0.04, r4 + 0.08, f"{r4:.2f}\n({b4:+.2f})", ha="right", va="bottom", fontweight="bold")
+            ax_b.text(xi + 0.04, r2 + 0.08, f"{r2:.2f}\n({b2:+.2f})", ha="left", va="bottom", color="#333333")
+        elif np.isfinite(r4):
+            ax_b.text(xi - 0.20, r4 + 0.08, f"{r4:.2f}\n({b4:+.2f})", ha="center", va="bottom", fontweight="bold")
+    ax_b.set_xticks(x_m)
+    ax_b.set_xticklabels([m[1] for m in models])
+    ax_b.set_ylabel("Late-summer bottom DO RMSE (mg L$^{-1}$)")
+    ymax_b = max([x for x in rmses_c4 + rmses_c2 if np.isfinite(x)])
+    ax_b.set_ylim(0, ymax_b * 1.65)
+    ax_b.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_b.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB")
+
+    # ------------------------------------------------------------------
+    # Panel c: Hypolimnetic (>=5 m) Raw-Water Mn/Fe Release (FCR & BVR, 2015-2022)
+    # ------------------------------------------------------------------
+    ax_c = fig.add_subplot(gs[1, 0])
+    panel_tag(ax_c, "c", x=-0.16, y=1.05)
+
+    r_hyp = redox[(redox["depth_scope"] == "HYPOLIMNION_GE_5M") & (redox["reservoir_scope"] == "BOTH_FCR_BVR")].copy()
+    bin_ord = ["DO >= 4.0", "2.0 <= DO < 4.0", "1.0 <= DO < 2.0", "DO < 1.0 (Anoxia)"]
+    bin_lbl = ["DO ≥ 4.0\n(oxic)", "2.0–4.0\n(mod.)", "1.0–2.0\n(hypox.)", "DO < 1.0\n(anoxic)"]
+    r_hyp["ord"] = r_hyp["do_bin"].map({b: i for i, b in enumerate(bin_ord)})
+    r_hyp = r_hyp.sort_values("ord").reset_index(drop=True)
+    n_tot_hyp = int(r_hyp["n_paired_samples"].sum())
+    ax_c.set_title(f"Hypolimnetic (≥5 m) raw-water Mn/Fe (FCR & BVR, N={n_tot_hyp})", loc="left", pad=8)
+
+    xr = np.arange(len(r_hyp))
+    w3 = 0.27
+    ax_c.bar(xr - w3, r_hyp["exceed_EPA_SMn_005_pct"], width=w3, color="#D55E00", edgecolor="#111111", lw=0.65,
+             label="Soluble Mn > 0.05 mg L$^{-1}$ (US EPA Sec.)")
+    ax_c.bar(xr, r_hyp["exceed_WHO_SMn_008_pct"], width=w3, color="#E69F00", edgecolor="#111111", lw=0.65,
+             label="Soluble Mn > 0.08 mg L$^{-1}$ (WHO prov. ref.)")
+    ax_c.bar(xr + w3, r_hyp["exceed_EPA_SFe_030_pct"], width=w3, color="#0072B2", edgecolor="#111111", lw=0.65,
+             label="Soluble Fe > 0.30 mg L$^{-1}$ (US EPA Sec.)")
+    for i, row in r_hyp.iterrows():
+        ax_c.text(i - w3, row["exceed_EPA_SMn_005_pct"] + 1.8, f"{row['exceed_EPA_SMn_005_pct']:.0f}%",
+                  ha="center", va="bottom", color="#8B2500", fontweight="bold")
+        ax_c.text(i, row["exceed_WHO_SMn_008_pct"] + 1.8, f"{row['exceed_WHO_SMn_008_pct']:.0f}%",
+                  ha="center", va="bottom", color="#9A6300", fontweight="bold")
+        ax_c.text(i + w3, row["exceed_EPA_SFe_030_pct"] + 1.8, f"{row['exceed_EPA_SFe_030_pct']:.0f}%",
+                  ha="center", va="bottom", color="#004477", fontweight="bold")
+    ax_c.set_xticks(xr)
+    ax_c.set_xticklabels([f"{l}\n(n={int(n)})" for l, n in zip(bin_lbl, r_hyp["n_paired_samples"])])
+    ax_c.set_ylabel("Raw-water samples above benchmark (%)")
+    ax_c.set_ylim(0, 166)
+    ax_c.set_yticks([0, 20, 40, 60, 80, 100])
+    ax_c.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_c.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#BBBBBB", borderpad=0.35, labelspacing=0.28)
+
+    # ------------------------------------------------------------------
+    # Panel d: Conditional Hindcast Measured-PAR Vertical Kd(z) & Seasonal Kd(t) (NO fake 0 bars!)
+    # ------------------------------------------------------------------
+    ax_d = fig.add_subplot(gs[1, 1])
+    panel_tag(ax_d, "d", x=-0.16, y=1.05)
+    ax_d.set_title("Conditional hindcast PAR optics: $k_d(z)$ & $k_d(t)$", loc="left", pad=8)
+
+    p_ok = par_kdz.dropna(subset=["O2_rmse_const"]).reset_index(drop=True)
+    xp = np.arange(len(p_ok))
+    wd = 0.25
+    ax_d.bar(xp - wd, p_ok["O2_rmse_const"], width=wd, color="#888888", edgecolor="#111111", lw=0.6, label="Constant annual $k_d$")
+    for i, row in p_ok.iterrows():
+        if pd.notna(row["O2_rmse_seasonal_kdt"]):
+            ax_d.bar(i, row["O2_rmse_seasonal_kdt"], width=wd, color="#56B4E9", edgecolor="#111111", lw=0.6,
+                     label="Seasonal $k_d(t)$ (matched mean)" if i == 0 else None)
         else:
-            axP.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-            axP.tick_params(axis="x", labelsize=6.0)
-        if boxP:
-            axP.text(0.025, 0.09, boxP, transform=axP.transAxes, ha="left", va="bottom",
-                     fontsize=5.4, fontweight="bold", color="#111111",
-                     bbox=dict(boxstyle="square,pad=0.20", fc="white", ec="#222222", lw=0.5, alpha=0.94))
+            ax_d.text(i, 0.18, "N/A", ha="center", va="bottom", color="#555555", fontweight="bold", rotation=90)
+        if pd.notna(row["O2_rmse_vertical_kdz"]):
+            ax_d.bar(i + wd, row["O2_rmse_vertical_kdz"], width=wd, color="#E69F00", edgecolor="#111111", lw=0.6,
+                     label="Depth-adaptive $k_d(z)$ (2-layer PAR)" if i == 0 else None)
+        else:
+            ax_d.text(i + wd, 0.18, "N/A", ha="center", va="bottom", color="#7A5200", fontweight="bold", rotation=90)
+    p_short = {"bvr_va": "BVR", "fcr_va": "FCR†", "ccr_va": "CCR", "rotoiti_nz": "Rotoiti", "taupo_nz": "Taupo", "okareka_nz": "Okareka", "rotoma_nz": "Rotoma"}
+    ax_d.set_xticks(xp)
+    ax_d.set_xticklabels([p_short.get(k, k) for k in p_ok["site_key"]], rotation=22, ha="right")
+    ax_d.set_ylabel("DO profile RMSE (mg L$^{-1}$)")
+    ax_d.set_ylim(0, max(8.2, float(p_ok[["O2_rmse_const", "O2_rmse_seasonal_kdt", "O2_rmse_vertical_kdz"]].max().max()) * 1.56))
+    ax_d.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
+    ax_d.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB", borderpad=0.35, labelspacing=0.28)
 
-    # Shared vertical colorbars for DO value (rows 0-2) and |DO error| (rows 3-4)
-    cax_v = fig.add_subplot(gs_left[0:3, 3])
-    cbv = fig.colorbar(im_val, cax=cax_v, orientation="vertical", extend="max")
-    cbv.set_label("Dissolved O$_2$ (mg L$^{-1}$)", fontsize=6.8, fontweight="bold")
-    cbv.ax.tick_params(labelsize=6.0)
-
-    cax_e = fig.add_subplot(gs_left[3:5, 3])
-    cbe = fig.colorbar(im_err, cax=cax_e, orientation="vertical", extend="max")
-    cbe.set_label("Abs. DO error (mg L$^{-1}$)", fontsize=6.8, fontweight="bold")
-    cbe.ax.tick_params(labelsize=6.0)
-
-    # ================= RIGHT SIDE: 7-LAKE TRANSPARENT CTD AUDIT (c) + PHASE 2A STORMS (d) + PHASE 2B CV (e) =================
-    gs_right = gridspec.GridSpecFromSubplotSpec(3, 1, subplot_spec=gs_outer[1], height_ratios=[1.12, 0.98, 1.06], hspace=0.38)
-
-    # Panel c: Transparent ALL 7-Lake Zero-Cal CTD DO RMSE comparison (4 Swiss + 3 Finnish ice lakes)
-    ax_c = fig.add_subplot(gs_right[0])
-    panel_tag(ax_c, "c", x=-0.16, y=1.08, fontsize=10.5)
-    lk_order = [
-        ("murten", "Murten\n(CH)"),
-        ("biel", "Biel\n(CH)"),
-        ("thun", "Thun\n(208 m)"),
-        ("aegeri", "Aegeri\n(CH)"),
-        ("pallasjarvi", "Pallasj.\n(68° N)"),
-        ("paajarvi", "Pääjärvi\n(61° N)"),
-        ("lappajarvi", "Lappaj.\n(63° N)"),
-    ]
-    xc = np.arange(len(lk_order))
-    bw_c = 0.20
-    series_c = [
-        ("O2_rmse_gg_rw02", "GeoGate ($r_{w20}=0.02$)", "#A6CEE3", "//"),
-        ("O2_rmse_gg_rw00", "GeoGate ($r_{w20}=0.00$)", MODEL_COLORS["GeoGate_Oxy"], ""),
-        ("O2_rmse_c0_rw00", "Const-$\\eta_0$ ($r_{w20}=0.00$)", MODEL_COLORS["Const_eta0"], ""),
-        ("O2_rmse_ss",      "Simstrat+AED2",             "#E69F00", ""),
-    ]
-    for si, (col_k, lbl_k, col_c, hat) in enumerate(series_c):
-        vals = [float(ctd_df.loc[k, col_k]) for k, _ in lk_order]
-        pos = xc + (si - 1.5) * bw_c
-        ax_c.bar(pos, vals, width=bw_c * 0.92, color=col_c, edgecolor="#222222", lw=0.4,
-                 hatch=hat, alpha=0.92, label=lbl_k)
-    ax_c.axvline(3.5, color="#444444", lw=0.9, ls=":")
-    ax_c.text(1.5, 6.75, "Swiss perialpine (4 lakes)", ha="center", va="bottom", fontsize=5.6, fontweight="bold", color="#333333")
-    ax_c.text(5.0, 6.75, "Finnish ice-covered (3 lakes)", ha="center", va="bottom", fontsize=5.6, fontweight="bold", color="#00528A")
-    ax_c.set_xticks(xc)
-    ax_c.set_xticklabels([x[1] for x in lk_order], fontsize=5.9)
-    ax_c.set_ylim(0, 7.65)
-    ax_c.set_ylabel("Whole-column DO RMSE (mg L$^{-1}$)", fontsize=6.8)
-    ax_c.set_title("Transparent 7-lake zero-cal CTD audit (all Swiss & Finnish)", fontsize=7.3, fontweight="bold", loc="left", pad=4)
-    ax_c.legend(loc="upper right", ncol=2, fontsize=5.1, columnspacing=0.6, handletextpad=0.3, bbox_to_anchor=(1.0, 0.85), frameon=True, facecolor="white", framealpha=0.92)
-
-    # Panel d: Phase 2A Shared 219-Storm High-Frequency Buoy Benchmark
-    ax_d = fig.add_subplot(gs_right[1])
-    panel_tag(ax_d, "d", x=-0.16, y=1.08, fontsize=10.5)
-    m2a = s2a["models"]
-    metrics_d = [
-        ("3-d $\\Delta h_{ML}$\nMAE (m)", "mae_dh3_m"),
-        ("Profile $T$\nRMSE (°C)", "rmse_T3_C"),
-        ("Common $z_{th}$\nMAE (m, n=186)", "mae_zth3_common_m"),
-    ]
-    mdl_order = [
-        ("SymMix_eta_sub48", "GeoGate-$\\eta$", MODEL_COLORS["GeoGate_Oxy"]),
-        ("Const_eta0_sub48", "Const-$\\eta_0$", MODEL_COLORS["Const_eta0"]),
-        ("GLM", "GLM v3.05", MODEL_COLORS["GLM_v305"]),
-        ("Simstrat_kEps", "Simstrat $k$-$\\varepsilon$", MODEL_COLORS["Simstrat_AED2"]),
-    ]
-    xd = np.arange(len(metrics_d))
-    bw = 0.19
-    for mi, (mk, mlbl, col) in enumerate(mdl_order):
-        vals = [float(m2a[mk][met[1]]) for met in metrics_d]
-        pos = xd + (mi - 1.5) * bw
-        ax_d.bar(pos, vals, width=bw * 0.92, color=col, edgecolor="#222222", lw=0.4, alpha=0.90, label=mlbl)
-        for p_x, v_y in zip(pos, vals):
-            ax_d.text(p_x, v_y + 0.05, f"{v_y:.2f}", ha="center", va="bottom", fontsize=5.1, fontweight="bold", color="#111111")
-    ax_d.set_xticks(xd)
-    ax_d.set_xticklabels([m[0] for m in metrics_d], fontsize=6.4)
-    ax_d.set_ylim(0, 3.35)
-    ax_d.set_ylabel("Forecast error (lower = better)", fontsize=6.8)
-    ax_d.set_title("Phase 2A: Shared 219-storm buoy mixing (0/5 train overlap)", fontsize=7.2, fontweight="bold", loc="left", pad=4)
-    ax_d.legend(loc="upper right", ncol=2, fontsize=5.6, columnspacing=0.7, handletextpad=0.35)
-
-    # Panel e: Phase 2B Grouped Outer CV Transfer Benchmark (neutral colorblind-safe shading!)
-    ax_e = fig.add_subplot(gs_right[2])
-    panel_tag(ax_e, "e", x=-0.16, y=1.08, fontsize=10.5)
-    cv = s2b["grouped_cv_visit_matched_vs_baselines"]
-    cv_items = [
-        ("SymMix_kd_LNO_anch_inv_vs_AHOD", "GeoGate ($k_d$, LNO anch.)", MODEL_COLORS["GeoGate_Oxy"], "o"),
-        ("SymMix_g0_LOLO_anch_inv_vs_AHOD", "GeoGate (LOLO anch.)", "#332288", "s"),
-        ("SymMix_kd_LNO_free_inv_vs_AHOD", "GeoGate ($k_d$, LNO free)", "#56B4E9", "^"),
-        ("SymMix_g0_LNO_free_do_vs_AHOD", "GeoGate (LNO free DO)", "#7E57C2", "D"),
-        ("SymMix_g0_LNO_free_do_vs_TrainMed", "GeoGate free DO vs. Med.", "#666666", "v"),
-    ]
-    for k_cand, lbl_c, mk_c in [("Simstrat_LNO_anch_inv_vs_AHOD", "Simstrat (LNO anch.)", "P"),
-                                ("Simstrat_LNO_free_inv_vs_AHOD", "Simstrat (LNO free)", "X")]:
-        if k_cand in cv:
-            cv_items.insert(2, (k_cand, lbl_c, "#E69F00" if "anch" in k_cand else "#D55E00", mk_c))
-
-    ye = np.arange(len(cv_items))[::-1]
-    ax_e.axvline(0.0, color="#111111", lw=0.9, ls="--")
-    ax_e.axvspan(-65, 0, color="#EFEFEF", alpha=0.72, zorder=0)
-    for yi, (k, lbl, col, mk) in zip(ye, cv_items):
-        d = cv[k]
-        rr = 100.0 * float(d["rel_reduction"])
-        lo, hi = 100.0 * float(d["ci95_lake_boot"][0]), 100.0 * float(d["ci95_lake_boot"][1])
-        ax_e.errorbar(rr, yi, xerr=[[max(0, rr - lo)], [max(0, hi - rr)]], fmt=mk, color=col, ecolor=col,
-                      elinewidth=1.3, capsize=2.4, markersize=4.8, markeredgecolor="#111111", markeredgewidth=0.35, zorder=4)
-        txt = f"{rr:+.0f}% (MAE {d['mae_model']:.1f})"
-        ax_e.text(min(hi + 2.5, 86), yi, txt, va="center", ha="left", fontsize=5.2, fontweight="bold", color="#111111")
-    ax_e.set_yticks(ye)
-    ax_e.set_yticklabels([x[1] for x in cv_items], fontsize=5.8)
-    ax_e.set_xlim(-65, 118)
-    ax_e.set_xlabel("MAE reduction vs. baseline (%, 95% lake-boot CI)", fontsize=6.8)
-    ax_e.set_title("Phase 2B: Grouped outer CV O$_2$ transfer (n = 262 ly)", fontsize=7.2, fontweight="bold", loc="left", pad=4)
-    ax_e.set_ylim(-0.85, len(cv_items) - 0.35)
-    ax_e.text(-62, -0.68, "Transfer boundary (<0%)", fontsize=5.3, color="#222222", style="italic")
-    ax_e.text(4, -0.68, "Improves over baseline (>0%)", fontsize=5.3, color="#222222", style="italic")
-
-    fig.suptitle("Twin Ice-Free & Arctic Ice-Covered Vertical CTD Validation (Zero Per-Lake Calibration) & Physical Generalization",
-                 fontsize=9.1, fontweight="bold", y=0.982)
-
-    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig4_Vertical_Validation_Benchmarks"))
+    save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig4_Vertical_Validation_Benchmarks"), dpi=350, min_print_pt=5.8)
 
 
 if __name__ == "__main__":

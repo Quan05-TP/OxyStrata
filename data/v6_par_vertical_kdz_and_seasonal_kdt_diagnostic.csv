@@ -1,0 +1,8 @@
+site_key,site_name,is_reservoir,kd_const_m1,kd_upper_m1,kd_lower_m1,T_rmse_const,T_rmse_seasonal_kdt,T_rmse_vertical_kdz,O2_rmse_const,O2_rmse_seasonal_kdt,O2_rmse_vertical_kdz,max_dT_kdz_vs_const_C,max_dO_kdz_vs_const_mgL
+bvr_va,"Beaverdam Reservoir (USA, Unmanaged Drinking-Water Res.)",1,0.5775,0.5994,0.6251,5.637,5.868,5.46,3.376,3.365,3.379,2.539,7.769
+fcr_va,"Falling Creek Reservoir (USA, HOx-Managed Drinking-Water Res.)",1,0.8262,0.7678,0.8565,5.687,5.89,5.931,5.214,5.214,5.201,2.815,7.329
+ccr_va,"Carvins Cove Reservoir (USA, Municipal Drinking-Water Res.)",1,0.4627,0.4655,0.6731,4.279,4.332,4.261,3.2,3.185,3.191,1.143,8.18
+rotoiti_nz,"Lake Rotoiti (NZ, SH Warm-Monomictic)",0,0.417,,,1.38,1.357,,2.407,2.335,,,
+taupo_nz,"Lake Taupo (NZ, SH Ultra-Deep Oligotrophic)",0,0.116,,,0.786,0.763,,1.481,1.487,,,
+okareka_nz,"Lake Okareka (NZ, SH Warm-Monomictic)",0,0.331,0.3181,0.3165,1.671,1.683,1.694,1.584,1.581,1.573,0.335,7.996
+rotoma_nz,"Lake Rotoma (NZ, SH Clear Warm-Monomictic)",0,0.137,0.1369,0.1364,1.286,1.37,1.287,2.7,2.593,2.67,0.003,6.567
