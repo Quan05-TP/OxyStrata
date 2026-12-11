@@ -86,6 +86,40 @@ def main():
     rdx_dmax = max(r["date_max"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])[:4]
     mn_fold = rdx_hyp["DO_lt_1"]["median_SMn_mgL"] / max(rdx_hyp["DO_ge_4"]["median_SMn_mgL"], 1e-6)
 
+    # Multi-region pure-dissolved hypolimnetic (>= 5 m) Mn/Fe redox panel (39 waterbodies, 20 reservoirs)
+    MRX = R6["mredox_syn"]
+    _mrs = R6["mredox_sum"]
+    _mrb = R6["mredox_crv"]
+    def _mr(scope, dbin):
+        return _mrs[(_mrs["scope"] == scope) & (_mrs["do_bin"] == dbin)].iloc[0]
+    mr_all_ox = _mr("ALL_MULTIREGION_BASINS", "DO >= 4.0")
+    mr_all_24 = _mr("ALL_MULTIREGION_BASINS", "2.0 <= DO < 4.0")
+    mr_all_12 = _mr("ALL_MULTIREGION_BASINS", "1.0 <= DO < 2.0")
+    mr_all_an = _mr("ALL_MULTIREGION_BASINS", "DO < 1.0 (Anoxia)")
+    mr_res_ox = _mr("ALL_RESERVOIRS_ONLY", "DO >= 4.0")
+    mr_res_24 = _mr("ALL_RESERVOIRS_ONLY", "2.0 <= DO < 4.0")
+    mr_res_12 = _mr("ALL_RESERVOIRS_ONLY", "1.0 <= DO < 2.0")
+    mr_res_an = _mr("ALL_RESERVOIRS_ONLY", "DO < 1.0 (Anoxia)")
+    mr_lak_ox = _mr("DEEP_STRATIFIED_LAKES_ONLY", "DO >= 4.0")
+    mr_lak_an = _mr("DEEP_STRATIFIED_LAKES_ONLY", "DO < 1.0 (Anoxia)")
+    mr_sil_ox = _mr("GUILD_SILICICLASTIC_CRYSTALLINE", "DO >= 4.0")
+    mr_sil_an = _mr("GUILD_SILICICLASTIC_CRYSTALLINE", "DO < 1.0 (Anoxia)")
+    mr_crb_ox = _mr("GUILD_CARBONATE_ALPINE", "DO >= 4.0")
+    mr_crb_an = _mr("GUILD_CARBONATE_ALPINE", "DO < 1.0 (Anoxia)")
+    mr_crb_05 = _mrb[(_mrb["group"] == "CARBONATE_ALPINE") & (_mrb["do_bin"] == "0–0.5")].iloc[0]
+    mr_va_an = _mr("ARCHIVE_VIRGINIA_LTREB_EDI", "DO < 1.0 (Anoxia)")
+    mr_usgs_an = _mr("ARCHIVE_USGS_WQP_NON_VA", "DO < 1.0 (Anoxia)")
+    mr_eu_an = _mr("ARCHIVE_UNEP_GEMSTAT_EUROPE", "DO < 1.0 (Anoxia)")
+    mr_qa_an = _mr("SENSITIVITY_QA_CLEAN_ALL", "DO < 1.0 (Anoxia)")
+    n_mr_res_tot = int(_mrs[_mrs["scope"] == "ALL_RESERVOIRS_ONLY"]["n_samples"].sum())
+    n_mr_sil_tot = int(_mrs[_mrs["scope"] == "GUILD_SILICICLASTIC_CRYSTALLINE"]["n_samples"].sum())
+    n_mr_crb_tot = int(_mrs[_mrs["scope"] == "GUILD_CARBONATE_ALPINE"]["n_samples"].sum())
+    n_mr_qa_tot = int(_mrs[_mrs["scope"] == "SENSITIVITY_QA_CLEAN_ALL"]["n_samples"].sum())
+    mr_res_fold = float(mr_res_an["median_SMn_mgL"]) / max(float(mr_res_ox["median_SMn_mgL"]), 1e-6)
+    mr_crb_fold = float(mr_crb_an["median_SMn_mgL"]) / max(float(mr_crb_ox["median_SMn_mgL"]), 1e-6)
+    mr_yr_min = str(MRX["date_min"])[:4]
+    mr_yr_max = str(MRX["date_max"])[:4]
+
     # Deduplicated multi-network empirical archive
     df_co = pd.read_csv(os.path.join(ROOT, "data", "v6_global_spring_to_summer_carryover_panel.csv"))
     df_emp_sum = pd.read_csv(os.path.join(ROOT, "data", "v6_global_dedup_empirical_summer_panel.csv")).drop_duplicates("canonical_id")
@@ -245,21 +279,23 @@ def main():
         lang="en",
     )
 
+    # Abstract (strictly 100–150 words, unreferenced)
     abstract = (
         f"Deep-water deoxygenation threatens freshwater ecosystems and municipal water supplies, yet the "
         f"consequences of omitting year-round oxygen carryover in global lake assessments remain poorly "
-        f"constrained. Integrating records from {n_emp_sum} unique lakes ({n_emp_ly:,} summer lake-years, "
-        f"mostly in North America and Europe), four-continent profile validation ({M['ctd_15sites_summary']['n_sites']} "
-        f"sites), {n_rdx_hyp:,} hypolimnetic reservoir manganese and iron samples, and multi-model simulations "
+        f"constrained. Integrating records from {n_emp_sum} lakes ({n_emp_ly:,} summer lake-years, "
+        f"mostly North America and Europe), four-continent validation ({M['ctd_15sites_summary']['n_sites']} "
+        f"sites), {MRX['n_total_samples']:,} hypolimnetic dissolved manganese and iron samples across "
+        f"{MRX['n_waterbodies']} waterbodies ({MRX['n_reservoirs']} reservoirs), and multi-model simulations "
         f"across {C['n_total']} basins with constrained water clarity, we separate winter–spring ventilation "
         f"forcing from acute summer heatwaves. Milder winters deplete deep oxygen in warm-monomictic basins "
         f"whereas earlier ice-off ventilates cold seasonal-ice basins in models and temperate records; strong "
         f"summer thermoclines insulate oxygenated bottom waters from 5-day heatwaves. Resetting deep oxygen "
         f"to saturation each spring reverses projected warming signs in up to "
         f"{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.0f}% of cold basins and "
-        f"understates absolute twenty-first-century warm-monomictic anoxic exposure (even where warming "
-        f"increments inflate under high benthic demand), an anoxic regime where soluble manganese exceeds "
-        f"0.05 mg L^-1^ in {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.0f}% of reservoir samples."
+        f"understates absolute twenty-first-century warm-monomictic anoxic exposure, where dissolved manganese "
+        f"exceeds 0.05 mg L^-1^ in {mr_res_an['exceed_EPA_SMn_005_pct']:.0f}% of anoxic reservoir samples "
+        f"({MRX['n_reservoirs_with_anoxia']} of {MRX['n_reservoirs']} reservoirs) across contrasting settings."
     )
     n_abs_words = len(abstract.split())
     assert 100 <= n_abs_words <= 150, f"Nature Water abstract must be 100-150 words, got {n_abs_words}!"
@@ -303,18 +339,20 @@ def main():
         f"Here we integrate harmonized observations with controlled multi-model experiments across natural lakes and "
         f"regulated reservoirs to quantify how winter–spring oxygen memory shapes global deoxygenation (**Fig. 1**). "
         f"We assemble a deduplicated archive of {n_emp_sum} unique lakes ({n_emp_ly:,} summer lake-years; minimum "
-        f"spacing {min_emp_sep:.2f} km) alongside {n_emp_casts:,} spring profiles from {n_emp_spr} non-Swiss lakes, "
-        f"aligned to true hemispheric ecological years and evaluated with spatial-tile cluster-robust inference. We "
-        f"evaluate our coupled hydrodynamic–ice–oxygen model (GeoGate-Oxy) without per-lake tuning across "
-        f"{M['ctd_15sites_summary']['n_sites']} validation sites on four continents (≥ "
-        f"{M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km from the 1,014 lakes used to select the mixing "
-        f"closure), compare four models on a causal depth-matched benchmark and link anoxic thresholds to {n_rdx_hyp:,} "
-        f"paired hypolimnetic DO, Mn and Fe samples from two Virginia reservoirs ({rdx_dmin}–{rdx_dmax}). Finally, we "
-        f"simulate {C['n_total']} basins ({C['n_natural_lakes']} HydroLAKES natural lakes and {C['n_grand_reservoirs']} "
-        f"GRanD reservoirs; {n_sh} Southern Hemisphere; all with satellite- or field-constrained *k*~d~) across three "
-        f"independent one-dimensional thermal–ice engines (GeoGate-Oxy, Simstrat v3.05 and GLM v3.05), two coupling "
-        f"full oxygen budgets, to separate spring re-initialization bias, seasonal optical timing, historical "
-        f"counterfactual warming (1984–2021) and conditional twenty-first-century trajectories (2020–2099).",
+        f"spacing {min_emp_sep:.2f} km) alongside {n_emp_casts:,} spring profiles from {n_emp_spr} lakes across "
+        f"North America, Northern Europe and New Zealand, aligned to true hemispheric ecological years and evaluated "
+        f"with spatial-tile cluster-robust inference. We evaluate our coupled hydrodynamic–ice–oxygen model "
+        f"(GeoGate-Oxy) without per-lake tuning across {M['ctd_15sites_summary']['n_sites']} validation sites on four "
+        f"continents (≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km from the 1,014 lakes used to select "
+        f"the mixing closure), compare four models on a causal depth-matched benchmark and link anoxic thresholds to "
+        f"{MRX['n_total_samples']:,} pure-dissolved hypolimnetic DO, Mn and Fe samples across {MRX['n_waterbodies']} "
+        f"waterbodies ({MRX['n_reservoirs']} reservoirs) spanning {MRX['n_provinces']} geological and climatic "
+        f"provinces in North America and Europe ({mr_yr_min}–{mr_yr_max}). Finally, we simulate {C['n_total']} basins "
+        f"({C['n_natural_lakes']} HydroLAKES natural lakes and {C['n_grand_reservoirs']} GRanD reservoirs; {n_sh} "
+        f"Southern Hemisphere; all with satellite- or field-constrained *k*~d~) across three independent "
+        f"one-dimensional thermal–ice engines (GeoGate-Oxy, Simstrat v3.05 and GLM v3.05), two coupling full oxygen "
+        f"budgets, to separate spring re-initialization bias, seasonal optical timing, historical counterfactual "
+        f"warming (1984–2021) and conditional twenty-first-century trajectories (2020–2099).",
         lang="en",
     )
 
@@ -421,7 +459,7 @@ def main():
         f"late-summer means directly from raw casts harmonized every network onto a seasonal-mean basis "
         f"(**Supplementary Note 2**). The resulting panel comprises {n_emp_sum} unique lakes ({n_emp_ly:,} summer "
         f"lake-years; minimum spacing {min_emp_sep:.2f} km) alongside {n_emp_casts:,} spring profiles from {n_emp_spr} "
-        f"non-Swiss lakes ({n_emp_spr_ly:,} spring lake-years; **Fig. 3** and **Table 1**). Within-lake fixed-effects "
+        f"lakes ({n_emp_spr_ly:,} spring lake-years; **Fig. 3** and **Table 1**). Within-lake fixed-effects "
         f"regressions were estimated with CR1 standard errors clustered on 1° × 1° spatial tiles and evaluated with "
         f"2,000-draw Rademacher wild-cluster bootstrap (WCB) *P* values.",
         lang="en",
@@ -445,9 +483,10 @@ def main():
     )
     add_body_para(
         doc,
-        f"Direct spring ventilation observations across {n_emp_spr} non-Swiss lakes isolate the winter–spring response "
-        f"independently of Swiss records (**Fig. 3b**). Milder winters reduce spring bottom DO in non-Swiss "
-        f"warm-monomictic lakes (*n* = {esp_wm['n_lakes']}, {esp_wm['n_obs']} lake-years, {esp_wm['n_clusters']} tiles: "
+        f"Direct spring ventilation observations across {n_emp_spr} lakes ({n_emp_casts:,} profiles across North America, "
+        f"Northern Europe and New Zealand, independent of the Swiss cantonal summer network; **Fig. 3b**) isolate the "
+        f"winter–spring response directly. Milder winters reduce spring bottom DO in warm-monomictic lakes (*n* = "
+        f"{esp_wm['n_lakes']}, {esp_wm['n_obs']} lake-years, {esp_wm['n_clusters']} tiles: "
         f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^, CR1 *P* = {fmt_p(esp_wm['p_cr1'])}, WCB "
         f"*P* = {fmt_p(esp_wm['p_wcb'])}), opposing the modest positive tendency in seasonally ice-covered lakes (*n* = "
         f"{esp_ice['n_lakes']}, β = {esp_ice['beta']:+.4f}, WCB *P* = {fmt_p(esp_ice['p_wcb'])}; joint interaction "
@@ -480,7 +519,7 @@ def main():
         f"**a**, Geographic distribution of the {n_emp_sum} deduplicated multi-decadal lakes ({n_emp_ly:,} summer "
         f"lake-years; minimum spacing {min_emp_sep:.2f} km; symbols denote winter thermal regimes). "
         f"**b**, Within-lake fixed-effects slopes of spring bottom DO against preceding winter–spring air temperature "
-        f"across {n_emp_spr} non-Swiss lakes ({n_emp_casts:,} spring profiles; seasonal-ice *n* = {esp_ice['n_lakes']} "
+        f"across {n_emp_spr} lakes ({n_emp_casts:,} spring profiles; seasonal-ice *n* = {esp_ice['n_lakes']} "
         f"lakes/{esp_ice['n_obs']:,} ly, leave-Wisconsin-out *n* = {esp_ice_nowi['n_lakes']}/{esp_ice_nowi['n_obs']:,} ly, "
         f"warm-monomictic *n* = {esp_wm['n_lakes']}/{esp_wm['n_obs']} ly, deep *H* ≥ 15 m *n* = 25/486 ly). Points show "
         f"slope estimates, bars show ±95% confidence intervals (±1.96 × 1° × 1° tile-clustered CR1 s.e.) and annotations "
@@ -512,14 +551,14 @@ def main():
             ["Warm-Monomictic (excluding Switzerland)", f"{es_wm_noch['n_lakes']} lakes / {es_wm_noch['n_obs']} ly ({es_wm_noch['n_clusters']} tiles)", f"β = {es_wm_noch['beta']:+.4f} ± {es_wm_noch['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch['p_cr1'])} / {fmt_p(es_wm_noch['p_wcb'])}"],
             ["Warm-Monomictic deep (*H* ≥ 15 m, no CH)", f"{es_wm_noch_d15['n_lakes']} lakes / {es_wm_noch_d15['n_obs']} ly ({es_wm_noch_d15['n_clusters']} tiles)", f"β = {es_wm_noch_d15['beta']:+.4f} ± {es_wm_noch_d15['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch_d15['p_cr1'])} / {fmt_p(es_wm_noch_d15['p_wcb'])}"],
             ["Arctic–Subarctic & joint Warm − Arctic", f"{es_arc['n_lakes']} Arctic ({es_arc['n_obs']:,} ly)", f"Arctic {es_arc['beta']:+.4f}; joint Δβ = {es_int_wa['diff_beta']:+.4f}", f"{fmt_p(es_int_wa['p_cr1'])} / {fmt_p(es_int_wa['p_wcb'])}"],
-            [f"__SUB__B. Spring ventilation and spring-to-summer carryover ({n_emp_spr} non-Swiss lakes; {n_emp_casts:,} casts; {n_emp_co} paired lakes)"],
-            ["Warm-Monomictic spring DO (no CH)", f"{esp_wm['n_lakes']} lakes / {esp_wm['n_obs']} ly ({esp_wm['n_clusters']} tiles)", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
+            [f"__SUB__B. Spring ventilation and spring-to-summer carryover ({n_emp_spr} lakes; {n_emp_casts:,} casts; {n_emp_co} paired lakes)"],
+            ["Warm-Monomictic spring DO", f"{esp_wm['n_lakes']} lakes / {esp_wm['n_obs']} ly ({esp_wm['n_clusters']} tiles)", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
             ["Seasonal-Ice all & joint interaction", f"{esp_ice['n_lakes']} ice lakes ({esp_ice['n_obs']:,} ly)", f"Ice {esp_ice['beta']:+.4f}; joint Δβ = {esp_int_all['diff_beta']:+.4f}", f"{fmt_p(esp_int_all['p_cr1'])} / {fmt_p(esp_int_all['p_wcb'])}"],
             ["Leave-Wisconsin-Out & joint interaction", f"{esp_ice_nowi['n_lakes']} ice lakes ({esp_ice_nowi['n_obs']:,} ly)", f"No-WI {esp_ice_nowi['beta']:+.4f}; joint Δβ = {esp_int_nowi['diff_beta']:+.4f}", f"{fmt_p(esp_int_nowi['p_cr1'])} / {fmt_p(esp_int_nowi['p_wcb'])}"],
             ["Spring-to-summer DO carryover", f"Warm ({ec_wm['n_lakes']}) vs. Temp–Bor ({ec_ice['n_lakes']})", f"{ec_wm['beta']:+.3f} vs. {ec_ice['beta']:+.3f} ({co_rat['ratio']:.2f}×, CI {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f})", f"Within ≤ 0.001; diff {fmt_p(ec_int['p_wcb'])}"],
-            [f"__SUB__C. Intensive temperate casts ({V['p1PhysLakes']} lakes) and Virginia hypolimnetic (≥ 5 m) source-water Mn/Fe ({n_rdx_hyp:,} samples, {rdx_dmin}–{rdx_dmax})"],
+            [f"__SUB__C. Intensive temperate casts ({V['p1PhysLakes']} lakes) and cross-regional hypolimnetic (≥ 5 m) dissolved Mn/Fe ({MRX['n_total_samples']:,} samples, {MRX['n_waterbodies']} basins, {mr_yr_min}–{mr_yr_max})"],
             ["Earlier ice-off (10 d) vs. 5-d heatwave", f"{V['p1PhysLakes']} lakes ({V['p1CastsPrimary']} casts; 262 ice-off)", f"Spring DO {V['p1SpDoSlope']}; HW *T*~surf~ {V['p1HwTsurfSlope']} °C d^-1^", f"Ice *P* = {V['p1SpDoP']}; TOST 0.00077"],
-            ["Hypolimnetic source-water Mn & Fe (Site 50)", f"2 reservoirs ({n_rdx_hyp:,} depth-matched samples; 291 unique res-d; {n_rdx_bin_days} bin-days)", f"Mn > 0.05 (EPA): {rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%; > 0.08 (WHO): {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%", f"Fe > 0.30: {rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["Cross-regional dissolved Mn & Fe", f"{MRX['n_waterbodies']} basins ({MRX['n_reservoirs']} res., {MRX['n_reservoirs_with_anoxia']} anox.; {MRX['n_total_samples']:,} Mn / {MRX['n_fe_samples']:,} Fe, {MRX['n_waterbody_days']:,} wb-d)", f"DO<1 ({MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} res.): Mn>0.05 {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%); eq.-wt {MRX['equal_weighted_n_wb']} basins {MRX['equal_weighted_fold_med_of_ratios']:.0f}× ({MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} > WHO)", f"Fe>0.30 DO<1: Soft-water {mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}% (6 res.) vs. Carb./Alp./calc. {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% (23/33 anox.)"],
         ],
         [1.92, 1.58, 1.85, 1.20],
         lang="en",
@@ -527,13 +566,16 @@ def main():
     )
     add_table_footnote(
         doc,
-        "Note: ly, lake-years; CH, Switzerland; WI, Wisconsin; res-d, unique reservoir-days (291 total across FCR and BVR "
-        "hypolimnetic samples; 416 bin-days is the sum across DO intervals because individual sampling dates can span "
-        "multiple DO bins and are not independent reservoir-level replicates); CR1, cluster-robust Huber–White standard "
-        "errors on 1° × 1° spatial tiles; WCB, two-sided 2,000-draw Rademacher wild-cluster bootstrap; TOST, two one-sided "
-        "equivalence test (±0.05 mg L^-1^ d^-1^); EPA, US EPA Secondary MCL aesthetic benchmark (0.05 mg L^-1^ Mn; "
-        "0.30 mg L^-1^ Fe); WHO, WHO 2022 provisional health-based total-Mn guideline value (0.08 mg L^-1^). Full subgroup "
-        "and ecological corroboration statistics appear in Supplementary Table 4.",
+        f"Note: ly, lake-years; CH, Switzerland; WI, Wisconsin; wb-d, unique waterbody-days ({MRX['n_waterbody_days']:,} "
+        f"waterbody-days / {MRX['n_station_days']:,} station-days across {MRX['n_waterbodies']} waterbodies in "
+        f"{MRX['n_provinces']} North American and European provinces: USA, Italy, Austria and Cyprus, where five Cyprus "
+        f"reservoirs contribute {MRX['cyprus_oxic_only_samples']} oxic-only censored records); eq.-wt, median of "
+        f"within-basin fold-enrichment ratios across {MRX['equal_weighted_n_wb']} basins ({MRX['equal_weighted_silic_n']} "
+        f"soft-water US siliciclastic/crystalline reservoirs vs. {MRX['equal_weighted_carb_n']} carbonate/Alpine/calcareous "
+        f"basins) with ≥ 3 oxic and ≥ 3 anoxic observations; CR1, 1° × 1° tile-clustered Huber–White s.e.; WCB, two-sided "
+        f"2,000-draw Rademacher wild-cluster bootstrap; TOST, ±0.05 mg L^-1^ d^-1^ equivalence test; EPA, US EPA Secondary "
+        f"MCL aesthetic benchmark (0.05 mg L^-1^ Mn; 0.30 mg L^-1^ Fe); WHO, WHO 2022 provisional health-based total-Mn "
+        f"guideline (0.08 mg L^-1^). Full subgroup, archive, QA and ecological statistics appear in Supplementary Table 4.",
         lang="en",
     )
 
@@ -567,88 +609,105 @@ def main():
     )
     add_body_para(
         doc,
-        f"Under hemispheric causality (Southern Hemisphere predictors restricted to July–November of ecological year "
-        f"*Y* − 1) and depth-matched cast evaluation across unmanaged non-European sites (**Fig. 4b**; HOx-aerated FCR "
-        f"excluded), zero-tuned continuous GeoGate-Oxy (M1) at *r*~w,20~ = 0.02 beats 100% spring saturation reset (M2) "
-        f"at {B4_C2['n_sites_m1_beats_m2']} of {B4_C2['n_unmanaged_sites_total']} sites—Lake Biwa (M1 "
-        f"{B4_SITE['biwa_jp']['M1_rmse']:.2f} vs. M2 {B4_SITE['biwa_jp']['M2_rmse']:.2f} mg L^-1^; bias "
+        f"Under hemispheric causality and depth-matched cast evaluation across unmanaged non-European sites "
+        f"(**Fig. 4b**; HOx-aerated FCR excluded), zero-tuned continuous GeoGate-Oxy (M1, *r*~w,20~ = 0.02) beats 100% "
+        f"spring reset (M2) at {B4_C2['n_sites_m1_beats_m2']} of {B4_C2['n_unmanaged_sites_total']} sites—Lake Biwa "
+        f"({B4_SITE['biwa_jp']['M1_rmse']:.2f} vs. {B4_SITE['biwa_jp']['M2_rmse']:.2f} mg L^-1^; bias "
         f"{B4_SITE['biwa_jp']['M1_bias']:+.2f} vs. {B4_SITE['biwa_jp']['M2_bias']:+.2f}), Lake Rotoiti "
         f"({B4_SITE['rotoiti_nz']['M1_rmse']:.2f} vs. {B4_SITE['rotoiti_nz']['M2_rmse']:.2f}) and Lake Taupo "
-        f"({B4_SITE['taupo_nz']['M1_rmse']:.2f} vs. {B4_SITE['taupo_nz']['M2_rmse']:.2f})—while matching M2 at BVR "
+        f"({B4_SITE['taupo_nz']['M1_rmse']:.2f} vs. {B4_SITE['taupo_nz']['M2_rmse']:.2f})—and matches M2 at BVR "
         f"({B4_SITE['bvr_va']['M1_rmse']:.2f} vs. {B4_SITE['bvr_va']['M2_rmse']:.2f}). On the pooled average, however, "
-        f"M2 achieves lower aggregate RMSE across both all paired observations (*n* = "
+        f"M2 achieves lower RMSE across both all paired unmanaged observations (*n* = "
         f"{B4_C2['M1_Continuous']['n_lakeyears']} lake-years, {B4_C2['M1_Continuous']['n_sites']} sites: M1 "
         f"{B4_C2['M1_Continuous']['rmse_mgL']:.2f}, bias {B4_C2['M1_Continuous']['bias_mgL']:+.2f} vs. M2 "
-        f"{B4_C2['M2_SpringReset']['rmse_mgL']:.2f}, bias {B4_C2['M2_SpringReset']['bias_mgL']:+.2f} mg L^-1^; "
-        f"site-cluster bootstrap 95% CI for M2 − M1 [{B4_C2['site_cluster_boot_95ci'][0]:+.2f}, "
+        f"{B4_C2['M2_SpringReset']['rmse_mgL']:.2f}, bias {B4_C2['M2_SpringReset']['bias_mgL']:+.2f}; site-cluster "
+        f"bootstrap 95% CI for M2 − M1 [{B4_C2['site_cluster_boot_95ci'][0]:+.2f}, "
         f"{B4_C2['site_cluster_boot_95ci'][1]:+.2f}]) and common four-model support (*n* = "
-        f"{B4_C4['M1_Continuous']['n_lakeyears']} lake-years, {B4_C4['M1_Continuous']['n_sites']} sites: M1 "
-        f"{B4_C4['M1_Continuous']['rmse_mgL']:.2f}, M2 {B4_C4['M2_SpringReset']['rmse_mgL']:.2f}, observed-spring "
-        f"initialization M3 {B4_C4['M3_ObsSpringInit']['rmse_mgL']:.2f}, within-site leave-one-year-out regression M4 "
-        f"{B4_C4['M4_RetrospectiveLOYO']['rmse_mgL']:.2f} mg L^-1^). That pooled advantage reflects error cancellation in "
-        f"ultra-clear oligotrophic Lake Rotoma (*k*~d~ = 0.137 m^-1^; M1 RMSE {B4_SITE['rotoma_nz']['M1_rmse']:.2f}, "
-        f"bias {B4_SITE['rotoma_nz']['M1_bias']:+.2f}), where M2's spring reset ({B4_SITE['rotoma_nz']['M2_rmse']:.2f}) "
-        f"even outperforms observed-spring initialization M3 ({B4_SITE['rotoma_nz']['M3_rmse']:.2f}). Setting *r*~w,20~ = 0 "
-        f"removes M1's pooled negative bias ({_rw00_c2.get('bias_mgL', 0):+.2f} mg L^-1^; RMSE "
-        f"{_rw00_c2.get('rmse_mgL', 0):.2f}) while revealing a {_rw00_r2.get('bias_mgL', 0):+.2f} mg L^-1^ high bias in "
-        f"M2 (RMSE {_rw00_r2.get('rmse_mgL', 0):.2f}; common support M1 "
-        f"{B4_RW00.get('common4_M1_rw00', {}).get('rmse_mgL', 0):.2f} vs. M2 "
-        f"{B4_RW00.get('common4_M2_rw00', {}).get('rmse_mgL', 0):.2f}), while showing residual under-ventilation in "
-        f"Rotoma ({B4_SITE['rotoma_nz'].get('M1_rw00_rmse', 0):.2f} vs. {B4_SITE['rotoma_nz'].get('M2_rw00_rmse', 0):.2f}) "
-        f"and better skill at *r*~w,20~ = 0.02 in mesotrophic Lake Biwa ({B4_SITE['biwa_jp']['M1_rmse']:.2f} vs. "
+        f"{B4_C4['M1_Continuous']['n_lakeyears']}, {B4_C4['M1_Continuous']['n_sites']} sites: M1 "
+        f"{B4_C4['M1_Continuous']['rmse_mgL']:.2f}, M2 {B4_C4['M2_SpringReset']['rmse_mgL']:.2f}, observed-spring M3 "
+        f"{B4_C4['M3_ObsSpringInit']['rmse_mgL']:.2f}, leave-one-year-out regression M4 "
+        f"{B4_C4['M4_RetrospectiveLOYO']['rmse_mgL']:.2f} mg L^-1^). Excluding ultra-clear oligotrophic Lake Rotoma "
+        f"(*k*~d~ = 0.137 m^-1^; M1 RMSE {B4_SITE['rotoma_nz']['M1_rmse']:.2f}, bias "
+        f"{B4_SITE['rotoma_nz']['M1_bias']:+.2f}, where M2 [{B4_SITE['rotoma_nz']['M2_rmse']:.2f}] even beats "
+        f"observed-spring M3 [{B4_SITE['rotoma_nz']['M3_rmse']:.2f}]) reverses the pooled comparison to M1 1.32 vs. M2 "
+        f"1.60 mg L^-1^ (*n* = 36, six sites), consistent with compensating respiration bias in Rotoma. Setting "
+        f"*r*~w,20~ = 0 removes M1's pooled negative bias ({_rw00_c2.get('bias_mgL', 0):+.2f} vs. M2 "
+        f"{_rw00_r2.get('bias_mgL', 0):+.2f}; RMSE {_rw00_c2.get('rmse_mgL', 0):.2f} vs. "
+        f"{_rw00_r2.get('rmse_mgL', 0):.2f}) while showing residual under-ventilation in Rotoma and better skill at "
+        f"*r*~w,20~ = 0.02 in mesotrophic Lake Biwa ({B4_SITE['biwa_jp']['M1_rmse']:.2f} vs. "
         f"{B4_SITE['biwa_jp'].get('M1_rw00_rmse', 0):.2f}). Across all 397 basins (**Supplementary Table 7**), toggling "
-        f"*r*~w,20~ between 0 and 0.02 shifts warming-inventory deltas by a median absolute {rw_med_abs:.2f} g m^-2^ "
-        f"(maximum {rw_max_abs:.2f} g m^-2^; {rw_n_flips}/794 sign flips above 0.1 g m^-2^), while spring-reset distortion "
-        f"persists under both settings (at *F*~sed~ = −15, High-Alpine O~2~ reversal is "
-        f"{_rws_alp15_00.get('o2_strict_sign_rev_pct', 0):.1f}% vs. {_rws_alp15_02.get('o2_strict_sign_rev_pct', 0):.1f}% "
-        f"and warm-monomictic ΔAnoxia shifts from {_rws_wm15_00.get('d_anox_cont_med', 0):+.1f} to "
-        f"{_rws_wm15_00.get('d_anox_rst_med', 0):+.1f} vs. {_rws_wm15_02.get('d_anox_cont_med', 0):+.1f} to "
-        f"{_rws_wm15_02.get('d_anox_rst_med', 0):+.1f} d yr^-1^; at *F*~sed~ = −40, reset shifts ΔAnoxia upward from "
-        f"{_rws_wm40_00.get('d_anox_cont_med', 0):+.1f} to {_rws_wm40_00.get('d_anox_rst_med', 0):+.1f} and "
-        f"{_rws_wm40_02.get('d_anox_cont_med', 0):+.1f} to {_rws_wm40_02.get('d_anox_rst_med', 0):+.1f} d yr^-1^).",
+        f"*r*~w,20~ ∈ {{0, 0.02}} shifts warming-inventory deltas by a median absolute {rw_med_abs:.2f} g m^-2^ "
+        f"({rw_n_flips}/794 sign flips > 0.1 g m^-2^), leaving spring-reset distortion intact under both settings "
+        f"(High-Alpine O~2~ reversal {_rws_alp15_00.get('o2_strict_sign_rev_pct', 0):.1f}% vs. "
+        f"{_rws_alp15_02.get('o2_strict_sign_rev_pct', 0):.1f}% at *F*~sed~ = −15).",
         lang="en",
     )
     add_body_para(
         doc,
-        f"To link hypolimnetic deoxygenation to source-water chemical exposure in drinking-water reservoirs, we analysed "
-        f"{n_rdx_hyp:,} same-date, depth-matched hypolimnetic (depth ≥ 5 m) DO and soluble-metal samples (291 unique "
-        f"reservoir-days) collected at the near-dam pelagic deep-hole monitoring station (Site 50) in Falling Creek and "
-        f"Beaverdam reservoirs over {rdx_dmin}–{rdx_dmax} (**Fig. 4c** and **Supplementary Table 4**; Carvins Cove lacks "
-        f"overlapping soluble-metal series, and full-depth *n* = {n_rdx_all:,} statistics appear alongside the "
-        f"hypolimnetic subset). Soluble Mn concentrations are already elevated under moderate oxygen (2.0–4.0 mg L^-1^: "
-        f"median {rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} mg L^-1^, "
-        f"{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}% > 0.05 mg L^-1^) and peak under anoxia (< 1 mg L^-1^): "
-        f"median hypolimnetic soluble Mn is {mn_fold:.0f}-fold higher under anoxia "
-        f"({rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} mg L^-1^) than under oxic conditions (DO ≥ 4 mg L^-1^: "
-        f"{rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} mg L^-1^), with exceedances above the US EPA Secondary MCL aesthetic "
-        f"benchmark (0.05 mg L^-1^) rising from {rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% to "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}% (unmanaged BVR: "
-        f"{rdx_bvr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% to {rdx_bvr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%; "
-        f"HOx-managed FCR: {rdx_fcr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% to "
-        f"{rdx_fcr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%) and above the WHO 2022 provisional total-Mn reference "
-        f"(0.08 mg L^-1^) from {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% to "
-        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%. Soluble Fe exceedances above 0.30 mg L^-1^ rise from "
-        f"{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% to {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}% "
-        f"(median {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f} to {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f} mg L^-1^). "
-        f"Restricting the analysis to unflagged laboratory records (flag = 0; *n* = 931 samples, 282 reservoir-days) "
-        f"yields nearly identical anoxic exceedances (99.5% Mn > 0.05 and > 0.08 mg L^-1^; 75.3% Fe > 0.30 mg L^-1^). "
-        f"Because these near-dam pelagic observations represent untreated reservoir source water rather than finished "
-        f"drinking water, they quantify raw-water redox exposure rather than regulatory compliance.",
+        f"To link hypolimnetic anoxia to source-water metal exposure across contrasting settings, we harmonized "
+        f"{MRX['n_total_samples']:,} unique (station, date, rounded-1 m depth) pure-dissolved hypolimnetic (raw depth "
+        f"≥ 5.0 m) observations ({MRX['n_fe_samples']:,} paired with Fe; {MRX['n_waterbody_days']:,} waterbody-days / "
+        f"{MRX['n_station_days']:,} station-days, {mr_yr_min}–{mr_yr_max}) across {MRX['n_waterbodies']} waterbodies "
+        f"({MRX['n_reservoirs']} reservoirs, {MRX['n_reservoirs_with_anoxia']} with anoxic records; {MRX['n_lakes']} "
+        f"deep lakes) in {MRX['n_provinces']} North American and European provinces (**Fig. 4c** and **Supplementary "
+        f"Table 4**), combining Virginia LTREB EDI{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')} "
+        f"(2 reservoirs, *n* = {MRX['archives']['Virginia_LTREB_EDI']['n_samples']}), non-Virginia USGS/EPA WQP "
+        f"NWIS{rm.cite('usgs_wqp')} (9 reservoirs, 1 lake; *n* = {MRX['archives']['USGS_WQP_NWIS']['n_samples']}) and "
+        f"UNEP GEMS/Water GFQA Europe{rm.cite('unep_gfqa')} (9 reservoirs, 18 lakes across Italy, Austria and Cyprus, "
+        f"where five Cyprus reservoirs provide {MRX['cyprus_oxic_only_samples']} oxic-only censored records; *n* = "
+        f"{MRX['archives']['UNEP_GEMStat_GFQA_v3']['n_samples']}). Across reservoirs (*n* = {n_mr_res_tot:,}; anoxic "
+        f"DO < 1 mg L^-1^: *n* = {int(mr_res_an['n_samples'])} across {MRX['n_reservoirs_with_anoxia']}/"
+        f"{MRX['n_reservoirs']} reservoirs), median dissolved Mn climbs {mr_res_fold:.0f}-fold from oxic "
+        f"({mr_res_ox['median_SMn_mgL']:.3f} mg L^-1^, {mr_res_ox['exceed_EPA_SMn_005_pct']:.1f}% > 0.05) to anoxic "
+        f"waters ({mr_res_an['median_SMn_mgL']:.3f} mg L^-1^; {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% above the US "
+        f"EPA Secondary MCL of 0.05 mg L^-1^{rm.cite('epa_smcl')} and {mr_res_an['exceed_WHO_SMn_008_pct']:.1f}% above "
+        f"the WHO 2022 provisional total-Mn guideline of 0.08 mg L^-1^{rm.cite('who2022')}), while dissolved Fe rises "
+        f"from {mr_res_ox['median_SFe_mgL']:.3f} ({mr_res_ox['exceed_EPA_SFe_030_pct']:.1f}% > 0.30) to "
+        f"{mr_res_an['median_SFe_mgL']:.3f} mg L^-1^ ({mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%). Equal-weighting the "
+        f"{MRX['equal_weighted_n_wb']} basins ({MRX['equal_weighted_n_res']} reservoirs, "
+        f"{MRX['equal_weighted_n_wb']-MRX['equal_weighted_n_res']} lakes) with ≥ 3 oxic and ≥ 3 anoxic observations "
+        f"confirms a {MRX['equal_weighted_fold_med_of_ratios']:.0f}-fold median of within-basin fold-enrichment ratios "
+        f"(basin-median Mn {MRX['equal_weighted_oxic_SMn_med']:.3f} to {MRX['equal_weighted_anox_SMn_med']:.3f} "
+        f"mg L^-1^, inter-basin IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}), "
+        f"with {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} "
+        f"({100.0*MRX['equal_weighted_wb_gt_who008']/MRX['equal_weighted_n_wb']:.1f}%) exceeding both EPA and WHO "
+        f"benchmarks. Stratifying by regional hydrogeochemical setting (**Fig. 4c**) shows strong Mn and Fe surges "
+        f"across {MRX['n_silic_basins']} soft-water US siliciclastic/crystalline/alluvial reservoirs (*n* = "
+        f"{n_mr_sil_tot:,}; anoxic *n* = {int(mr_sil_an['n_samples'])}, {MRX['va_share_of_silic_anox_pct']:.1f}% from "
+        f"Virginia: pooled Mn {mr_sil_an['median_SMn_mgL']:.3f} mg L^-1^, {mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}% > "
+        f"0.05; Fe {mr_sil_an['median_SFe_mgL']:.3f}, {mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30; equal-weighted "
+        f"{MRX['equal_weighted_silic_n']}-basin median Mn {MRX['guild_silic_eq_mn_anox']:.3f} [IQR "
+        f"{MRX['guild_silic_eq_mn_iqr'][0]:.3f}–{MRX['guild_silic_eq_mn_iqr'][1]:.3f}] and Fe "
+        f"{MRX['guild_silic_eq_fe_anox']:.3f} [0.299–2.738]), whereas across {MRX['n_carb_basins']} carbonate, Alpine "
+        f"and calcareous glacial basins ({MRX['n_carb_anox_basins']} with anoxia, *n* = {int(mr_crb_an['n_samples'])}, "
+        f"including Ca–HCO~3~ glacial Williams Lake, MN), dissolved Fe remains low ({mr_crb_an['median_SFe_mgL']:.3f} "
+        f"mg L^-1^, {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30; equal-weighted {MRX['equal_weighted_carb_n']}-basin "
+        f"median {MRX['guild_carb_eq_fe_anox']:.3f} [IQR {MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}]) "
+        f"yet dissolved Mn still rises roughly {mr_crb_fold:.0f}-fold to {mr_crb_an['median_SMn_mgL']:.3f} mg L^-1^ "
+        f"({mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05, {mr_crb_an['exceed_WHO_SMn_008_pct']:.1f}% > 0.08; "
+        f"equal-weighted {MRX['guild_carb_eq_mn_anox']:.3f} [0.115–0.341]; {mr_crb_05['mn_ex005']:.1f}% > 0.05 at "
+        f"DO < 0.5 mg L^-1^). Anoxic Mn exceedance exceeds 74% independently in every archive (Virginia EDI "
+        f"{mr_va_an['exceed_EPA_SMn_005_pct']:.1f}%, non-Virginia USGS {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}%, "
+        f"European GFQA {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}%), remains invariant under exact zero-before-averaging "
+        f"censoring ({MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% all, "
+        f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% reservoirs) and holds across three-archive "
+        f"QA-filtered records (*n* = {MRX['n_qa_clean_samples']:,}: {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}% Mn > 0.05, "
+        f"{mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}% Fe > 0.30). Because these profiles sample untreated water rather "
+        f"than finished tap water, they quantify raw-water redox exposure rather than regulatory compliance.",
         lang="en",
     )
     add_body_para(
         doc,
-        f"Using multi-season in-situ photosynthetically active radiation (PAR) profiles (**Fig. 4d** and **Extended Data "
-        f"Fig. 7**), replacing constant annual *k*~d~ with observed seasonal *k*~d~(*t*) or two-layer depth-varying "
-        f"*k*~d~(*z*) (available at five of seven PAR sites; Rotoiti and Taupo lack deep PAR pairs) yields local thermal "
-        f"adjustments in turbid reservoirs (BVR *T* RMSE {par_kdz.loc['bvr_va','T_rmse_const']:.2f} to "
-        f"{par_kdz.loc['bvr_va','T_rmse_vertical_kdz']:.2f} °C; CCR {par_kdz.loc['ccr_va','T_rmse_const']:.2f} to "
-        f"{par_kdz.loc['ccr_va','T_rmse_vertical_kdz']:.2f} °C) with minor DO RMSE changes. Across all "
-        f"{C['n_with_obs_seasonality']} simulated basins with multi-season Landsat-8/9 imagery, substituting constant "
-        f"annual *k*~d~ with day-weighted matched-mean seasonal *k*~d~(*t*) shifts basin-level ΔAnoxia by ±2–7 d yr^-1^ "
-        f"(10th–90th percentile) while preserving {seas_sign_all270:.1f}% of global ΔO~2,min~ warming signs in "
-        f"GeoGate-Oxy and {SS_SEAS['sign_preservation_pct']:.1f}% across {SS_SEAS['n_basins']} stratified basins in "
-        f"Simstrat's native time-varying optical interface (**Extended Data Fig. 7** and **Supplementary Table 5**).",
+        f"Using multi-season in-situ PAR profiles (**Fig. 4d** and **Extended Data Fig. 7**), replacing constant annual "
+        f"*k*~d~ with observed seasonal *k*~d~(*t*) or two-layer depth-varying *k*~d~(*z*) (available at five of seven "
+        f"PAR sites; Rotoiti and Taupo lack deep PAR pairs) yields local thermal adjustments in turbid reservoirs (BVR "
+        f"*T* RMSE {par_kdz.loc['bvr_va','T_rmse_const']:.2f} to {par_kdz.loc['bvr_va','T_rmse_vertical_kdz']:.2f} °C; "
+        f"CCR {par_kdz.loc['ccr_va','T_rmse_const']:.2f} to {par_kdz.loc['ccr_va','T_rmse_vertical_kdz']:.2f} °C) with "
+        f"minor DO shifts. Across all {C['n_with_obs_seasonality']} multi-season Landsat basins, day-weighted matched-"
+        f"mean seasonal *k*~d~(*t*) shifts ΔAnoxia by ±2–7 d yr^-1^ (10th–90th percentile) while preserving "
+        f"{seas_sign_all270:.1f}% of global ΔO~2,min~ signs in GeoGate-Oxy and {SS_SEAS['sign_preservation_pct']:.1f}% "
+        f"across {SS_SEAS['n_basins']} stratified basins in Simstrat (**Extended Data Fig. 7** and **Supplementary "
+        f"Table 5**).",
         lang="en",
     )
 
@@ -669,10 +728,21 @@ def main():
         f"{B4_C4['M1_Continuous']['n_lakeyears']} lake-years, {B4_C4['M1_Continuous']['n_sites']} unmanaged sites; solid "
         f"bars) alongside all paired unmanaged M1 versus M2 observations (*n* = {B4_C2['M1_Continuous']['n_lakeyears']} "
         f"lake-years, {B4_C2['M1_Continuous']['n_sites']} sites; hatched bars), with RMSE and mean bias annotated. "
-        f"**c**, Percentage of hypolimnetic (depth ≥ 5 m) Site 50 source-water samples from Falling Creek and Beaverdam "
-        f"reservoirs ({rdx_dmin}–{rdx_dmax}, *n* = {n_rdx_hyp:,} depth-matched samples across 291 unique reservoir-days) "
-        f"exceeding US EPA Secondary MCL aesthetic limits (0.05 mg L^-1^ soluble Mn; 0.30 mg L^-1^ soluble Fe) and the "
-        f"WHO 2022 provisional total-Mn reference (0.08 mg L^-1^) across four DO intervals. "
+        f"**c**, Cross-regional hypolimnetic (raw depth ≥ 5.0 m) dissolved Mn (solid curves) and Fe (dashed curves) "
+        f"response to DO across {MRX['n_waterbodies']} waterbodies ({MRX['n_reservoirs']} reservoirs, "
+        f"{MRX['n_reservoirs_with_anoxia']} with anoxic records; {MRX['n_lakes']} deep lakes; {MRX['n_provinces']} "
+        f"North American and European provinces across the USA, Italy, Austria and Cyprus; *n* = "
+        f"{MRX['n_total_samples']:,} unique station–date–depth records, {MRX['n_fe_samples']:,} with Fe, "
+        f"{mr_yr_min}–{mr_yr_max}), contrasting soft-water US siliciclastic/crystalline/alluvial reservoirs (*n* = "
+        f"{MRX['n_silic_basins']}, vermilion) with carbonate/Alpine/calcareous glacial basins (*n* = "
+        f"{MRX['n_carb_basins']}; {MRX['n_carb_anox_basins']} with anoxia, blue). Markers show pooled medians across "
+        f"eight DO bins (0–0.5, 0.5–1, 1–2, 2–3, 3–4, 4–6, 6–8 and ≥ 8 mg L^-1^) and shading spans interquartile ranges "
+        f"(25th–75th percentiles) for dissolved Mn; horizontal dotted lines mark US EPA Secondary MCL (Fe 0.30, Mn "
+        f"0.05 mg L^-1^) and WHO 2022 provisional Mn (0.08 mg L^-1^) benchmarks; shaded left bands denote anoxia (< 1) "
+        f"and hypoxia (1–2 mg L^-1^); the callout reports equal-weighted {MRX['equal_weighted_n_wb']}-basin enrichment "
+        f"({MRX['equal_weighted_silic_n']} vs. {MRX['equal_weighted_carb_n']}) and anoxic exceedances across the "
+        f"{MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} reservoirs with anoxic samples (*n* = "
+        f"{int(mr_res_an['n_samples'])}). "
         f"**d**, Conditional hindcast DO profile RMSE comparing constant annual *k*~d~, day-weighted observed seasonal "
         f"*k*~d~(*t*) and two-layer depth-adaptive *k*~d~(*z*) across seven PAR-instrumented sites (PAR cast counts: BVR "
         f"58, FCR 93, CCR 10, Rotoiti 141, Taupo 43, Okareka 51, Rotoma 49; N/A marks sites lacking deep PAR pairs).",
@@ -685,22 +755,20 @@ def main():
     add_body_para(
         doc,
         f"To extend mechanistic evaluation beyond North America and Europe without default light-attenuation "
-        f"placeholders, we simulated {C['n_total']} exorheic basins ({C['n_natural_lakes']} natural lakes and "
-        f"{C['n_grand_reservoirs']} GRanD reservoirs; {n_nh} Northern and {n_sh} Southern Hemisphere; {pct_non_useu:.1f}% "
-        f"outside the United States and Europe; **Supplementary Table 1**), excluding 49 candidates failing optical "
-        f"quality control. Five-fold out-of-fold validation of our 30 m Landsat-8/9 Collection 2 Level-2 optical "
-        f"ensemble (50/50 Ridge and gradient-boosted regression) against {OPT['n_cal_lakes']} in-situ calibration lakes "
-        f"yields predictive log-*k*~d~ *R*^2^~pred~ = {r2_pred_opt:.3f} (squared Pearson *r*^2^ = {OPT['pearson_r2_log']:.3f}, "
-        f"log-RMSE = {OPT['rmse_log']:.3f}, Spearman ρ = {opt_rho:.3f}, two-sided *P* = {fmt_p(opt_p)}, mean log-bias = "
-        f"{OPT['bias_log']:+.4f}), with empirical 10th–90th percentile residual quantiles giving {cov_opt:.1f}% in-sample "
-        f"calibration coverage (**Extended Data Fig. 6b**). Every basin was forced with daily NASA POWER MERRA-2/CERES "
-        f"meteorology (2014–2023; 2-year spin-up and 8-year evaluation) in three independent 1D engines: GeoGate-Oxy "
-        f"(10-year closure residuals ≤ {fmt_sci_rich(GGM['max_enthalpy_closure_resid_mjm2'], 2)} MJ m^-2^ enthalpy and ≤ "
+        f"placeholders, we simulated {C['n_total']} exorheic basins ({C['n_natural_lakes']} natural lakes, "
+        f"{C['n_grand_reservoirs']} GRanD reservoirs; {n_nh} NH, {n_sh} SH; {pct_non_useu:.1f}% outside the United "
+        f"States and Europe; **Supplementary Table 1**), excluding 49 candidates failing optical QC. Five-fold "
+        f"out-of-fold validation of our 30 m Landsat-8/9 optical ensemble against {OPT['n_cal_lakes']} calibration "
+        f"lakes yields predictive log-*k*~d~ *R*^2^~pred~ = {r2_pred_opt:.3f} (Pearson *r*^2^ = {OPT['pearson_r2_log']:.3f}, "
+        f"log-RMSE = {OPT['rmse_log']:.3f}, Spearman ρ = {opt_rho:.3f}, *P* = {fmt_p(opt_p)}, bias = {OPT['bias_log']:+.4f}), "
+        f"with 10th–90th percentile residual bounds giving {cov_opt:.1f}% in-sample calibration coverage (**Extended Data "
+        f"Fig. 6b**). Every basin was forced with daily NASA POWER MERRA-2/CERES meteorology (2014–2023; 2-year spin-up, "
+        f"8-year evaluation) in three independent 1D engines: GeoGate-Oxy (10-year closure ≤ "
+        f"{fmt_sci_rich(GGM['max_enthalpy_closure_resid_mjm2'], 2)} MJ m^-2^ enthalpy and ≤ "
         f"{fmt_sci_rich(GGM['max_o2_closure_resid_gm2'], 2)} g m^-2^ O~2~; 397/397 complete; **Extended Data Fig. 8d**), "
-        f"Simstrat v3.05 + AED2 ({EC['Simstrat_AED2']['n_basins_complete_wint15']}/397 complete in baseline versus +4 °C "
-        f"*F*~sed~ = −15 runs; {EC['Simstrat_AED2']['core_missing_lake_scenario_pairs']} unconverged lake–scenario pairs "
-        f"logged) and GLM v3.05 ({EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397 complete across thermal–ice "
-        f"scenarios; 2 unconverged runs).",
+        f"Simstrat v3.05 + AED2 ({EC['Simstrat_AED2']['n_basins_complete_wint15']}/397 complete at *F*~sed~ = −15; "
+        f"{EC['Simstrat_AED2']['core_missing_lake_scenario_pairs']} unconverged pairs logged) and GLM v3.05 "
+        f"({EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397 complete; 2 unconverged).",
         lang="en",
     )
     add_body_para(
@@ -736,26 +804,23 @@ def main():
     )
     add_body_para(
         doc,
-        f"This bipolar contrast holds across systematic physical-uncertainty experiments (**Extended Data Figs. 6 and 9** "
-        f"and **Supplementary Tables 5 and 6**). Adding reanalysis snow accumulation on lake ice with −0.0065 °C m^-1^ "
-        f"elevation-lapse cooling across all {C['n_total']} basins (*F*~sed~ = −40) preserves the sign of median ΔAnoxia "
-        f"in every regime (warm-monomictic "
+        f"This bipolar contrast holds across physical-uncertainty experiments (**Extended Data Figs. 6 and 9** and "
+        f"**Supplementary Tables 5 and 6**). Adding reanalysis snow on lake ice with −0.0065 °C m^-1^ elevation-lapse "
+        f"cooling (*F*~sed~ = −40) preserves median ΔAnoxia signs across every regime (warm-monomictic "
         f"{F2['snow0_lapse0_fs-40']['Marginal_Ice_Warm_Monomictic']['d_anox_med']:+.1f} to "
         f"{F2['snow1_lapse1_fs-40']['Marginal_Ice_Warm_Monomictic']['d_anox_med']:+.1f} d yr^-1^; boreal–arctic "
         f"{F2['snow0_lapse0_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f} to "
-        f"{F2['snow1_lapse1_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f} d yr^-1^; high-alpine "
+        f"{F2['snow1_lapse1_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f}; high-alpine "
         f"{F2['snow0_lapse0_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} to "
         f"{F2['snow1_lapse1_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} d yr^-1^). Propagating asymmetric "
-        f"optical bounds (*k*~d,p10~ clear to *k*~d,p90~ turbid) and alternative HydroLAKES depth ratios (*H*~max~ = "
-        f"1.8*H̄* to 2.8*H̄*, with bottom metrics extracted consistently from each experimental bed depth) similarly "
-        f"preserves warm-monomictic expansion "
-        f"({UNC['kd_p10_clear']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} to "
+        f"optical bounds (*k*~d,p10~–*k*~d,p90~) and depth ratios (1.8*H̄*–2.8*H̄*) similarly preserves warm-monomictic "
+        f"expansion ({UNC['kd_p10_clear']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} to "
         f"{UNC['kd_p90_turbid']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} d yr^-1^ across optics; "
         f"{UNC['bathy_Hratio_1p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} to "
-        f"{UNC['bathy_Hratio_2p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} d yr^-1^ across bathymetry) "
-        f"against cold-basin contraction (**Extended Data Fig. 6c,d**). Across a 5 × 5 optical-browning and benthic-demand "
-        f"surface (*k*~d~ = 0.25–1.50 m^-1^; *F*~sed~ = −15 to −80; **Extended Data Fig. 9d**), higher turbidity and "
-        f"organic demand progressively erode vernal ventilation gains in seasonal-ice lakes.",
+        f"{UNC['bathy_Hratio_2p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} across bathymetry; "
+        f"**Extended Data Fig. 6c,d**). Across a 5 × 5 browning–demand surface (*k*~d~ = 0.25–1.50 m^-1^, *F*~sed~ = "
+        f"−15 to −80; **Extended Data Fig. 9d**), turbidity and organic demand progressively erode vernal gains in "
+        f"seasonal-ice lakes.",
         lang="en",
     )
 
@@ -833,50 +898,46 @@ def main():
     )
     add_body_para(
         doc,
-        f"Optimal 1:1 bipartite matching without replacement within identical climate regime, depth (|ln(*H*~res~/*H*~nat~)| "
-        f"≤ 0.40) and baseline winter temperature (|Δ*T*~win~| ≤ 3.0 °C) paired {MP['n_matched_pairs']} GRanD reservoirs "
-        f"with {MP['n_unique_natural_controls']} distinct natural lakes (**Fig. 6b**). Within the warm-monomictic regime "
-        f"(*n* = {mp_wm.get('n', 0)} pairs), we detect no statistically significant paired difference in warming-driven "
-        f"anoxia expansion between reservoirs and matched natural lakes ({mp_wm.get('res_d_anox_med', 0):+.1f} versus "
-        f"{mp_wm.get('nat_d_anox_med', 0):+.1f} d yr^-1^ at *F*~sed~ = −40; two-sided paired Wilcoxon *P* = "
-        f"{fmt_p(mp_wm.get('wilcoxon_p_anox'))}; all {MP['n_matched_pairs']} pairs combined *P* = "
-        f"{fmt_p(mp_all.get('wilcoxon_p_anox'))}; temperate–boreal *n* = {mp_tb.get('n', 0)} pairs, "
+        f"Optimal 1:1 without-replacement bipartite matching within identical regime, depth (|ln(*H*~res~/*H*~nat~)| "
+        f"≤ 0.40) and winter temperature (|Δ*T*~win~| ≤ 3.0 °C) paired {MP['n_matched_pairs']} GRanD reservoirs with "
+        f"{MP['n_unique_natural_controls']} natural lakes (**Fig. 6b**). Within warm-monomictic waters (*n* = "
+        f"{mp_wm.get('n', 0)} pairs), paired reservoirs and lakes show no statistically significant difference in "
+        f"warming-driven ΔAnoxia ({mp_wm.get('res_d_anox_med', 0):+.1f} vs. {mp_wm.get('nat_d_anox_med', 0):+.1f} "
+        f"d yr^-1^ at *F*~sed~ = −40; Wilcoxon *P* = {fmt_p(mp_wm.get('wilcoxon_p_anox'))}; all {MP['n_matched_pairs']} "
+        f"pairs *P* = {fmt_p(mp_all.get('wilcoxon_p_anox'))}; temperate–boreal *n* = {mp_tb.get('n', 0)}, "
         f"{mp_tb.get('res_d_anox_med', 0):+.1f} vs. {mp_tb.get('nat_d_anox_med', 0):+.1f} d yr^-1^, *P* = "
-        f"{fmt_p(mp_tb.get('wilcoxon_p_anox'))}), even though reservoirs are systematically more turbid (median *k*~d~ = "
-        f"{mp_wm.get('res_kd_med', 0):.2f} vs. {mp_wm.get('nat_kd_med', 0):.2f} m^-1^). Although null tests do not prove "
-        f"exact equivalence given finite pair counts, within this stratified cohort the concentration of reservoirs in "
-        f"warm-monomictic climates—77 of 97 reservoirs (79.4%)—appears to be a primary driver of their elevated modelled "
-        f"anoxic exposure (noting that the cohort is stratified by climate and optics rather than weighted by municipal "
-        f"withdrawal population).",
+        f"{fmt_p(mp_tb.get('wilcoxon_p_anox'))}) despite higher reservoir turbidity (median *k*~d~ = "
+        f"{mp_wm.get('res_kd_med', 0):.2f} vs. {mp_wm.get('nat_kd_med', 0):.2f} m^-1^). Although null tests do not "
+        f"prove exact equivalence, concentration of 77 of 97 reservoirs (79.4%) in warm-monomictic climates appears to "
+        f"be a primary driver of their elevated modelled anoxic exposure in this stratified cohort.",
         lang="en",
     )
     add_body_para(
         doc,
         f"Spring re-initialization also distorts historical counterfactual warming (ISIMIP3a factual minus detrended "
-        f"counterfactual climate, 1984–2021) and calendar-aligned 5-GCM CMIP6 trajectories through 2090–2099 (10-year "
-        f"decadal bins with fixed baseline optics and *F*~sed~ = −40; spherical donor median distance "
-        f"{CMIP.get('donor_mapping', {}).get('median_dist_km', 0.0):.0f} km, maximum "
-        f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km; **Fig. 6c,d** and **Table 2**). Over "
-        f"2012–2021 at *F*~sed~ = −15, simulated historical warming adds {hist15_wm_c['attr_dAnox_med']:+.1f} d yr^-1^ "
-        f"(mean {hist15_wm_c['attr_dAnox_mean']:+.1f}) of warm-monomictic anoxia in continuous simulations versus "
-        f"{hist15_wm_r['attr_dAnox_med']:+.1f} d yr^-1^ (mean {hist15_wm_r['attr_dAnox_mean']:+.1f}) under spring reset "
-        f"(**Fig. 6c**); at *F*~sed~ = −40, continuous boreal–arctic ({hist_arc_c['attr_dAnox_med']:+.1f} d yr^-1^) and "
-        f"temperate–boreal ({hist_tb_c['attr_dAnox_med']:+.1f} d yr^-1^) anoxia contract while spring reset reverses the "
-        f"temperate–boreal contrast ({hist_tb_r['attr_dAnox_med']:+.1f} d yr^-1^) and inflates the warm-monomictic "
-        f"increment ({hist_wm_c['attr_dAnox_med']:+.1f} to {hist_wm_r['attr_dAnox_med']:+.1f} d yr^-1^). Under "
-        f"conditional 5-GCM CMIP6 forcing (**Fig. 6d**), continuous warm-monomictic mean anoxic exposure climbs from "
-        f"{cmip245_wm_c['anox_2020_mean']:.1f} d yr^-1^ (2020–2029) to {cmip245_wm_c['anox_2090_mean']:.1f} d yr^-1^ "
-        f"under SSP2-4.5 (2090–2099; median shift {cmip245_wm_c['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^) and from "
-        f"{cmip585_wm_c['anox_2020_mean']:.1f} d yr^-1^ (2020–2029) to {cmip585_wm_c['anox_2090_mean']:.1f} d yr^-1^ "
-        f"under SSP5-8.5 (median shift {cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^ vs. reset "
-        f"{cmip585_wm_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^; ΔHODE~stock~ = "
-        f"+{cmip585_wm_c['dHODE_stock_2090_vs_2020_med']:.2f} vs. +{cmip585_wm_r['dHODE_stock_2090_vs_2020_med']:.2f} "
-        f"g O~2~ m^-2^). Across every decade of the century, spring reset underestimates absolute warm-monomictic anoxic "
-        f"exposure by {cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.1f}–"
+        f"counterfactual, 1984–2021) and calendar-aligned 5-GCM CMIP6 trajectories through 2090–2099 (complete 10-year "
+        f"decades, fixed optics, *F*~sed~ = −40; donor median {CMIP.get('donor_mapping', {}).get('median_dist_km', 0.0):.0f} km, "
+        f"max {CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km; **Fig. 6c,d** and **Table 2**). Over "
+        f"2012–2021 (*F*~sed~ = −15), historical warming adds {hist15_wm_c['attr_dAnox_med']:+.1f} d yr^-1^ (mean "
+        f"{hist15_wm_c['attr_dAnox_mean']:+.1f}) of warm-monomictic anoxia continuously versus "
+        f"{hist15_wm_r['attr_dAnox_med']:+.1f} (mean {hist15_wm_r['attr_dAnox_mean']:+.1f}) under reset (**Fig. 6c**); "
+        f"at *F*~sed~ = −40, continuous boreal–arctic ({hist_arc_c['attr_dAnox_med']:+.1f}) and temperate–boreal "
+        f"({hist_tb_c['attr_dAnox_med']:+.1f} d yr^-1^) anoxia contract whereas reset reverses temperate–boreal "
+        f"({hist_tb_r['attr_dAnox_med']:+.1f}) and inflates warm-monomictic increments ({hist_wm_c['attr_dAnox_med']:+.1f} "
+        f"to {hist_wm_r['attr_dAnox_med']:+.1f} d yr^-1^). Under conditional 5-GCM CMIP6 forcing (**Fig. 6d**), "
+        f"continuous warm-monomictic mean anoxia rises from {cmip245_wm_c['anox_2020_mean']:.1f} to "
+        f"{cmip245_wm_c['anox_2090_mean']:.1f} d yr^-1^ under SSP2-4.5 (median shift "
+        f"{cmip245_wm_c['dAnox_2090_vs_2020_med']:+.1f}) and from {cmip585_wm_c['anox_2020_mean']:.1f} to "
+        f"{cmip585_wm_c['anox_2090_mean']:.1f} d yr^-1^ under SSP5-8.5 (median shift "
+        f"{cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f} vs. reset {cmip585_wm_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^; "
+        f"ΔHODE~stock~ = +{cmip585_wm_c['dHODE_stock_2090_vs_2020_med']:.2f} vs. "
+        f"+{cmip585_wm_r['dHODE_stock_2090_vs_2020_med']:.2f} g O~2~ m^-2^). Across every decade, spring reset "
+        f"understates absolute warm-monomictic exposure by "
+        f"{cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.1f}–"
         f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.1f} d yr^-1^—leaving even the 2090–2099 "
         f"SSP5-8.5 reset mean ({cmip585_wm_r['anox_2090_mean']:.1f} d yr^-1^) below the 2020–2029 continuous baseline—"
         f"while continuous boreal–arctic anoxia declines ({cmip585_arc_c['dAnox_2090_vs_2020_med']:+.1f} vs. "
-        f"{cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^ under reset).",
+        f"{cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^).",
         lang="en",
     )
 
@@ -955,46 +1016,56 @@ def main():
     add_body_para(
         doc,
         f"The coupling between winter overturn, summer oxygen depletion and source-water metal chemistry suggests a "
-        f"practical opportunity for water-supply monitoring. Because spring bottom-DO anomalies persist into late summer "
-        f"across warm-monomictic waters and hypolimnetic anoxia coincides with "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}% soluble Mn (> 0.05 mg L^-1^; "
-        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}% > 0.08 mg L^-1^) and "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}% soluble Fe (> 0.30 mg L^-1^) exceedances in the sampled "
-        f"Virginia reservoirs, late-winter and early-spring profile surveys could offer a multi-month diagnostic lead "
-        f"time ahead of peak stratification. Prospective operational forecasting will still require local verification "
-        f"with intake hydraulics, withdrawal elevations and treatment-plant records; even so, recognizing incomplete "
-        f"winter overturn early in spring can inform when utilities prepare hypolimnetic oxygenation or oxidant dosing.",
+        f"practical diagnostic lead time for drinking-water utilities. Because spring bottom-DO anomalies persist into "
+        f"late summer across warm-monomictic waters and hypolimnetic anoxia coincides with "
+        f"{mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% dissolved Mn (> 0.05 mg L^-1^; "
+        f"{mr_res_an['exceed_WHO_SMn_008_pct']:.1f}% > 0.08 mg L^-1^) and {mr_res_an['exceed_EPA_SFe_030_pct']:.1f}% "
+        f"dissolved Fe (> 0.30 mg L^-1^) exceedances across the {MRX['n_reservoirs_with_anoxia']} reservoirs with "
+        f"anoxic records (and {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} equal-weighted basins), "
+        f"late-winter and early-spring profiles could alert operators ahead of peak stratification. Across regional "
+        f"hydrogeochemical settings, carbonate, Alpine and calcareous glacial basins exhibit low anoxic dissolved Fe "
+        f"({mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30 mg L^-1^; equal-weighted IQR "
+        f"{MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}) yet still experience frequent "
+        f"dissolved Mn surges ({mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05 mg L^-1^; equal-weighted IQR "
+        f"{MRX['guild_carb_eq_mn_iqr'][0]:.3f}–{MRX['guild_carb_eq_mn_iqr'][1]:.3f})—an empirical contrast consistent "
+        f"with, though not directly tested here via pH–alkalinity mineral-saturation modelling for, carbonate and "
+        f"sulfide immobilization of Fe. Operational forecasting will still require local intake hydraulics, withdrawal "
+        f"elevations and treatment-plant verification; even so, recognizing incomplete winter overturn in early spring "
+        f"can inform hypolimnetic oxygenation or oxidant dosing.",
         lang="en",
     )
     add_body_para(
         doc,
         f"For global lake biogeochemistry and Earth-system modelling, our controlled interventions argue against "
-        f"re-initializing deep oxygen to atmospheric saturation at spring onset. Even with identical temperature "
-        f"trajectories, forced spring resets inject +{art15_wm_med:.2f} to +{art80_wm_med:.2f} g m^-2^ yr^-1^ of "
-        f"artificial oxygen into warm-monomictic basins undergoing incomplete overturn, understate absolute twenty-first-"
-        f"century anoxic exposure by {cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.0f}–"
+        f"re-initializing deep oxygen to atmospheric saturation at spring onset. Although spring reset can achieve "
+        f"lower pooled steady-state RMSE on ultra-clear oligotrophic lakes where uncalibrated uniform respiration "
+        f"produces compensating errors, climate-change projections depend on warming deltas and interannual overturn "
+        f"memory—precisely where continuous integration improves deep warm-monomictic lakes such as Biwa and Taupo. "
+        f"Even with identical temperature trajectories, forced resets inject +{art15_wm_med:.2f} to +{art80_wm_med:.2f} "
+        f"g m^-2^ yr^-1^ of artificial oxygen into warm-monomictic basins undergoing incomplete overturn, understate "
+        f"absolute twenty-first-century anoxic exposure by "
+        f"{cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.0f}–"
         f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.0f} d yr^-1^ (while potentially inflating "
-        f"relative warming increments at high benthic demand), and reverse warming signs in "
+        f"relative warming increments at high benthic demand) and reverse warming signs in "
         f"{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% of high-alpine and "
         f"{RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% of temperate–boreal "
-        f"basins. In transitional seasonal-ice lakes where earlier ice-off competes with longer stratification, watershed "
-        f"management of nutrient loading and terrestrial dissolved organic carbon{rm.cite('monteith2007','williamson2015')} "
-        f"remains decisive: browning and elevated benthic demand rapidly erase the ventilation gain of shorter ice cover.",
+        f"basins. In transitional seasonal-ice lakes, watershed management of nutrient loading and dissolved organic "
+        f"carbon{rm.cite('monteith2007','williamson2015')} remains decisive because browning and high benthic demand "
+        f"rapidly erase the ventilation gain of shorter ice cover.",
         lang="en",
     )
     add_body_para(
         doc,
-        f"Several boundaries qualify the scope of these findings. Our twenty-first-century CMIP6 simulations represent "
-        f"conditional climate–physics trajectories with fixed baseline optics and prescribed benthic demand rather than "
-        f"coupled watershed–ecological forecasts; donor climate cells lie up to "
-        f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km from remote Southern Hemisphere basins, and "
-        f"zero-calibrated 1D physics leaves substantial thermal errors in shallow, rapidly flushed reservoirs such as "
-        f"Beaverdam and Carvins Cove where explicit inflow and withdrawal hydraulics matter. On the observational side, "
-        f"multi-decadal bottom-DO archives remain heavily concentrated in North America and Europe ({pct_emp_naeu:.1f}% "
-        f"of our {n_emp_sum}-lake panel), our paired Mn/Fe measurements derive from two Virginia reservoirs, and continuous "
-        f"zero-tuned hindcasts do not uniformly beat spring reset in pooled RMSE where uniform water-column respiration "
-        f"causes error cancellation in ultra-clear lakes. Expanding concurrent winter-overturn and hypolimnetic redox "
-        f"monitoring across subtropical, arid and Global South reservoirs is therefore a priority.",
+        f"Several boundaries qualify these findings. Our CMIP6 simulations represent conditional climate–physics "
+        f"trajectories under fixed optics and prescribed benthic demand rather than coupled watershed forecasts; donor "
+        f"climate cells lie up to {CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km from remote Southern "
+        f"Hemisphere basins, and 1D physics leaves substantial thermal errors in shallow, rapidly flushed reservoirs "
+        f"(Beaverdam and Carvins Cove) where inflow and withdrawal hydraulics matter. Observationally, multi-decadal "
+        f"bottom-DO records ({pct_emp_naeu:.1f}% of {n_emp_sum} lakes) and harmonized depth-resolved dissolved Mn/Fe "
+        f"series ({MRX['n_waterbodies']} waterbodies across {MRX['n_provinces']} provinces) remain concentrated in "
+        f"North America and Europe because depth-resolved metal series across Oceania, Asia, South America and Africa "
+        f"are largely restricted to limited-license archives. Expanding concurrent winter-overturn and depth-resolved "
+        f"redox monitoring across subtropical, arid and Global South reservoirs is therefore a priority.",
         lang="en",
     )
 
@@ -1011,13 +1082,14 @@ def main():
         f"bottom-DO records within 25 km, removing {n_drop_nat} cross-archive overlaps (including Lake Taupo), "
         f"{n_drop_lew} internal Lewis duplicates and {n_drop_nat_int} Finnish multi-station duplicates, leaving "
         f"{n_emp_sum} unique lakes with ≥ 5 ecological lake-years ({n_emp_ly:,} summer lake-years; minimum spacing "
-        f"{min_emp_sep:.2f} km) and {n_emp_casts:,} spring profiles across {n_emp_spr} non-Swiss lakes. The upstream "
+        f"{min_emp_sep:.2f} km) and {n_emp_casts:,} spring profiles across {n_emp_spr} lakes (Swiss cantonal records "
+        f"contribute to the summer panel rather than this spring-profile archive). The upstream "
         f"+6-month Southern Hemisphere shift in Lewis et al. was inverted by six calendar months so that preceding "
         f"austral winter (June–August *Y* − 1) and spring (September–November *Y* − 1; 294/294 retained austral spring "
         f"casts) precede austral summer. Whereas Lewis et al. aggregates austral summer over December *Y* − 1 through "
         f"February *Y*, native-network late-summer means were recalculated directly from raw casts over hemisphere-aligned "
-        f"days 196–273 (15 July–30 September NH; 15 January–31 March SH), creating a minor calendar-window offset "
-        f"documented in **Supplementary Note 2**. Within-lake fixed-effects regressions against ERA5 winter–spring air "
+        f"days 196–273 (15 July–30 September NH; 15 January–31 March SH), creating an approximately 1.5-month southern calendar-window "
+        f"offset documented in **Supplementary Note 2**. Within-lake fixed-effects regressions against ERA5 winter–spring air "
         f"temperature were estimated with 1° × 1° spatial-tile CR1 standard errors (±1.96 × SE~CR1~ confidence intervals) "
         f"and verified with unadjusted two-sided 2,000-draw Rademacher WCB *P* values, joint regime-interaction models "
         f"and leave-Switzerland-out / leave-Wisconsin-out subsets.",
@@ -1109,13 +1181,27 @@ def main():
         f"before extracting annual late-summer minima on common four-model support (*n* = "
         f"{B4_C4['M1_Continuous']['n_lakeyears']} lake-years, {B4_C4['M1_Continuous']['n_sites']} sites) and all paired "
         f"M1–M2 observations (*n* = {B4_C2['M1_Continuous']['n_lakeyears']} lake-years, "
-        f"{B4_C2['M1_Continuous']['n_sites']} sites). Source-water redox analysis paired same-date, rounded-1 m-depth "
-        f"handheld DO{rm.cite('carey_edi_ysi')} and soluble Mn/Fe{rm.cite('schreiber_edi_metals','munger2016')} "
-        f"measurements collected at the near-dam pelagic station (Site 50) in Falling Creek and Beaverdam reservoirs "
-        f"({rdx_dmin}–{rdx_dmax}; hypolimnetic depth ≥ 5 m, *n* = {n_rdx_hyp:,} samples across 291 unique reservoir-days; "
-        f"flag-0 clean sensitivity *n* = 931 samples, 282 days; full-depth *n* = {n_rdx_all:,}) against US EPA Secondary "
-        f"MCL aesthetic benchmarks (0.05 mg L^-1^ Mn; 0.30 mg L^-1^ Fe){rm.cite('epa_smcl')} and the WHO 2022 provisional "
-        f"health-based total-Mn guideline value (0.08 mg L^-1^){rm.cite('who2022')}.",
+        f"{B4_C2['M1_Continuous']['n_sites']} sites). Source-water redox analysis harmonized three independent pure-"
+        f"dissolved (filtered) public archives—Virginia Reservoirs LTREB EDI{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')} "
+        f"(Site 50 in Falling Creek and Beaverdam reservoirs, 2015–2022), USGS/EPA Water Quality Portal NWIS"
+        f"{rm.cite('usgs_wqp')} (parameter codes 00300, 01056 and 01046 across 9 non-Virginia reservoirs and 1 lake, "
+        f"1971–2023) and UNEP GEMS/Water GFQA{rm.cite('unep_gfqa')} (dissolved O2-Dis, Mn-Dis and Fe-Dis across "
+        f"9 European reservoirs and 18 deep lakes in Italy, Austria and Cyprus, 2014–2023)—strictly excluding unfiltered "
+        f"total-metal series to preserve dissolved-phase comparability. Across all three archives, individual raw "
+        f"records were filtered strictly to depth ≥ 5.0 m prior to any aggregation (feet converted to metres; µg L^-1^ "
+        f"converted to mg L^-1^) and averaged onto unique (station, date, rounded-1 m depth) keys, yielding "
+        f"{MRX['n_total_samples']:,} paired observations ({MRX['n_fe_samples']:,} with Fe; {MRX['n_waterbody_days']:,} "
+        f"waterbody-days / {MRX['n_station_days']:,} station-days across {MRX['n_waterbodies']} waterbodies and "
+        f"{MRX['n_provinces']} provinces). Censored non-detects were evaluated at 0.5× detection limit in baseline "
+        f"curves and audited against exact zero-before-averaging substitution (0.0 mg L^-1^ applied prior to key "
+        f"averaging), archive-specific three-archive QA filtering (*n* = {MRX['n_qa_clean_samples']:,}, excluding "
+        f"non-zero Virginia laboratory flags, USGS preliminary/estimated results and GFQA suspect/pending records), "
+        f"waterbody-equal-weighted medians (*n* = {MRX['equal_weighted_n_wb']} basins with ≥ 3 oxic and ≥ 3 anoxic "
+        f"observations) and regional hydrogeochemical grouping ({MRX['n_silic_basins']} soft-water US "
+        f"siliciclastic/crystalline/alluvial reservoirs vs. {MRX['n_carb_basins']} carbonate/Alpine/calcareous glacial "
+        f"basins, including Ca–HCO~3~ glacial Williams Lake, MN) against US EPA Secondary MCL aesthetic benchmarks "
+        f"(0.05 mg L^-1^ Mn; 0.30 mg L^-1^ Fe){rm.cite('epa_smcl')} and the WHO 2022 provisional health-based total-Mn "
+        f"guideline value (0.08 mg L^-1^){rm.cite('who2022')}.",
         lang="en",
     )
 
@@ -1178,6 +1264,9 @@ def main():
         f"{rm.cite('lewis2025')} (Zenodo, doi:10.5281/zenodo.17343818), Virginia Reservoirs LTREB/EDI (handheld profiles"
         f"{rm.cite('carey_edi_ysi')}, package edi.198.14, doi:10.6073/pasta/b20ba95d3667532e4dd8bede8a00ab52; and metals"
         f"{rm.cite('schreiber_edi_metals')}, package edi.455.7, doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004), "
+        f"USGS/EPA Water Quality Portal{rm.cite('usgs_wqp')} (https://www.waterqualitydata.us/, NWIS parameter codes "
+        f"00300, 01056 and 01046), UNEP GEMS/Water Global Freshwater Quality Archive v3{rm.cite('unep_gfqa')} "
+        f"(Zenodo, doi:10.5281/zenodo.18459694), "
         f"NTL-LTER, Finland SYKE Hertta/Vesla{rm.cite('syke_vesla')} (https://rajapinnat.ymparisto.fi/api/vesla/2.0/), "
         f"Swiss Eawag/Datalakes, New Zealand LERNZdb{rm.cite('lernzdb')} (DOIs 10.15466/LERNZdb-54 to 10.15466/LERNZdb-1030), "
         f"Lake Biwa LTER, HydroLAKES v1.0, GRanD v1.3, USGS Landsat Collection 2 Level-2, NASA POWER "
@@ -1211,8 +1300,9 @@ def main():
         doc,
         "We thank the field teams and data curators of the North Temperate Lakes LTER, Virginia Reservoirs LTREB, "
         "Finnish Environment Institute (SYKE), Eawag Datalakes, New Zealand LERNZdb, Lake Biwa Environmental Research "
-        "Institute, US Geological Survey, NASA POWER and the Inter-Sectoral Impact Model Intercomparison Project "
-        "(ISIMIP) for making multi-decadal observations and climate forcing openly available.",
+        "Institute, US Geological Survey, US EPA Water Quality Portal, UNEP GEMS/Water Programme and ICWRGC, NASA POWER "
+        "and the Inter-Sectoral Impact Model Intercomparison Project (ISIMIP) for making multi-decadal observations "
+        "and climate forcing openly available.",
         lang="en",
     )
     add_section_heading(doc, "Author contributions", lang="en")
@@ -1244,7 +1334,7 @@ def main():
          "**m–p**, Daily 2019 bottom-layer DO trajectories comparing baseline (black), +4 °C winter–spring warming (red) "
          "and +6 °C 5-day summer heatwave (25–29 July, shaded band; dashed teal) at *F*~sed~ = −15, highlighting direct "
          "heatwave transmission only in weakly stratified polymictic Lake Ngoring (summer Δ*T*~strat~ = 0.5 °C) and "
-         "near-zero baseline DO (~0.004 mg L^-1^) in 208 m Lake Thun under uniform *r*~w,20~ = 0.02 (which resolves under "
+         "near-zero baseline DO (≈0.004 mg L^-1^) in 208 m Lake Thun under uniform *r*~w,20~ = 0.02 (which resolves under "
          "*r*~w,20~ = 0; see **Fig. 4a**)."),
         ("ED_Fig2_3Model_Global_Intercomparison.png",
          f"**Extended Data Fig. 2 | Global multi-engine thermal–ice and dissolved-oxygen intercomparison under +4 °C winter–spring warming.** "
@@ -1414,7 +1504,7 @@ def main():
         f"over hemisphere-aligned days 196–273 (139 lakes, 2,724 lake-years, including 932 multi-cast lake-years where "
         f"mean-minus-minimum differences reach 4.95 mg L^-1^; 15 July–30 September NH, 15 January–31 March SH), whereas "
         f"Lewis et al. reports annual late-summer means over December *Y* − 1–February *Y* in the Southern Hemisphere; "
-        f"both archives share a seasonal-mean estimand with a minor half-month southern calendar-window offset. Inverting "
+        f"both archives share a seasonal-mean estimand with an approximately 1.5-month southern calendar-window offset. Inverting "
         f"Lewis et al.'s +6-month Southern Hemisphere date shift by six calendar months placed all 294 retained austral "
         f"spring casts within September (94), October (92) and November (108). Within-lake fixed-effects regressions "
         f"demeaned outcome and preceding winter–spring ERA5 air temperature within each lake *i* across ecological "
@@ -1491,12 +1581,26 @@ def main():
         f"lakes (minimum {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km) and 0/15 overlap within 1 km of the "
         f"120 optical calibration lakes, while documenting 13 waterbodies shared with the 588-lake empirical panel (and "
         f"six in the 397-basin simulation cohort). At Lake Biwa, the 1D column depth is *H* = 90 m (deepest node 83.9 m), "
-        f"so 15 of 121 casts at 90.1–91.5 m map to the deepest boundary node. In the Virginia reservoir Mn/Fe pairing "
-        f"(Site 50, depth ≥ 5 m, *n* = 1,001 samples across 291 unique reservoir-days), the retained archive includes 17 "
-        f"Mn records with QA/QC flag 3, 55 Fe records with flag 3 and 2 Fe records with flag 4; filtering strictly to "
-        f"flag = 0 (*n* = 931 samples, 282 reservoir-days) yields 99.5% anoxic exceedance for Mn (> 0.05 and > 0.08 "
-        f"mg L^-1^) and 75.3% for Fe (> 0.30 mg L^-1^), confirming that flagged records do not drive the observed redox "
-        f"contrast. Paired *r*~w,20~ = 0.00 versus 0.02 mg L^-1^ d^-1^ runs quantify the zero-calibration trade-off "
+        f"so 15 of 121 casts at 90.1–91.5 m map to the deepest boundary node. In the cross-regional hypolimnetic redox "
+        f"archive (strict raw depth ≥ 5.0 m prior to averaging; *n* = {MRX['n_total_samples']:,} unique station–date–depth "
+        f"observations, {MRX['n_fe_samples']:,} paired with Fe, across {MRX['n_waterbodies']} waterbodies, "
+        f"{MRX['n_waterbody_days']:,} waterbody-days and {MRX['n_station_days']:,} station-days; unfiltered boreal "
+        f"total-metal series were excluded), applying exact zero-before-averaging substitution (0.0 mg L^-1^ prior to "
+        f"key averaging) leaves anoxic EPA Mn (> 0.05 mg L^-1^) exceedance unchanged at "
+        f"{MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% overall and "
+        f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% across reservoirs (only {mr_res_an['mn_cens_pct']:.1f}% "
+        f"of anoxic reservoir records are censored). Applying archive-specific QA filters across all three archives "
+        f"(*n* = {MRX['n_qa_clean_samples']:,}, excluding non-zero Virginia flags, USGS preliminary/estimated values and "
+        f"GFQA suspect/pending records including ITA03054 on 2020-09-17) yields {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}% "
+        f"Mn > 0.05, {mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}% > 0.08 and {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}% Fe > "
+        f"0.30 mg L^-1^ (Virginia flag-0 unaveraged subset *n* = 931: 99.5% Mn > 0.05 and > 0.08; 75.3% Fe > 0.30). "
+        f"Equal-weighting each of the {MRX['equal_weighted_n_wb']} basins ({MRX['equal_weighted_silic_n']} soft-water "
+        f"US reservoirs vs. {MRX['equal_weighted_carb_n']} carbonate/Alpine/calcareous basins) with ≥ 3 oxic and ≥ 3 "
+        f"anoxic observations confirms a {MRX['equal_weighted_fold_med_of_ratios']:.1f}-fold median of within-basin "
+        f"enrichment ratios (basin-median Mn rising from {MRX['equal_weighted_oxic_SMn_med']:.4f} to "
+        f"{MRX['equal_weighted_anox_SMn_med']:.3f} mg L^-1^, IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–"
+        f"{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}; {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} "
+        f"exceeding both EPA and WHO thresholds). Paired *r*~w,20~ = 0.00 versus 0.02 mg L^-1^ d^-1^ runs quantify the zero-calibration trade-off "
         f"between ultra-clear oligotrophic lakes (15-site median RMSE improving from "
         f"{M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} to "
         f"{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^) and mesotrophic Lake Biwa "
@@ -1607,15 +1711,18 @@ def main():
 
     add_pub_table(
         doc,
-        f"**Supplementary Table 4 | Hypolimnetic (≥ 5 m; *n* = {n_rdx_hyp:,}) and full-depth (*n* = {n_rdx_all:,}) reservoir source-water Mn/Fe exposure ({rdx_dmin}–{rdx_dmax}), heatwave screen and corroborating archives.**",
+        f"**Supplementary Table 4 | Cross-regional hypolimnetic (raw depth ≥ 5.0 m; *n* = {MRX['n_total_samples']:,} Mn / {MRX['n_fe_samples']:,} Fe, {MRX['n_waterbodies']} waterbodies, {mr_yr_min}–{mr_yr_max}) dissolved Mn/Fe exposure, heatwave screen and corroborating archives.**",
         ["Dataset / threshold bin", "Scope and sample size", "Primary finding", "Benchmark or statistical bound"],
         [
-            [f"__SUB__A. Virginia drinking-water reservoir hypolimnetic (≥ 5 m, Site 50) source-water Mn and Fe (FCR & BVR, {rdx_dmin}–{rdx_dmax})"],
-            ["DO ≥ 4.0 mg L^-1^ (oxic)", f"*n* = {rdx_hyp['DO_ge_4']['n_paired_samples']} ({rdx_hyp['DO_ge_4']['n_unique_res_days']} bin-d)", f"Med Mn {rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f}", f"Mn>0.05: {rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["2.0 ≤ DO < 4.0 mg L^-1^", f"*n* = {rdx_hyp['DO_2_to_4']['n_paired_samples']} ({rdx_hyp['DO_2_to_4']['n_unique_res_days']} bin-d)", f"Med Mn {rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_2_to_4']['median_SFe_mgL']:.3f}", f"Mn>0.05: {rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {rdx_hyp['DO_2_to_4']['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {rdx_hyp['DO_2_to_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["1.0 ≤ DO < 2.0 mg L^-1^", f"*n* = {rdx_hyp['DO_1_to_2']['n_paired_samples']} ({rdx_hyp['DO_1_to_2']['n_unique_res_days']} bin-d)", f"Med Mn {rdx_hyp['DO_1_to_2']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_1_to_2']['median_SFe_mgL']:.3f}", f"Mn>0.05: {rdx_hyp['DO_1_to_2']['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {rdx_hyp['DO_1_to_2']['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {rdx_hyp['DO_1_to_2']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["**DO < 1.0 mg L^-1^ (anoxic)**", f"***n* = {rdx_hyp['DO_lt_1']['n_paired_samples']} ({rdx_hyp['DO_lt_1']['n_unique_res_days']} bin-d)**", f"**Med Mn {rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f}**", f"**Mn>0.05: {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%**"],
-            ["Flag-0 clean subset & all-depths ref.", f"Flag-0 *n* = 931 (282 d); all *n* = {n_rdx_all:,}", f"Flag-0 DO<1: Mn>0.05 99.5%, Fe>0.30 75.3%", f"All depths DO<1: Mn>0.05 {rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%, Fe>0.30 {rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"__SUB__A. Cross-regional pure-dissolved hypolimnetic (≥ 5.0 m) Mn and Fe ({MRX['n_waterbodies']} basins: {MRX['n_reservoirs']} reservoirs [{MRX['n_reservoirs_with_anoxia']} anox.], {MRX['n_lakes']} lakes; {MRX['n_provinces']} provinces)"],
+            ["All 39 waterbodies (DO ≥ 4 → < 1)", f"Oxic *n* = {int(mr_all_ox['n_samples']):,} (39) → Anox *n* = {int(mr_all_an['n_samples'])} (29)", f"Med Mn {mr_all_ox['median_SMn_mgL']:.3f} → {mr_all_an['median_SMn_mgL']:.3f}; Fe {mr_all_ox['median_SFe_mgL']:.3f} → {mr_all_an['median_SFe_mgL']:.3f}", f"Anox Mn>0.05: {mr_all_an['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {mr_all_an['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {mr_all_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["All 20 reservoirs (DO ≥ 4 → 1–2)", f"Oxic *n* = {int(mr_res_ox['n_samples'])} (20) → Hypox *n* = {int(mr_res_12['n_samples'])} (9)", f"Med Mn {mr_res_ox['median_SMn_mgL']:.3f} → {mr_res_12['median_SMn_mgL']:.3f}; Fe {mr_res_ox['median_SFe_mgL']:.3f} → {mr_res_12['median_SFe_mgL']:.3f}", f"Hypox Mn>0.05: {mr_res_12['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {mr_res_12['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {mr_res_12['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"**Reservoirs with anoxia ({MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']}, DO < 1)**", f"***n* = {int(mr_res_an['n_samples'])} ({int(mr_res_an['n_waterbody_days'])} wb-d / {int(mr_res_an['n_station_days'])} st-d)**", f"**Med Mn {mr_res_an['median_SMn_mgL']:.3f} ({mr_res_fold:.0f}×) / Fe {mr_res_an['median_SFe_mgL']:.3f}**", f"**Mn>0.05: {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%**"],
+            ["Equal-weighted macro-median (24 basins)", f"{MRX['equal_weighted_n_wb']} basins ({MRX['equal_weighted_silic_n']} vs {MRX['equal_weighted_carb_n']}; ≥3 ox & anox)", f"Basin med Mn {MRX['equal_weighted_oxic_SMn_med']:.4f} → {MRX['equal_weighted_anox_SMn_med']:.3f} [IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}]", f"Med of ratios {MRX['equal_weighted_fold_med_of_ratios']:.1f}×; {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} (91.7%) > EPA & WHO"],
+            [f"Soft-water US silic./cryst. ({MRX['n_silic_basins']} res.)", f"Total *n* = {n_mr_sil_tot:,}; Anox *n* = {int(mr_sil_an['n_samples'])} ({MRX['va_share_of_silic_anox_pct']:.1f}% VA)", f"Anox Mn {mr_sil_an['median_SMn_mgL']:.3f} / Fe {mr_sil_an['median_SFe_mgL']:.3f} (eq.-wt {MRX['guild_silic_eq_mn_anox']:.3f}/{MRX['guild_silic_eq_fe_anox']:.3f})", f"Mn>0.05: {mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}% (>0.08: {mr_sil_an['exceed_WHO_SMn_008_pct']:.1f}%) | Fe: {mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"Carb./Alp./calc. ({MRX['n_carb_basins']}; {MRX['n_carb_anox_basins']} anox.)", f"Total *n* = {n_mr_crb_tot:,}; Anox *n* = {int(mr_crb_an['n_samples'])} (5 CY oxic-only)", f"Anox Mn {mr_crb_an['median_SMn_mgL']:.3f} (≈{mr_crb_fold:.0f}×) / Fe {mr_crb_an['median_SFe_mgL']:.3f} (eq.-wt {MRX['guild_carb_eq_mn_anox']:.3f}/{MRX['guild_carb_eq_fe_anox']:.3f})", f"Mn>0.05: {mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% (DO<0.5: {mr_crb_05['mn_ex005']:.1f}%) | Fe low: {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["By archive (DO < 1.0 anoxia)", "VA EDI (2) / USGS non-VA (9) / EU GFQA (18)", f"Mn med {mr_va_an['median_SMn_mgL']:.3f} / {mr_usgs_an['median_SMn_mgL']:.3f} / {mr_eu_an['median_SMn_mgL']:.3f} mg L^-1^", f"Mn>0.05: {mr_va_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}% | Fe: {mr_va_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_eu_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["Censoring (0-before-avg) & 3-archive QA", f"3-archive QA *n* = {MRX['n_qa_clean_samples']:,} (anox {int(mr_qa_an['n_samples'])})", f"Zero-before-avg anox Mn>0.05: {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% all / {MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% res.", f"QA-clean DO<1: Mn {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%/{mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}%, Fe {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["__SUB__B. Individual lake-year 5-day +6 °C heatwave screen, buoy storms and ecological archives"],
             ["Lake-year 19-d HW (GeoGate)", f"DO ≥ 0.5, Δ*T* ≥ 5 °C ({hw_gg15['n_screened_lakeyears']:,} ly, {hw_gg15['n_screened_unique_basins']} basins)", f"Med min ΔDO 19-d: {hw_gg15['d_do_p14_min_mgL']['med']:+.3f}; LS: {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤ 0.05; {hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤ 0.10 mg L^-1^"],
             ["Lake-year late-summer HW (Simstrat)", f"DO ≥ 0.5, Δ*T* ≥ 5 °C ({hw_ss15['n_screened_lakeyears']:,} ly, {hw_ss15['n_screened_unique_basins']} basins)", f"Med ΔDO~bot~: {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% within ±0.10 mg L^-1^"],
@@ -1626,14 +1733,20 @@ def main():
         ],
         [1.55, 1.50, 1.70, 1.80],
         lang="en",
-        font_size=6.9,
+        font_size=6.7,
     )
     add_table_footnote(
         doc,
-        "Note: bin-d, unique reservoir-days within each DO bin (summing to 416 across bins from 291 unique reservoir-days "
-        "total, as single dates can contribute samples to multiple bins); Med Mn / Fe, median soluble source-water "
-        "concentration (mg L^-1^); OR, case-crossover conditional logistic odds ratio per +1 s.d. predictor shift; HW, "
-        "heatwave; LS, late summer. Full methods for corroborating archives appear in Supplementary Note 2.",
+        f"Note: Panel A enforces strict raw depth ≥ 5.0 m and uniform (station, date, rounded-1 m depth) averaging across "
+        f"Virginia LTREB (Site 50 FCR & BVR; unaveraged full-depth *n* = {n_rdx_all:,} reference yields "
+        f"{rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}% Mn > 0.05 and "
+        f"{rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}% Fe > 0.30 at DO < 1), USGS/EPA WQP NWIS (non-VA US "
+        f"reservoirs/lakes) and UNEP GEMS/Water GFQA Europe (Italy, Austria, Cyprus). wb-d / st-d, waterbody-days / "
+        f"station-days; Med Mn / Fe, median dissolved source-water concentration (mg L^-1^); eq.-wt, waterbody-equal-"
+        f"weighted median across basins with ≥ 3 oxic and ≥ 3 anoxic observations; zero-before-avg, replacing censored "
+        f"non-detects with 0.0 before key averaging; 3-archive QA excludes non-zero VA flags, USGS preliminary/estimated "
+        f"values and GFQA suspect/pending records; OR, case-crossover conditional logistic odds ratio per +1 s.d. "
+        f"predictor shift; HW, heatwave; LS, late summer. Full methods appear in Supplementary Notes 2 and 3.",
         lang="en",
     )
 
@@ -1725,7 +1838,7 @@ def main():
         lang="en",
     )
 
-    out_path = os.path.join(ROOT, "温氧英文.docx")
+    out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "温氧英文.docx")
     doc.save(out_path)
     print(f"[DONE] Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB) | Total refs: {len(rm.order)}", flush=True)
 

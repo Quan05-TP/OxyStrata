@@ -154,7 +154,76 @@ def main():
     assert "exceed_EPA_SMn_005_pct" in redox.columns and "exceed_WHO_SMn_008_pct" in redox.columns
     assert "exceed_WHO_EPA_SMn_005_pct" not in redox.columns, "Obsolete combined WHO/EPA column still present!"
     assert "FCR_HOx" in set(redox["reservoir_scope"]) and "BVR_Unmanaged" in set(redox["reservoir_scope"])
-    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, & clean EPA/WHO Mn/Fe verified.")
+    # Cross-regional pure-dissolved redox panel: independently recomputed from tracked observation-level CSV!
+    mrx_obs = pd.read_csv(DATA / "v6_multiregion_redox_observations.csv")
+    mrx_js = json.loads((DATA / "v6_multiregion_redox_summary.json").read_text(encoding="utf-8"))
+    mrx_wb = pd.read_csv(DATA / "v6_multiregion_redox_waterbodies.csv")
+    mrx_sm = pd.read_csv(DATA / "v6_multiregion_redox_paired_summary.csv")
+    mrx_cv = pd.read_csv(DATA / "v6_multiregion_redox_binned_curves.csv")
+    # 1. Strict key uniqueness, raw depth >= 5.0 m eligibility, and zero-before-averaging monotonicity (Mn & Fe!)
+    assert int(mrx_obs.duplicated(["source", "station_id", "date", "z_r"]).sum()) == 0, "Duplicate (source,station,date,z_r) key!"
+    assert float(mrx_obs["depth_m"].min()) >= 5.0, f"Sub-5m depth in redox ledger: {mrx_obs['depth_m'].min()}"
+    assert (mrx_obs["SMn_zero_mgL"] <= mrx_obs["SMn_mgL"] + 1e-9).all() and (mrx_obs["SMn_zero_mgL"] >= 0.0).all(), "Invalid SMn_zero_mgL!"
+    fe_non = mrx_obs[mrx_obs["SFe_mgL"].notna()]
+    assert (fe_non["SFe_zero_mgL"] <= fe_non["SFe_mgL"] + 1e-9).all() and (fe_non["SFe_zero_mgL"] >= 0.0).all(), "Invalid SFe_zero_mgL!"
+    # 2. Exact counts, waterbody vs station days, Fe pairing, & exact per-archive QA-clean invariants
+    assert len(mrx_obs) == mrx_js["n_total_samples"] == int(mrx_wb["n_hyp"].sum())
+    assert int(mrx_obs["SFe_mgL"].notna().sum()) == mrx_js["n_fe_samples"]
+    assert int(mrx_obs["qa_clean"].sum()) == mrx_js["n_qa_clean_samples"]
+    for src_k, exp_arc in mrx_js["archives"].items():
+        sg = mrx_obs[mrx_obs["source"] == src_k]
+        assert len(sg) == exp_arc["n_samples"] and int(sg["qa_clean"].sum()) == exp_arc["n_qa_clean"], f"Archive QA/count mismatch for {src_k}"
+    assert mrx_obs["waterbody"].nunique() == mrx_js["n_waterbodies"] == len(mrx_wb) == 39
+    assert mrx_obs[mrx_obs["waterbody_type"] == "Reservoir"]["waterbody"].nunique() == mrx_js["n_reservoirs"] == 20
+    assert mrx_obs[(mrx_obs["waterbody_type"] == "Reservoir") & (mrx_obs["DO_mgL"] < 1.0)]["waterbody"].nunique() == mrx_js["n_reservoirs_with_anoxia"] == 13
+    assert mrx_obs[["waterbody", "date"]].drop_duplicates().shape[0] == mrx_js["n_waterbody_days"]
+    assert mrx_obs[["station_id", "date"]].drop_duplicates().shape[0] == mrx_js["n_station_days"]
+    # Verify archive-specific QA catches GFQA Suspect DO (ITA03054 2020-09-17) & Williams Lake is Carbonate/Calcareous
+    ita_sus = mrx_obs[(mrx_obs["station_id"] == "ITA03054") & (mrx_obs["date"] == "2020-09-17")]
+    assert len(ita_sus) >= 1 and (ita_sus["qa_clean"] == False).all(), "GFQA Suspect DO was not flagged in qa_clean!"
+    wlm = mrx_wb[mrx_wb["waterbody"] == "Williams Lake (MN)"].iloc[0]
+    assert wlm["geology_guild"] == "Carbonate / Alpine & Calcareous", "Williams Lake (MN) guild misclassified!"
+    # 3. Independently recompute zero-before-averaging censoring & unrounded equal-weighted 24-basin fold enrichment
+    an_all = mrx_obs[mrx_obs["DO_mgL"] < 1.0]
+    an_res = an_all[an_all["waterbody_type"] == "Reservoir"]
+    assert abs(round(100.0 * float((an_all["SMn_zero_mgL"] > 0.05).mean()), 1) - mrx_js["censoring_zero_before_avg_anox_mn005_pct"]) < 1e-6
+    assert abs(round(100.0 * float((an_res["SMn_zero_mgL"] > 0.05).mean()), 1) - mrx_js["censoring_zero_before_avg_res_anox_mn005_pct"]) < 1e-6
+    eq_rows = []
+    for wb, g in mrx_obs.groupby("waterbody"):
+        ox_g, an_g = g[g["DO_mgL"] >= 4.0], g[g["DO_mgL"] < 1.0]
+        if len(ox_g) >= 3 and len(an_g) >= 3:
+            eq_rows.append((float(ox_g["SMn_mgL"].median()), float(an_g["SMn_mgL"].median())))
+    assert len(eq_rows) == mrx_js["equal_weighted_n_wb"] == 24
+    eq_folds_raw = [a / max(o, 1e-4) for o, a in eq_rows]
+    assert abs(round(float(np.median(eq_folds_raw)), 1) - mrx_js["equal_weighted_fold_med_of_ratios"]) < 1e-6
+    assert sum(1 for _, a in eq_rows if a > 0.08) == mrx_js["equal_weighted_wb_gt_who008"] == 22
+    # 4. Independently recompute ALL 73 rows of v6_multiregion_redox_paired_summary.csv directly from observation ledger
+    scope_defs = {
+        "ALL_MULTIREGION_BASINS": mrx_obs,
+        "ALL_RESERVOIRS_ONLY": mrx_obs[mrx_obs["waterbody_type"] == "Reservoir"],
+        "DEEP_STRATIFIED_LAKES_ONLY": mrx_obs[mrx_obs["waterbody_type"] == "Lake"],
+        "GUILD_SILICICLASTIC_CRYSTALLINE": mrx_obs[mrx_obs["geology_guild"] == "Soft-Water Siliciclastic / Crystalline"],
+        "GUILD_CARBONATE_ALPINE": mrx_obs[mrx_obs["geology_guild"] == "Carbonate / Alpine & Calcareous"],
+        "ARCHIVE_VIRGINIA_LTREB_EDI": mrx_obs[mrx_obs["source"] == "Virginia_LTREB_EDI"],
+        "ARCHIVE_USGS_WQP_NON_VA": mrx_obs[mrx_obs["source"] == "USGS_WQP_NWIS"],
+        "ARCHIVE_UNEP_GEMSTAT_EUROPE": mrx_obs[mrx_obs["source"] == "UNEP_GEMStat_GFQA_v3"],
+        "SENSITIVITY_QA_CLEAN_ALL": mrx_obs[mrx_obs["qa_clean"] == True],
+    }
+    for prov, pg in mrx_obs.groupby("province"):
+        scope_defs[f"PROVINCE::{prov}"] = pg
+    bin_bounds = {"DO >= 4.0": (4.0, 99.0), "2.0 <= DO < 4.0": (2.0, 4.0), "1.0 <= DO < 2.0": (1.0, 2.0), "DO < 1.0 (Anoxia)": (-1.0, 1.0)}
+    for _, row_s in mrx_sm.iterrows():
+        lo, hi = bin_bounds[row_s["do_bin"]]
+        sdf = scope_defs[row_s["scope"]]
+        sub_df = sdf[(sdf["DO_mgL"] >= lo) & (sdf["DO_mgL"] < hi)]
+        assert int(row_s["n_samples"]) == len(sub_df), f"Mismatch n_samples for {row_s['scope']} / {row_s['do_bin']}"
+        assert abs(float(row_s["median_SMn_mgL"]) - round(float(sub_df["SMn_mgL"].median()), 4)) < 1e-6
+        assert abs(float(row_s["exceed_EPA_SMn_005_pct"]) - round(100.0 * float((sub_df["SMn_mgL"] > 0.05).mean()), 1)) < 1e-6
+        fe_s = sub_df["SFe_mgL"].dropna()
+        if len(fe_s):
+            assert abs(float(row_s["exceed_EPA_SFe_030_pct"]) - round(100.0 * float((fe_s > 0.30).mean()), 1)) < 1e-6
+    assert len(mrx_cv) == 32
+    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, & independently recomputed ALL {len(mrx_sm)} summary rows of 39-basin/20-reservoir Mn/Fe (N={len(mrx_obs):,}, QA-clean={int(mrx_obs['qa_clean'].sum()):,}) verified.")
 
     # 6. Without-replacement 1:1 matching, lake-year HW audit, Exp2 base parity, & 397-basin r_w20 factorial (P0-11/12 & Sec B/C)
     mp = pd.read_csv(DATA / "v6_matched_reservoir_vs_natural_pairs.csv")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Main Figure 3: Deduplicated multi-network empirical evidence
-(588 unique summer lakes, 11,104 lake-years; 299 non-Swiss spring lakes, 10,132 spring profiles;
+(588 unique summer lakes, 11,104 lake-years; 299 spring lakes, 10,132 spring profiles;
 hemispheric ecological-year chronology; leave-Switzerland-out and leave-Wisconsin-out sensitivity
 with 1-deg spatial-tile CR1 and wild-cluster bootstrap inference; spring-to-summer carryover panel).
 """
@@ -77,13 +77,13 @@ def main():
     panel_tag(ax_b, "b", x=-0.24, y=1.05)
     n_spr_casts = int(emp["n_spring_panel_casts_sum"])
     n_spr_lakes = int(emp["n_spring_panel_lakes_5yr"])
-    ax_b.set_title(f"Spring bottom DO vs. winter–spring air T\n({n_spr_casts:,} casts; {n_spr_lakes} non-Swiss lakes)", loc="left", pad=8)
+    ax_b.set_title(f"Spring bottom DO vs. winter–spring air T\n({n_spr_casts:,} casts; {n_spr_lakes} lakes)", loc="left", pad=8)
 
     b_keys = [
         ("SPRING_DO_Seasonal_Ice_ALL", "Seasonal-Ice\n(all)", "#0072B2"),
         ("SPRING_DO_Seasonal_Ice_LEAVE_WISCONSIN_OUT", "Seasonal-Ice\n(Leave-WI-Out)", "#56B4E9"),
-        ("SPRING_DO_Warm_Monomictic_NO_SWISS", "Warm-Monomictic\n(no Swiss)", "#D55E00"),
-        ("SPRING_DO_Warm_Monomictic_DEEP15m_NO_CH", "Warm-Mono. deep\n(≥15 m, no CH)", "#8B2500"),
+        ("SPRING_DO_Warm_Monomictic_NO_SWISS", "Warm-Monomictic\n(all spring)", "#D55E00"),
+        ("SPRING_DO_Warm_Monomictic_DEEP15m_NO_CH", "Warm-Mono. deep\n(≥15 m)", "#8B2500"),
     ]
     y_pos = np.arange(len(b_keys))
     b_labels = []

@@ -163,6 +163,21 @@ def audit_docx(path: str, lang: str):
                 all_texts.append(cell.text)
     joined = "\n".join(all_texts)
 
+    # Zero accidental unpaired ~ subscript toggles (longest valid subscript is 'late-summer,min' = 15 chars)
+    bad_subs = []
+    for i, p in enumerate(doc.paragraphs):
+        for r in p.runs:
+            if r.font.subscript and len(r.text) > 16:
+                bad_subs.append(f"P{i}: {r.text[:40]!r}")
+    for ti, t in enumerate(doc.tables):
+        for ri, row in enumerate(t.rows):
+            for ci, cell in enumerate(row.cells):
+                for p in cell.paragraphs:
+                    for r in p.runs:
+                        if r.font.subscript and len(r.text) > 16:
+                            bad_subs.append(f"T{ti}R{ri}C{ci}: {r.text[:40]!r}")
+    assert not bad_subs, f"{path}: accidental subscript run(s) detected (literal ~ bug!): {bad_subs[:5]}"
+
     # Zero stray markdown tokens
     leaks = []
     for pat, lbl in STRAY_MD_PATTERNS:
@@ -213,8 +228,8 @@ def audit_docx(path: str, lang: str):
 
 
 def main():
-    en_path = os.path.join(ROOT, "温氧英文.docx")
-    zh_path = os.path.join(ROOT, "温氧中文.docx")
+    en_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "温氧英文.docx")
+    zh_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "温氧中文.docx")
     en = audit_docx(en_path, "en")
     zh = audit_docx(zh_path, "zh")
     print("[EN AUDIT]", en)

@@ -1,0 +1,98 @@
+{
+  "n_total_samples": 2467,
+  "n_fe_samples": 2465,
+  "n_qa_clean_samples": 2366,
+  "n_waterbodies": 39,
+  "n_waterbodies_with_anoxia": 29,
+  "n_reservoirs": 20,
+  "n_reservoirs_with_anoxia": 13,
+  "n_lakes": 19,
+  "n_waterbody_days": 1026,
+  "n_station_days": 1049,
+  "n_provinces": 10,
+  "countries": [
+    "Austria",
+    "Cyprus",
+    "Italy",
+    "USA"
+  ],
+  "date_min": "1971-03-30",
+  "date_max": "2023-11-21",
+  "n_silic_basins": 6,
+  "n_silic_anox_basins": 6,
+  "n_carb_basins": 33,
+  "n_carb_anox_basins": 23,
+  "va_share_of_silic_anox_pct": 81.2,
+  "cyprus_oxic_only_samples": 14,
+  "cyprus_oxic_only_reservoirs": 5,
+  "equal_weighted_n_wb": 24,
+  "equal_weighted_n_res": 10,
+  "equal_weighted_silic_n": 6,
+  "equal_weighted_carb_n": 18,
+  "equal_weighted_oxic_SMn_med": 0.0037,
+  "equal_weighted_anox_SMn_med": 0.309,
+  "equal_weighted_anox_SMn_iqr": [
+    0.1401,
+    0.5155
+  ],
+  "equal_weighted_fold_med_of_ratios": 73.1,
+  "equal_weighted_wb_gt_epa005": 22,
+  "equal_weighted_wb_gt_who008": 22,
+  "guild_silic_eq_mn_anox": 1.0352,
+  "guild_silic_eq_mn_iqr": [
+    0.7981,
+    1.3462
+  ],
+  "guild_silic_eq_fe_anox": 0.942,
+  "guild_silic_eq_fe_iqr": [
+    0.2993,
+    2.7375
+  ],
+  "guild_carb_eq_mn_anox": 0.2308,
+  "guild_carb_eq_mn_iqr": [
+    0.1154,
+    0.3409
+  ],
+  "guild_carb_eq_fe_anox": 0.025,
+  "guild_carb_eq_fe_iqr": [
+    0.0102,
+    0.0334
+  ],
+  "archives": {
+    "UNEP_GEMStat_GFQA_v3": {
+      "n_samples": 781,
+      "n_fe_samples": 781,
+      "n_qa_clean": 780,
+      "n_waterbodies": 27,
+      "n_reservoirs": 9,
+      "n_waterbody_days": 231,
+      "n_station_days": 231,
+      "year_min": 2014,
+      "year_max": 2023
+    },
+    "USGS_WQP_NWIS": {
+      "n_samples": 694,
+      "n_fe_samples": 692,
+      "n_qa_clean": 660,
+      "n_waterbodies": 10,
+      "n_reservoirs": 9,
+      "n_waterbody_days": 504,
+      "n_station_days": 527,
+      "year_min": 1971,
+      "year_max": 2023
+    },
+    "Virginia_LTREB_EDI": {
+      "n_samples": 992,
+      "n_fe_samples": 992,
+      "n_qa_clean": 926,
+      "n_waterbodies": 2,
+      "n_reservoirs": 2,
+      "n_waterbody_days": 291,
+      "n_station_days": 291,
+      "year_min": 2015,
+      "year_max": 2022
+    }
+  },
+  "censoring_zero_before_avg_anox_mn005_pct": 89.4,
+  "censoring_zero_before_avg_res_anox_mn005_pct": 96.1
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """构建出版级《Nature Water》Analysis 风格中文 Word 论文稿件（'温氧中文.docx'），
-与英文稿件及求解器实现、观测档案、15 幅图表和 39 篇按首次引用顺排的核验文献严格一一对应。
+与英文稿件及求解器实现、观测档案、15 幅图表和按首次引用顺排的核验文献严格一一对应。
 """
 from __future__ import annotations
 import os, sys, json
@@ -82,6 +82,40 @@ def main():
     rdx_dmin = min(r["date_min"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])[:4]
     rdx_dmax = max(r["date_max"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])[:4]
     mn_fold = rdx_hyp["DO_lt_1"]["median_SMn_mgL"] / max(rdx_hyp["DO_ge_4"]["median_SMn_mgL"], 1e-6)
+
+    # 跨区域多地质纯溶解态深水层（>= 5 m）Mn/Fe 响应档案（39 水体、20 水库）
+    MRX = R6["mredox_syn"]
+    _mrs = R6["mredox_sum"]
+    _mrb = R6["mredox_crv"]
+    def _mr(scope, dbin):
+        return _mrs[(_mrs["scope"] == scope) & (_mrs["do_bin"] == dbin)].iloc[0]
+    mr_all_ox = _mr("ALL_MULTIREGION_BASINS", "DO >= 4.0")
+    mr_all_24 = _mr("ALL_MULTIREGION_BASINS", "2.0 <= DO < 4.0")
+    mr_all_12 = _mr("ALL_MULTIREGION_BASINS", "1.0 <= DO < 2.0")
+    mr_all_an = _mr("ALL_MULTIREGION_BASINS", "DO < 1.0 (Anoxia)")
+    mr_res_ox = _mr("ALL_RESERVOIRS_ONLY", "DO >= 4.0")
+    mr_res_24 = _mr("ALL_RESERVOIRS_ONLY", "2.0 <= DO < 4.0")
+    mr_res_12 = _mr("ALL_RESERVOIRS_ONLY", "1.0 <= DO < 2.0")
+    mr_res_an = _mr("ALL_RESERVOIRS_ONLY", "DO < 1.0 (Anoxia)")
+    mr_lak_ox = _mr("DEEP_STRATIFIED_LAKES_ONLY", "DO >= 4.0")
+    mr_lak_an = _mr("DEEP_STRATIFIED_LAKES_ONLY", "DO < 1.0 (Anoxia)")
+    mr_sil_ox = _mr("GUILD_SILICICLASTIC_CRYSTALLINE", "DO >= 4.0")
+    mr_sil_an = _mr("GUILD_SILICICLASTIC_CRYSTALLINE", "DO < 1.0 (Anoxia)")
+    mr_crb_ox = _mr("GUILD_CARBONATE_ALPINE", "DO >= 4.0")
+    mr_crb_an = _mr("GUILD_CARBONATE_ALPINE", "DO < 1.0 (Anoxia)")
+    mr_crb_05 = _mrb[(_mrb["group"] == "CARBONATE_ALPINE") & (_mrb["do_bin"] == "0–0.5")].iloc[0]
+    mr_va_an = _mr("ARCHIVE_VIRGINIA_LTREB_EDI", "DO < 1.0 (Anoxia)")
+    mr_usgs_an = _mr("ARCHIVE_USGS_WQP_NON_VA", "DO < 1.0 (Anoxia)")
+    mr_eu_an = _mr("ARCHIVE_UNEP_GEMSTAT_EUROPE", "DO < 1.0 (Anoxia)")
+    mr_qa_an = _mr("SENSITIVITY_QA_CLEAN_ALL", "DO < 1.0 (Anoxia)")
+    n_mr_res_tot = int(_mrs[_mrs["scope"] == "ALL_RESERVOIRS_ONLY"]["n_samples"].sum())
+    n_mr_sil_tot = int(_mrs[_mrs["scope"] == "GUILD_SILICICLASTIC_CRYSTALLINE"]["n_samples"].sum())
+    n_mr_crb_tot = int(_mrs[_mrs["scope"] == "GUILD_CARBONATE_ALPINE"]["n_samples"].sum())
+    n_mr_qa_tot = int(_mrs[_mrs["scope"] == "SENSITIVITY_QA_CLEAN_ALL"]["n_samples"].sum())
+    mr_res_fold = float(mr_res_an["median_SMn_mgL"]) / max(float(mr_res_ox["median_SMn_mgL"]), 1e-6)
+    mr_crb_fold = float(mr_crb_an["median_SMn_mgL"]) / max(float(mr_crb_ox["median_SMn_mgL"]), 1e-6)
+    mr_yr_min = str(MRX["date_min"])[:4]
+    mr_yr_max = str(MRX["date_max"])[:4]
 
     df_co = pd.read_csv(os.path.join(ROOT, "data", "v6_global_spring_to_summer_carryover_panel.csv"))
     df_emp_sum = pd.read_csv(os.path.join(ROOT, "data", "v6_global_dedup_empirical_summer_panel.csv")).drop_duplicates("canonical_id")
@@ -238,14 +272,16 @@ def main():
     abstract = (
         f"深水脱氧持续挤压淡水生物栖息空间并抬升城市原水处理负担，但全球湖泊评估忽略跨年溶氧延续所带来的"
         f"偏差至今缺乏定量约束。本研究集成以北美与欧洲为主的 {n_emp_sum} 个去重湖泊（{n_emp_ly:,} 个夏季湖年）"
-        f"多年记录、跨越四大洲 {M['ctd_15sites_summary']['n_sites']} 个站点的零率定垂向验证、水库深水层 "
-        f"{n_rdx_hyp:,} 份溶解氧与可溶锰/铁配对样本，以及覆盖 {C['n_total']} 个具卫星或实测水体透明度参数湖库"
-        f"的多模型模拟，区分了冬春季慢性通气强迫与夏季急性热浪的深水效应。冬季偏暖削弱暖单次混合湖泊的垂直"
-        f"翻转并加剧深水失氧，而提前融冰在数值模拟及温带观测中均促进冷季节性冰封湖泊的春季复氧；稳定的夏季"
-        f"温跃层则可隔离 5 天热浪对含氧底水的直接影响。若每年春季强制将深水溶解氧重置为饱和值，不仅使高达 "
+        f"多年记录、跨越四大洲 {M['ctd_15sites_summary']['n_sites']} 个站点的零率定垂向验证、覆盖 "
+        f"{MRX['n_waterbodies']} 个水体（含 {MRX['n_reservoirs']} 座水库）的 {MRX['n_total_samples']:,} 份深水层"
+        f"纯溶解态锰/铁与溶解氧配对样本，以及覆盖 {C['n_total']} 个具卫星或实测水体透明度参数湖库的多模型模拟，"
+        f"区分了冬春季慢性通气强迫与夏季急性热浪的深水效应。冬季偏暖削弱暖单次混合湖泊的垂直翻转并加剧深水"
+        f"失氧，而提前融冰在数值模拟及温带观测中均促进冷季节性冰封湖泊的春季复氧；稳定的夏季温跃层则可隔离 "
+        f"5 天热浪对含氧底水的直接影响。若每年春季强制将深水溶解氧重置为饱和值，不仅使高达 "
         f"{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.0f}% 的高寒湖泊变暖响应符号反转，"
-        f"还会系统性低估 21 世纪暖单次混合水域的绝对缺氧暴露（即便在高底泥耗氧情景下可能反而放大相对增暖增量）——"
-        f"而在实测缺氧水库样本中，可溶锰超过 0.05 mg L^-1^ 的比例高达 {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.0f}%。"
+        f"还会系统性低估 21 世纪暖单次混合水域的绝对缺氧暴露——而在涵盖多元水文地球化学背景的实测缺氧水库样本中"
+        f"（{MRX['n_reservoirs']} 座水库中 {MRX['n_reservoirs_with_anoxia']} 座出现缺氧），溶解态锰超过 0.05 mg L^-1^ "
+        f"的比例高达 {mr_res_an['exceed_EPA_SMn_005_pct']:.0f}%。"
     )
     add_abstract_box(doc, abstract, lang="zh")
 
@@ -276,14 +312,16 @@ def main():
         doc,
         f"为此，本研究结合统一整理的跨国观测与受控多模型试验，定量解析冬春季溶氧记忆对全球天然湖泊与水库脱氧格局"
         f"的调控（**图 1**）。我们整合了 {n_emp_sum} 个去重湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）"
-        f"及 {n_emp_spr} 个非瑞士湖泊的 {n_emp_casts:,} 条春季剖面，按真实半球生态年对齐并在空间网格聚类框架下检验；"
-        f"在跨越四大洲、距 1,014 个热力学混合参数训练湖至少 {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km "
+        f"及覆盖北美、北欧与新西兰的 {n_emp_spr} 个湖泊 {n_emp_casts:,} 条春季剖面，按真实半球生态年对齐并在空间网格聚类"
+        f"框架下检验；在跨越四大洲、距 1,014 个热力学混合参数训练湖至少 {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km "
         f"的 {M['ctd_15sites_summary']['n_sites']} 个站点上评估零单湖率定的耦合水动力–湖冰–溶氧模型（GeoGate-Oxy），"
-        f"在因果深度匹配基准上横向对比四类模型，并将缺氧区间锚定于弗吉尼亚两座水库 {rdx_dmin}–{rdx_dmax} 年间 "
-        f"{n_rdx_hyp:,} 份深水 DO 与可溶 Mn/Fe 配对样本；最后面向全球 {C['n_total']} 个湖库（{C['n_natural_lakes']} 个 "
-        f"HydroLAKES 天然湖泊与 {C['n_grand_reservoirs']} 座 GRanD 水库，含 {n_sh} 个南半球湖库，全部具卫星反演或现场实测 "
-        f"*k*~d~）运行三套一维热力学–湖冰引擎（GeoGate-Oxy、Simstrat v3.05 与 GLM v3.05，其中两套耦合完整溶氧收支），"
-        f"分离春季溶氧重置偏差、季节光学物候、历史反事实增暖（1984–2021 年）及条件性 21 世纪轨迹（2020–2099 年）。",
+        f"在因果深度匹配基准上横向对比四类模型，并将缺氧区间锚定于北美与欧洲 {MRX['n_provinces']} 个地质气候区 "
+        f"{MRX['n_waterbodies']} 个水体（含 {MRX['n_reservoirs']} 座水库）{mr_yr_min}–{mr_yr_max} 年间 "
+        f"{MRX['n_total_samples']:,} 份纯溶解态深水 DO 与 Mn/Fe 配对样本；最后面向全球 {C['n_total']} 个湖库"
+        f"（{C['n_natural_lakes']} 个 HydroLAKES 天然湖泊与 {C['n_grand_reservoirs']} 座 GRanD 水库，含 {n_sh} 个南半球"
+        f"湖库，全部具卫星反演或现场实测 *k*~d~）运行三套一维热力学–湖冰引擎（GeoGate-Oxy、Simstrat v3.05 与 GLM v3.05，"
+        f"其中两套耦合完整溶氧收支），分离春季溶氧重置偏差、季节光学物候、历史反事实增暖（1984–2021 年）及条件性 21 世纪"
+        f"轨迹（2020–2099 年）。",
         lang="zh",
     )
 
@@ -367,7 +405,7 @@ def main():
         f"处 Lewis 内部重复及 {n_drop_nat_int} 处芬兰多站点重复；采用 6 个自然月偏移还原南半球日期，使全部 294 条保留的"
         f"南半球春季剖面均落于南半球夏季之前的 9–11 月；并直接由原始剖面重构原生监测网夏末均值以统一季均口径"
         f"（**补充说明 2**）。最终形成 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）的"
-        f"夏季面板以及 {n_emp_spr} 个非瑞士湖泊的 {n_emp_casts:,} 条春季剖面（{n_emp_spr_ly:,} 个春季湖年；**图 3** 与 "
+        f"夏季面板以及 {n_emp_spr} 个湖泊的 {n_emp_casts:,} 条春季剖面（{n_emp_spr_ly:,} 个春季湖年；**图 3** 与 "
         f"**表 1**）。湖内固定效应回归统一采用 1° × 1° 空间网格 CR1 聚类标准误，并结合 2,000 次 Rademacher 野生聚类"
         f"自助法（WCB）计算双侧 *P* 值。",
         lang="zh",
@@ -389,8 +427,9 @@ def main():
     )
     add_body_para(
         doc,
-        f"覆盖 {n_emp_spr} 个非瑞士湖泊的春季观测独立于瑞士数据锁定了冬春通气机制（**图 3b**）。偏暖冬季显著压低非瑞士"
-        f"暖单次混合湖的春季底氧（*n* = {esp_wm['n_lakes']}、{esp_wm['n_obs']} 湖年、{esp_wm['n_clusters']} 网格："
+        f"覆盖北美、北欧与新西兰的 {n_emp_spr} 个湖泊春季剖面（{n_emp_casts:,} 条，独立于瑞士州级夏季监测网；**图 3b**）"
+        f"直接锁定了冬春通气机制。偏暖冬季显著压低暖单次混合湖的春季底氧（*n* = {esp_wm['n_lakes']}、{esp_wm['n_obs']} "
+        f"湖年、{esp_wm['n_clusters']} 网格："
         f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^，CR1 *P* = {fmt_p(esp_wm['p_cr1'])}，WCB "
         f"*P* = {fmt_p(esp_wm['p_wcb'])}），与季节性冰湖的弱正向趋势（*n* = {esp_ice['n_lakes']}，β = {esp_ice['beta']:+.4f}，"
         f"WCB *P* = {fmt_p(esp_ice['p_wcb'])}）方向相反（联合交互 Δβ = {esp_int_all['diff_beta']:+.4f}，CR1 *P* = "
@@ -417,7 +456,7 @@ def main():
         f"**图 3 | 跨国观测网络对冬春季通气与跨季溶氧记忆的经验证据。** "
         f"**a**，{n_emp_sum} 个去重长期观测湖泊的地理分布（{n_emp_ly:,} 个夏季湖年，最小湖间距 {min_emp_sep:.2f} km；"
         f"符号区分冬季热力分型）。"
-        f"**b**，{n_emp_spr} 个非瑞士湖泊（{n_emp_casts:,} 条春季剖面；季节冰湖 *n* = {esp_ice['n_lakes']}/{esp_ice['n_obs']:,} "
+        f"**b**，{n_emp_spr} 个湖泊（{n_emp_casts:,} 条春季剖面；季节冰湖 *n* = {esp_ice['n_lakes']}/{esp_ice['n_obs']:,} "
         f"湖年、去威斯康星 *n* = {esp_ice_nowi['n_lakes']}/{esp_ice_nowi['n_obs']:,} 湖年、暖单次混合 *n* = "
         f"{esp_wm['n_lakes']}/{esp_wm['n_obs']} 湖年、深湖 *H* ≥ 15 m *n* = 25/486 湖年）春季底层 DO 对前期冬春气温的"
         f"湖内固定效应斜率（圆点为估计值，水平误差棒为 ±1.96 × 1° × 1° 网格 CR1 标准误，标注 2,000 次双侧 Rademacher "
@@ -445,14 +484,14 @@ def main():
             ["暖单次混合湖（剔除瑞士）", f"{es_wm_noch['n_lakes']} 湖 / {es_wm_noch['n_obs']} 湖年（{es_wm_noch['n_clusters']} 网格）", f"β = {es_wm_noch['beta']:+.4f} ± {es_wm_noch['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch['p_cr1'])} / {fmt_p(es_wm_noch['p_wcb'])}"],
             ["暖单次混合深湖（*H* ≥ 15 m，去瑞士）", f"{es_wm_noch_d15['n_lakes']} 湖 / {es_wm_noch_d15['n_obs']} 湖年（{es_wm_noch_d15['n_clusters']} 网格）", f"β = {es_wm_noch_d15['beta']:+.4f} ± {es_wm_noch_d15['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch_d15['p_cr1'])} / {fmt_p(es_wm_noch_d15['p_wcb'])}"],
             ["北极–亚北极及联合暖减北极交互", f"{es_arc['n_lakes']} 北极湖（{es_arc['n_obs']:,} 湖年）", f"北极 {es_arc['beta']:+.4f}；联合 Δβ = {es_int_wa['diff_beta']:+.4f}", f"{fmt_p(es_int_wa['p_cr1'])} / {fmt_p(es_int_wa['p_wcb'])}"],
-            [f"__SUB__B. 春季通气响应与春–夏溶氧延续（{n_emp_spr} 个非瑞士湖；{n_emp_casts:,} 条剖面；{n_emp_co} 个配对湖）"],
-            ["暖单次混合春季底氧（去瑞士）", f"{esp_wm['n_lakes']} 湖 / {esp_wm['n_obs']} 湖年（{esp_wm['n_clusters']} 网格）", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
+            [f"__SUB__B. 春季通气响应与春–夏溶氧延续（{n_emp_spr} 个湖泊；{n_emp_casts:,} 条剖面；{n_emp_co} 个配对湖）"],
+            ["暖单次混合春季底氧", f"{esp_wm['n_lakes']} 湖 / {esp_wm['n_obs']} 湖年（{esp_wm['n_clusters']} 网格）", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
             ["季节性冰湖及联合交互项", f"{esp_ice['n_lakes']} 冰湖（{esp_ice['n_obs']:,} 湖年）", f"冰湖 {esp_ice['beta']:+.4f}；联合 Δβ = {esp_int_all['diff_beta']:+.4f}", f"{fmt_p(esp_int_all['p_cr1'])} / {fmt_p(esp_int_all['p_wcb'])}"],
             ["剔除威斯康星州冰湖及联合交互", f"{esp_ice_nowi['n_lakes']} 冰湖（{esp_ice_nowi['n_obs']:,} 湖年）", f"去威州 {esp_ice_nowi['beta']:+.4f}；联合 Δβ = {esp_int_nowi['diff_beta']:+.4f}", f"{fmt_p(esp_int_nowi['p_cr1'])} / {fmt_p(esp_int_nowi['p_wcb'])}"],
             ["春季向夏末底氧延续斜率", f"暖湖（{ec_wm['n_lakes']}）vs. 温北冰湖（{ec_ice['n_lakes']}）", f"{ec_wm['beta']:+.3f} vs. {ec_ice['beta']:+.3f}（{co_rat['ratio']:.2f}×，95% CI {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f}）", f"类内 ≤ 0.001；斜率差 {fmt_p(ec_int['p_wcb'])}"],
-            [f"__SUB__C. 温带高频剖面（{V['p1PhysLakes']} 湖）与弗吉尼亚深水层（≥ 5 m）源水 Mn/Fe（{n_rdx_hyp:,} 份样本，{rdx_dmin}–{rdx_dmax}）"],
+            [f"__SUB__C. 温带高频剖面（{V['p1PhysLakes']} 湖）与跨区域深水层（≥ 5.0 m）纯溶解态 Mn/Fe（{MRX['n_total_samples']:,} 样本，{MRX['n_waterbodies']} 水体，{mr_yr_min}–{mr_yr_max}）"],
             ["融冰提前 10 天 vs. 5 天热浪", f"{V['p1PhysLakes']} 湖（{V['p1CastsPrimary']} 剖面；262 融冰湖年）", f"春底氧 {V['p1SpDoSlope']}；热浪 *T*~surf~ {V['p1HwTsurfSlope']} °C d^-1^", f"融冰 *P* = {V['p1SpDoP']}；TOST 0.00077"],
-            ["深水源水可溶 Mn 与 Fe（50 号站）", f"2 座水库（{n_rdx_hyp:,} 深度配对样本；291 独立水库日；{n_rdx_bin_days} 分箱日）", f"Mn > 0.05 (EPA)：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；> 0.08 (WHO)：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%", f"Fe > 0.30：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["跨区域深水纯溶解态 Mn 与 Fe", f"{MRX['n_waterbodies']} 水体（{MRX['n_reservoirs']} 水库、{MRX['n_reservoirs_with_anoxia']} 具缺氧；{MRX['n_total_samples']:,} Mn / {MRX['n_fe_samples']:,} Fe，{MRX['n_waterbody_days']:,} 水体日）", f"DO<1（{MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} 水库）：Mn>0.05 {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%）；等权 {MRX['equal_weighted_n_wb']} 水体 {MRX['equal_weighted_fold_med_of_ratios']:.0f}×（{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} 超 WHO）", f"DO<1 Fe>0.30：软水硅质碎屑岩 {mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}%（6 库）vs. 碳酸盐/高山/钙质冰碛 {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}%（23/33 具缺氧）"],
         ],
         [1.90, 1.58, 1.87, 1.20],
         lang="zh",
@@ -460,11 +499,14 @@ def main():
     )
     add_table_footnote(
         doc,
-        "注：291 独立水库日为 FCR 与 BVR 深水观测的总不重复采样日数，416 分箱日为四个 DO 区间内水库日之和（同一采样日"
-        "不同深度可落入多个 DO 区间，不视为独立水库重复）；CR1 为按 1° × 1° 空间网格聚类的 Huber–White 标准误；WCB 为 "
-        "2,000 次双侧 Rademacher 野生聚类自助法；TOST 为 ±0.05 mg L^-1^ d^-1^ 双单侧等价检验；EPA 为美国环保署二级饮用水"
-        "感官基准（Mn 0.05 mg L^-1^、Fe 0.30 mg L^-1^）；WHO 为世界卫生组织 2022 年总锰暂定健康参考值（0.08 mg L^-1^）。"
-        "完整子集与生态旁证见补充表 4。",
+        f"注：水体日为跨越北美与欧洲 {MRX['n_provinces']} 个地区（美国、意大利、奥地利与塞浦路斯，其中塞浦路斯 5 座水库贡献 "
+        f"{MRX['cyprus_oxic_only_samples']} 份纯富氧删失本底记录）{MRX['n_waterbodies']} 个水体的 {MRX['n_waterbody_days']:,} 个"
+        f"不重复水体采样日（对应 {MRX['n_station_days']:,} 个站点日）；等权为具备 ≥ 3 份富氧且 ≥ 3 份缺氧样本的 "
+        f"{MRX['equal_weighted_n_wb']} 个水体（{MRX['equal_weighted_silic_n']} 座美国软水硅质碎屑岩/结晶岩水库对比 "
+        f"{MRX['equal_weighted_carb_n']} 个碳酸盐/高山/钙质冰碛水体）湖内富集倍数的中位数；CR1 为按 1° × 1° 空间网格聚类的 "
+        f"Huber–White 标准误；WCB 为 2,000 次双侧 Rademacher 野生聚类自助法；TOST 为 ±0.05 mg L^-1^ d^-1^ 双单侧等价检验；"
+        f"EPA 为美国环保署二级饮用水感官基准（Mn 0.05 mg L^-1^、Fe 0.30 mg L^-1^）；WHO 为世界卫生组织 2022 年总锰暂定"
+        f"健康参考值（0.08 mg L^-1^）。完整分库、质控、删失敏感性与生态旁证见补充表 4。",
         lang="zh",
     )
 
@@ -509,9 +551,10 @@ def main():
         f"四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、{B4_C4['M1_Continuous']['n_sites']} 站："
         f"M1 {B4_C4['M1_Continuous']['rmse_mgL']:.2f}、M2 {B4_C4['M2_SpringReset']['rmse_mgL']:.2f}、实测春季初始化 M3 "
         f"{B4_C4['M3_ObsSpringInit']['rmse_mgL']:.2f}、站内留一年法回归 M4 {B4_C4['M4_RetrospectiveLOYO']['rmse_mgL']:.2f} "
-        f"mg L^-1^）中 RMSE 更低。该汇总差异主要源自极清澈贫营养 Rotoma 湖（*k*~d~ = 0.137 m^-1^；M1 RMSE "
-        f"{B4_SITE['rotoma_nz']['M1_rmse']:.2f}、偏差 {B4_SITE['rotoma_nz']['M1_bias']:+.2f}）中的误差抵消——在此处 M2 "
-        f"人为注氧（{B4_SITE['rotoma_nz']['M2_rmse']:.2f}）甚至低于实测春季初始化 M3（{B4_SITE['rotoma_nz']['M3_rmse']:.2f}）。"
+        f"mg L^-1^）中 RMSE 更低。剔除极清澈贫营养 Rotoma 湖（*k*~d~ = 0.137 m^-1^；M1 RMSE "
+        f"{B4_SITE['rotoma_nz']['M1_rmse']:.2f}、偏差 {B4_SITE['rotoma_nz']['M1_bias']:+.2f}，在此处 M2 人为注氧"
+        f" [{B4_SITE['rotoma_nz']['M2_rmse']:.2f}] 甚至低于实测春季初始化 M3 [{B4_SITE['rotoma_nz']['M3_rmse']:.2f}]）"
+        f"后，其余 6 站 36 湖年的汇总对比反转为 M1 1.32 对比 M2 1.60 mg L^-1^，与 Rotoma 湖中的呼吸负偏差抵消一致。"
         f"令 *r*~w,20~ = 0 消除了 M1 的汇总负偏差（偏差 {_rw00_c2.get('bias_mgL', 0):+.2f} mg L^-1^、RMSE "
         f"{_rw00_c2.get('rmse_mgL', 0):.2f}），同时暴露 M2 的 {_rw00_r2.get('bias_mgL', 0):+.2f} mg L^-1^ 高估偏差"
         f"（RMSE {_rw00_r2.get('rmse_mgL', 0):.2f}；共同样本 M1 {B4_RW00.get('common4_M1_rw00', {}).get('rmse_mgL', 0):.2f} "
@@ -532,26 +575,52 @@ def main():
     )
     add_body_para(
         doc,
-        f"为定量刻画深水脱氧与饮用水源地重金属暴露的关系，我们分析了 Falling Creek 与 Beaverdam 两座水库坝前深水"
-        f"监测站（50 号站）{rdx_dmin}–{rdx_dmax} 年间 {n_rdx_hyp:,} 份同日、同深度深水层（水深 ≥ 5 m；覆盖 291 个独立"
-        f"水库日）DO 与可溶重金属配对水样（**图 4c** 与 **补充表 4**；Carvins Cove 缺乏重叠期金属记录，全水深 *n* = "
-        f"{n_rdx_all:,} 统计一并列于补充表）。在中等溶氧区间（2.0–4.0 mg L^-1^），可溶 Mn 即已处于较高水平（中位 "
-        f"{rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} mg L^-1^，{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}% "
-        f"> 0.05 mg L^-1^），并在缺氧态（< 1 mg L^-1^）达到峰值：缺氧水样中位可溶 Mn（"
-        f"{rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} mg L^-1^）较富氧态（DO ≥ 4 mg L^-1^："
-        f"{rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} mg L^-1^）高 {mn_fold:.0f} 倍，超过美国环保署二级饮用水感官基准"
-        f"（0.05 mg L^-1^）的比例由 {rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（未增氧 BVR 由 "
-        f"{rdx_bvr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 {rdx_bvr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；"
-        f"增氧调控 FCR 由 {rdx_fcr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 "
-        f"{rdx_fcr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%），超过 WHO 2022 年总锰暂定健康参考值（0.08 mg L^-1^）"
-        f"的比例由 {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% 升至 "
-        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%；同期可溶 Fe 超过 0.30 mg L^-1^ 的比例由 "
-        f"{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% 升至 {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"
-        f"（中位浓度 {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f} 至 {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f} mg L^-1^）。"
-        f"若仅保留实验室质控标志为 0 的无标记样本（*n* = 931 份、282 个水库日），缺氧超标率几乎不变甚至略高（Mn > 0.05 "
-        f"与 > 0.08 均为 99.5%，Fe > 0.30 为 75.3%）。这些坝前深水监测样代表未处理的水库源水而非出厂自来水，反映的是"
-        f"水源氧化还原暴露负荷而非供水达标判定。",
+        f"为在多元水文地球化学背景下定量刻画深水脱氧与源水重金属暴露的关系，我们统一整理了跨越美国、意大利、奥地利"
+        f"与塞浦路斯 {MRX['n_provinces']} 个地区 {MRX['n_waterbodies']} 个水体（{MRX['n_reservoirs']} 座水库，其中 "
+        f"{MRX['n_reservoirs_with_anoxia']} 座含缺氧观测；{MRX['n_lakes']} 个深水分层湖泊）{mr_yr_min}–{mr_yr_max} 年间 "
+        f"{MRX['n_total_samples']:,} 份唯一站点–日期–水深（原始单条水深 ≥ 5.0 m、按 1 m 取整配对）纯溶解态 DO 与 Mn "
+        f"记录（{MRX['n_fe_samples']:,} 份配对 Fe；{MRX['n_waterbody_days']:,} 个水体日 / {MRX['n_station_days']:,} 个站点日；"
+        f"**图 4c** 与 **补充表 4**），整合弗吉尼亚水库 LTREB EDI{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')}"
+        f"（2 座水库，*n* = {MRX['archives']['Virginia_LTREB_EDI']['n_samples']}）、非弗吉尼亚 USGS/EPA 水质门户 "
+        f"NWIS{rm.cite('usgs_wqp')}（9 座水库与 1 个湖泊，*n* = {MRX['archives']['USGS_WQP_NWIS']['n_samples']}）及 "
+        f"UNEP GEMS/Water 欧洲档案 GFQA{rm.cite('unep_gfqa')}（意大利、奥地利与塞浦路斯 9 座水库与 18 个深湖，其中塞浦路斯 "
+        f"5 座水库贡献 {MRX['cyprus_oxic_only_samples']} 份纯富氧删失本底记录；*n* = "
+        f"{MRX['archives']['UNEP_GEMStat_GFQA_v3']['n_samples']}）。在全部水库记录中（*n* = {n_mr_res_tot:,}；缺氧 "
+        f"DO < 1 mg L^-1^：*n* = {int(mr_res_an['n_samples'])}，覆盖 {MRX['n_reservoirs_with_anoxia']}/"
+        f"{MRX['n_reservoirs']} 座水库），中位可溶 Mn 由富氧态（{mr_res_ox['median_SMn_mgL']:.3f} mg L^-1^，"
+        f"{mr_res_ox['exceed_EPA_SMn_005_pct']:.1f}% > 0.05）跃升 {mr_res_fold:.0f} 倍至缺氧峰值（"
+        f"{mr_res_an['median_SMn_mgL']:.3f} mg L^-1^；超美国环保署二级基准 0.05 mg L^-1^{rm.cite('epa_smcl')} 占 "
+        f"{mr_res_an['exceed_EPA_SMn_005_pct']:.1f}%，超 WHO 2022 总锰暂定参考值 0.08 mg L^-1^{rm.cite('who2022')} 占 "
+        f"{mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%），可溶 Fe 由 {mr_res_ox['median_SFe_mgL']:.3f}（"
+        f"{mr_res_ox['exceed_EPA_SFe_030_pct']:.1f}% > 0.30）升至 {mr_res_an['median_SFe_mgL']:.3f} mg L^-1^"
+        f"（{mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%）。对具备 ≥ 3 份富氧且 ≥ 3 份缺氧记录的 {MRX['equal_weighted_n_wb']} 个"
+        f"水体（{MRX['equal_weighted_n_res']} 座水库与 {MRX['equal_weighted_n_wb']-MRX['equal_weighted_n_res']} 个湖泊）按水体"
+        f"等权汇总，单湖富集倍数的中位数达 {MRX['equal_weighted_fold_med_of_ratios']:.0f} 倍（水体中位 Mn 由 "
+        f"{MRX['equal_weighted_oxic_SMn_med']:.3f} 升至 {MRX['equal_weighted_anox_SMn_med']:.3f} mg L^-1^，水体间 IQR "
+        f"{MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}），"
+        f"{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']}（{100.0*MRX['equal_weighted_wb_gt_who008']/MRX['equal_weighted_n_wb']:.1f}%）"
+        f"同时超过 EPA 与 WHO 基准。按区域水文地球化学背景分层（**图 4c**）显示：在 {MRX['n_silic_basins']} 座美国软水"
+        f"硅质碎屑岩/结晶岩/冲积水库中（*n* = {n_mr_sil_tot:,}；缺氧 *n* = {int(mr_sil_an['n_samples'])}，其中弗吉尼亚占 "
+        f"{MRX['va_share_of_silic_anox_pct']:.1f}%），缺氧可溶 Mn（汇总 {mr_sil_an['median_SMn_mgL']:.3f} mg L^-1^，"
+        f"{mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05；等权 6 湖中位 {MRX['guild_silic_eq_mn_anox']:.3f} [IQR "
+        f"{MRX['guild_silic_eq_mn_iqr'][0]:.3f}–{MRX['guild_silic_eq_mn_iqr'][1]:.3f}]）与 Fe（汇总 "
+        f"{mr_sil_an['median_SFe_mgL']:.3f}，{mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30；等权 "
+        f"{MRX['guild_silic_eq_fe_anox']:.3f} [0.299–2.738]）同步跃升；而在 {MRX['n_carb_basins']} 个碳酸盐、阿尔卑斯及"
+        f"钙质冰碛水体中（{MRX['n_carb_anox_basins']} 个具缺氧，*n* = {int(mr_crb_an['n_samples'])}，含 Ca–HCO~3~ 钙质冰碛 "
+        f"Williams 湖），缺氧可溶 Fe 维持低位（{mr_crb_an['median_SFe_mgL']:.3f} mg L^-1^，仅 "
+        f"{mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30；等权 {MRX['equal_weighted_carb_n']} 湖中位 "
+        f"{MRX['guild_carb_eq_fe_anox']:.3f} [IQR {MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}]），"
+        f"可溶 Mn 仍自 {mr_crb_ox['median_SMn_mgL']:.3f} 激增约 {mr_crb_fold:.0f} 倍至 {mr_crb_an['median_SMn_mgL']:.3f} "
+        f"mg L^-1^（{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05、{mr_crb_an['exceed_WHO_SMn_008_pct']:.1f}% > 0.08；"
+        f"等权 {MRX['guild_carb_eq_mn_anox']:.3f} [0.115–0.341]；DO < 0.5 mg L^-1^ 时 {mr_crb_05['mn_ex005']:.1f}% > 0.05）——"
+        f"这一区域经验分异与碳酸盐及硫化物体系对 Fe 的固定作用相一致（但本文未直接开展 pH–碱度矿物饱和度模拟检验）。三套"
+        f"独立档案的缺氧 Mn 超标率均超过 74%（弗吉尼亚 EDI {mr_va_an['exceed_EPA_SMn_005_pct']:.1f}%、非弗吉尼亚 USGS "
+        f"{mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}%、欧洲 GFQA {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}%），均值化前"
+        f"零值删失替换保持超标率不变（全部 {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}%、水库 "
+        f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}%），且全三库质控过滤后（*n* = "
+        f"{MRX['n_qa_clean_samples']:,}，排除弗吉尼亚非零标志、USGS 初步/估算值及 GFQA 可疑/待审记录）结果几乎不变（Mn > 0.05 "
+        f"占 {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%，Fe > 0.30 占 {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%）。这些深水"
+        f"剖面样代表未处理的原水而非出厂自来水，反映的是水源氧化还原暴露负荷而非供水达标判定。",
         lang="zh",
     )
     add_body_para(
@@ -581,9 +650,17 @@ def main():
         f"春季剖面初始化（M3）与站内留一年法回归（M4）在四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} "
         f"湖年、{B4_C4['M1_Continuous']['n_sites']} 站，实心柱）与全部配对 M1/M2 样本（*n* = "
         f"{B4_C2['M1_Continuous']['n_lakeyears']} 湖年、{B4_C2['M1_Continuous']['n_sites']} 站，斜线柱）中的 RMSE 与平均偏差。"
-        f"**c**，Falling Creek 与 Beaverdam 水库 50 号站 {rdx_dmin}–{rdx_dmax} 年间深水层（≥ 5 m，*n* = {n_rdx_hyp:,} 份"
-        f"深度配对样本，291 个独立水库日）在四个 DO 区间内原水可溶 Mn 超过 EPA 感官基准（0.05 mg L^-1^）与 WHO 2022 暂定"
-        f"参考值（0.08 mg L^-1^）以及可溶 Fe 超过 EPA 基准（0.30 mg L^-1^）的比例。"
+        f"**c**，跨区域深水层（原始水深 ≥ 5.0 m）纯溶解态 Mn（实线）与 Fe（虚线）随 DO 变化的连续响应曲线，汇总跨越美国、"
+        f"意大利、奥地利与塞浦路斯 {MRX['n_provinces']} 个地区 {MRX['n_waterbodies']} 个水体（{MRX['n_reservoirs']} 座水库、"
+        f"其中 {MRX['n_reservoirs_with_anoxia']} 座具缺氧，{MRX['n_lakes']} 个深湖；*n* = {MRX['n_total_samples']:,} 份唯一"
+        f"站点–日期–水深记录，{MRX['n_fe_samples']:,} 份配对 Fe，{mr_yr_min}–{mr_yr_max} 年），对比美国软水硅质碎屑岩/结晶岩/"
+        f"冲积水库（*n* = {MRX['n_silic_basins']}，朱红）与碳酸盐/高山/钙质冰碛水体（*n* = {MRX['n_carb_basins']}，其中 "
+        f"{MRX['n_carb_anox_basins']} 个具缺氧，蓝色）；标记为 8 个 DO 分箱（0–0.5、0.5–1、1–2、2–3、3–4、4–6、6–8 与 "
+        f"≥ 8 mg L^-1^）汇总中位数，阴影带为可溶 Mn 四分位距（25%–75% 分位），水平点线标示 US EPA 二级基准（Fe 0.30、"
+        f"Mn 0.05 mg L^-1^）与 WHO 2022 总锰暂定参考值（0.08 mg L^-1^），左侧阴影标示缺氧（< 1）与低氧（1–2 mg L^-1^）区，"
+        f"插框报告 {MRX['equal_weighted_n_wb']} 水体等权富集（{MRX['equal_weighted_silic_n']} vs. "
+        f"{MRX['equal_weighted_carb_n']}）及 {MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} 座具缺氧水库超标率"
+        f"（*n* = {int(mr_res_an['n_samples'])}）。"
         f"**d**，7 个 PAR 站点（PAR 剖面数：BVR 58、FCR 93、CCR 10、Rotoiti 141、Taupo 43、Okareka 51、Rotoma 49）采用"
         f"恒定年均 *k*~d~、实测等均值季节 *k*~d~(*t*) 与双层随深 *k*~d~(*z*) 的 DO 剖面 RMSE（N/A 表示缺乏深层 PAR 观测）。",
         lang="zh",
@@ -816,18 +893,26 @@ def main():
     add_body_para(
         doc,
         f"冬季翻转、夏季耗氧与源水重金属浓度之间的耦合为饮用水库监测提供了提前数月的诊断线索。鉴于暖单次混合水域春季"
-        f"底氧异常会延续至夏末，且在弗吉尼亚两座水库实测缺氧水样中可溶 Mn 超过 EPA 感官基准（0.05 mg L^-1^）的比例达 "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（超 WHO 0.08 mg L^-1^ 参考值占 "
-        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）、可溶 Fe 超过 0.30 mg L^-1^ 的比例达 "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%，冬末春初的垂向剖面观测有望在盛夏分层高峰前提供早期风险"
-        f"识别。向业务化预报转化仍需结合具体水库的取水口水力学、取水高程及水厂工艺数据进行本地校验；在此基础上，早春捕捉"
-        f"冬季不完全翻转信号有助于供水管理部门提前统筹深水增氧与氧化除锰准备。",
+        f"底氧异常会延续至夏末，且在含缺氧记录的 {MRX['n_reservoirs_with_anoxia']} 座水库缺氧样本中可溶 Mn 超过 EPA 感官"
+        f"基准（0.05 mg L^-1^）的比例达 {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}%（超 WHO 0.08 mg L^-1^ 占 "
+        f"{mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%）、可溶 Fe 超过 0.30 mg L^-1^ 占 {mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%"
+        f"（等权 24 水体中有 {MRX['equal_weighted_wb_gt_who008']} 个同时超 EPA 与 WHO 基准），冬末春初的垂向剖面观测有望在"
+        f"盛夏分层高峰前提供早期风险识别。按区域水文地球化学背景分层显示，碳酸盐、阿尔卑斯及钙质冰碛水体在缺氧下可溶 Fe "
+        f"维持低位（仅 {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30 mg L^-1^；等权水体间 IQR "
+        f"{MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}），却仍频繁发生可溶 Mn 跃升（"
+        f"{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05 mg L^-1^；等权水体间 IQR "
+        f"{MRX['guild_carb_eq_mn_iqr'][0]:.3f}–{MRX['guild_carb_eq_mn_iqr'][1]:.3f}）——这一经验分异与碳酸盐及硫化物体系"
+        f"对 Fe 的固定作用相一致（但本文未开展 pH–碱度矿物饱和度模拟检验）。向业务化预报转化仍需结合具体水库的取水口"
+        f"水力学、取水高程及水厂工艺数据进行本地校验；在此基础上，早春捕捉冬季不完全翻转信号有助于供水部门提前统筹深水增氧"
+        f"与氧化除锰准备。",
         lang="zh",
     )
     add_body_para(
         doc,
         f"对全球湖泊生物地球化学与地球系统建模而言，受控试验表明不宜在春季分层起始时将深水溶解氧强制重置为饱和值。"
-        f"即使水温演变完全相同，强制重置仍会向经历暖冬不完全混合的暖单次混合湖库每年人为注入 +{art15_wm_med:.2f} 至 "
+        f"尽管春季重置在零率定统一水体呼吸产生负偏差的极清澈贫营养湖中可通过误差抵消获得更低的稳态汇总 RMSE，但气候变化"
+        f"预估依赖增暖变化量与跨年翻转记忆——恰恰在琵琶湖与陶波湖等深水暖单次混合湖中，全年连续积分直接优于重置。即使水温"
+        f"演变完全相同，强制重置仍会向经历暖冬不完全混合的暖单次混合湖库每年人为注入 +{art15_wm_med:.2f} 至 "
         f"+{art80_wm_med:.2f} g m^-2^ yr^-1^ 氧气，在整个 21 世纪将绝对缺氧暴露低估 "
         f"{cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.0f}–"
         f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.0f} d yr^-1^（同时在高底泥耗氧情景下可能放大"
@@ -843,9 +928,10 @@ def main():
         f"气候–物理轨迹而非全耦合流域生态预测；遥远南半球湖库距最近供体气候格点可达 "
         f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km，零率定一维物理模型在 Beaverdam 与 Carvins "
         f"Cove 等浅型强换水水库中因未刻画显式入流–出流水力学仍存在较大水温误差。在观测端，长期深水 DO 档案仍高度集中"
-        f"于北美与欧洲（占 {n_emp_sum} 湖经验面板的 {pct_emp_naeu:.1f}%），成对 Mn/Fe 数据仅来自两座弗吉尼亚水库，且零率定"
-        f"连续模拟在汇总 RMSE 上并未在所有站点一致优于重置（在极清澈贫营养湖存在呼吸误差抵消）。在亚热带、干旱区及全球"
-        f"南方水库加强冬季翻转与深水氧化还原同步监测，仍是未来关键工作。",
+        f"于北美与欧洲（占 {n_emp_sum} 湖经验面板的 {pct_emp_naeu:.1f}%），且当前统一的深度分辨纯溶解态 Mn/Fe 档案（跨越 4 国 "
+        f"{MRX['n_provinces']} 个地质区的 {MRX['n_waterbodies']} 个水体）同样主要覆盖北美与欧洲——大洋洲、亚洲、南美与非洲水库的"
+        f"深度分辨溶解态金属序列目前多存于受限许可数据库中。在亚热带、干旱区及全球南方水库加强冬季翻转与深度分辨氧化还原"
+        f"同步监测，仍是未来关键工作。",
         lang="zh",
     )
 
@@ -860,10 +946,10 @@ def main():
         f"30 km 内共享标准化水体名或正值 HydroLAKES 编号，或 25 km 内存在 ≥ 5 个相同年际底氧记录的站点合并，共剔除 "
         f"{n_drop_nat} 处跨库重叠（含陶波湖）、{n_drop_lew} 处 Lewis 内部重复与 {n_drop_nat_int} 处芬兰多站重复，保留 "
         f"≥ 5 个生态湖年的 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）及 {n_emp_spr} 个"
-        f"非瑞士湖泊的 {n_emp_casts:,} 条春季剖面。对 Lewis 等数据库中前移 6 个月的南半球日期采用 6 个自然月偏移量还原，"
+        f"湖泊的 {n_emp_casts:,} 条春季剖面（瑞士州级监测记录仅纳入夏季面板而不计入该春季剖面档案）。对 Lewis 等数据库中前移 6 个月的南半球日期采用 6 个自然月偏移量还原，"
         f"使前期南半球冬季（*Y* − 1 年 6–8 月）与春季（*Y* − 1 年 9–11 月；全部 294 条春季剖面）位于南半球夏季之前。"
         f"Lewis 等按 12 月–次年 2 月汇总南半球夏季均值，而原生观测网直接由原始剖面在半球对齐第 196–273 日（北半球 7 月 "
-        f"15 日–9 月 30 日；南半球 1 月 15 日–3 月 31 日）重构季均值，两者存在约半个月的南半球日历窗口差异"
+        f"15 日–9 月 30 日；南半球 1 月 15 日–3 月 31 日）重构季均值，两者存在约 1.5 个月的南半球日历窗口偏移"
         f"（**补充说明 2**）。湖内固定效应回归以 ERA5 前期冬春气温为自变量，按 1° × 1° 空间网格估计 CR1 标准误（置信区间 "
         f"±1.96 × SE~CR1~），并以未做多重校正的 2,000 次双侧 Rademacher WCB *P* 值、联合交互模型及去瑞士/去威斯康星子集验证。",
         lang="zh",
@@ -942,12 +1028,21 @@ def main():
         f"121 条剖面中 90.1–91.5 m 的 15 条观测映射至最底层边界节点。非欧洲未增氧站点四模型夏末底氧因果基准先将模拟"
         f"剖面插值至实测日期与深度再提取年度极小值，在四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、"
         f"{B4_C4['M1_Continuous']['n_sites']} 站）与全部配对 M1–M2 样本（*n* = {B4_C2['M1_Continuous']['n_lakeyears']} "
-        f"湖年、{B4_C2['M1_Continuous']['n_sites']} 站）中评估。源水氧化还原分析配对 Falling Creek 与 Beaverdam 水库坝前"
-        f"深水站（50 号站）同日、四舍五入至 1 m 同深度的手持 DO{rm.cite('carey_edi_ysi')} 与可溶 Mn/Fe"
-        f"{rm.cite('schreiber_edi_metals','munger2016')} 监测记录（{rdx_dmin}–{rdx_dmax}；深水 ≥ 5 m 共 {n_rdx_hyp:,} 份"
-        f"样本、291 独立水库日；质控标志为 0 子集 *n* = 931 份、282 日；全水深 {n_rdx_all:,} 份），对照 US EPA 二级饮用水"
-        f"感官基准（0.05 mg L^-1^ Mn、0.30 mg L^-1^ Fe）{rm.cite('epa_smcl')}与 WHO 2022 总锰暂定健康参考值"
-        f"（0.08 mg L^-1^）{rm.cite('who2022')}。",
+        f"湖年、{B4_C2['M1_Continuous']['n_sites']} 站）中评估。源水氧化还原分析统一整理了三套独立纯溶解态（过滤态）公开"
+        f"档案——弗吉尼亚水库 LTREB EDI{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')}（Falling Creek 与 "
+        f"Beaverdam 水库 50 号站，2015–2022 年）、美国 USGS/EPA 水质门户 NWIS{rm.cite('usgs_wqp')}（参数码 00300、01056 "
+        f"与 01046，涵盖弗吉尼亚以外 9 座水库与 1 个湖泊，1971–2023 年）以及 UNEP GEMS/Water GFQA{rm.cite('unep_gfqa')}"
+        f"（意大利、奥地利与塞浦路斯 9 座水库与 18 个深湖的 O2-Dis、Mn-Dis 与 Fe-Dis，2014–2023 年），严格剔除未过滤总"
+        f"金属序列以保持化学形态一致。三库均在聚合前严格按单条原始水深 ≥ 5.0 m 筛选（英尺换算为米，µg L^-1^ 换算为 "
+        f"mg L^-1^），并统一按唯一（站点、日期、1 m 取整水深）键取均值配对，共获 {MRX['n_total_samples']:,} 份配对观测"
+        f"（其中 {MRX['n_fe_samples']:,} 份配对 Fe，覆盖 {MRX['n_waterbodies']} 个水体、{MRX['n_provinces']} 个地区、"
+        f"{MRX['n_waterbody_days']:,} 个水体日 / {MRX['n_station_days']:,} 个站点日）。未检出删失值在基准曲线中按 0.5× "
+        f"检出限处理，并检验键均值化前零值替换（0.0 mg L^-1^）、三库各自质控过滤（*n* = {MRX['n_qa_clean_samples']:,}，"
+        f"排除弗吉尼亚非零标志、USGS 初步/估算结果及 GFQA 可疑/待审记录）、水体等权中位数（*n* = {MRX['equal_weighted_n_wb']} "
+        f"个具备 ≥ 3 份富氧且 ≥ 3 份缺氧样本的水体）与区域水文地球化学分组（{MRX['n_silic_basins']} 座美国软水硅质碎屑岩/"
+        f"结晶岩/冲积水库对比 {MRX['n_carb_basins']} 个碳酸盐/阿尔卑斯/钙质冰碛水体，含 Ca–HCO~3~ 钙质冰碛 Williams 湖），"
+        f"对照 US EPA 二级饮用水感官基准（0.05 mg L^-1^ Mn、0.30 mg L^-1^ Fe）{rm.cite('epa_smcl')}与 WHO 2022 总锰暂定"
+        f"健康参考值（0.08 mg L^-1^）{rm.cite('who2022')}。",
         lang="zh",
     )
 
@@ -1002,7 +1097,9 @@ def main():
         f"原始观测与强迫数据均公开存于对应仓储：Lewis 等{rm.cite('lewis2025')}（Zenodo，doi:10.5281/zenodo.17343818）、"
         f"弗吉尼亚水库 LTREB/EDI（手持剖面{rm.cite('carey_edi_ysi')}，数据包 edi.198.14，"
         f"doi:10.6073/pasta/b20ba95d3667532e4dd8bede8a00ab52；金属数据集{rm.cite('schreiber_edi_metals')}，数据包 "
-        f"edi.455.7，doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004）、NTL-LTER、芬兰 SYKE "
+        f"edi.455.7，doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004）、USGS/EPA 水质门户{rm.cite('usgs_wqp')}"
+        f"（https://www.waterqualitydata.us/，NWIS 参数码 00300、01056 与 01046）、UNEP GEMS/Water 全球淡水水质档案 "
+        f"GFQA v3{rm.cite('unep_gfqa')}（Zenodo，doi:10.5281/zenodo.18459694）、NTL-LTER、芬兰 SYKE "
         f"Hertta/Vesla{rm.cite('syke_vesla')}（https://rajapinnat.ymparisto.fi/api/vesla/2.0/）、瑞士 Eawag/Datalakes、"
         f"新西兰 LERNZdb{rm.cite('lernzdb')}（DOI 10.15466/LERNZdb-54 至 10.15466/LERNZdb-1030）、日本琵琶湖 LTER、HydroLAKES v1.0、GRanD v1.3、USGS "
         f"Landsat Collection 2 Level-2、NASA POWER MERRA-2/CERES 及 ISIMIP3a/3b{rm.cite('lange2022')}"
@@ -1031,8 +1128,8 @@ def main():
     add_body_para(
         doc,
         "感谢北美温带湖泊长期生态研究网（NTL-LTER）、弗吉尼亚水库 LTREB、芬兰环境研究所（SYKE）、瑞士 Eawag "
-        "Datalakes、新西兰 LERNZdb、日本琵琶湖环境科学研究中心、美国地质调查局（USGS）、NASA POWER 及跨部门影响模型"
-        "比较计划（ISIMIP）团队长期维护并公开共享现场观测与气象驱动资料。",
+        "Datalakes、新西兰 LERNZdb、日本琵琶湖环境科学研究中心、美国地质调查局（USGS）、美国环保署水质门户、UNEP "
+        "GEMS/Water 计划与 ICWRGC、NASA POWER 及跨部门影响模型比较计划（ISIMIP）团队长期维护并公开共享现场观测与气象驱动资料。",
         lang="zh",
     )
     add_section_heading(doc, "作者贡献", lang="zh")
@@ -1061,7 +1158,7 @@ def main():
          "温跃层深度（黑色虚线）。"
          "**m–p**，2019 年逐日底层 DO 轨迹对比基准（黑）、+4 °C 冬春增暖（红）与 5 天 +6 °C 夏季热浪（7 月 25–29 日阴影带，"
          "青色虚线；*F*~sed~ = −15），凸显热浪仅在弱分层鄂陵湖（夏季 Δ*T*~strat~ = 0.5 °C）直接传至湖底，并标注 208 m 图恩湖"
-         "在统一 *r*~w,20~ = 0.02 下的近零基线 DO（~0.004 mg L^-1^；*r*~w,20~ = 0 时消除，见 **图 4a**）。"),
+         "在统一 *r*~w,20~ = 0.02 下的近零基线 DO（约 0.004 mg L^-1^；*r*~w,20~ = 0 时消除，见 **图 4a**）。"),
         ("ED_Fig2_3Model_Global_Intercomparison.png",
          f"**扩展数据图 2 | +4 °C 冬春季增暖下全球多引擎热力学–湖冰与溶解氧交叉比对。** "
          f"**a–c**，全球罗宾逊投影（圆点 = 天然湖，三角 = GRanD 水库），分别展示 **a**，GLM v3.05 年冰期变化（ΔIce，"
@@ -1193,7 +1290,7 @@ def main():
         f"得到具有 ≥ 5 个生态湖年的 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小湖间距 {min_emp_sep:.2f} km）。"
         f"原生监测网夏末底氧直接由原始剖面在半球对齐第 196–273 日重构为季均值（139 湖、2,724 湖年，含 932 个多剖面湖年，"
         f"季均值减极小值最高达 4.95 mg L^-1^；北半球 7 月 15 日–9 月 30 日，南半球 1 月 15 日–3 月 31 日），而 Lewis 等"
-        f"汇总南半球 12 月–次年 2 月季均值，两者均采用季均指标且存在约半个月的南半球日历窗口差异。以 6 个自然月逆向还原 "
+        f"汇总南半球 12 月–次年 2 月季均值，两者均采用季均指标且存在约 1.5 个月的南半球日历窗口偏移。以 6 个自然月逆向还原 "
         f"Lewis 等的南半球 6 个月偏移后，全部 294 条保留春季剖面分布于 9 月（94）、10 月（92）与 11 月（108）。湖内固定"
         f"效应回归按每个湖泊 *i* 跨生态湖年 *t* 去均值：",
         lang="zh",
@@ -1254,10 +1351,21 @@ def main():
         f"（−15，站号 2100）与拉帕湖（−20，站号 4996；SYKE 亚北极/北方湖泊营养分级{rm.cite('syke_vesla')}）。跨数据流映射表（**补充表 7**）"
         f"确认 15 站与 1,014 训练湖零重叠（最小距离 {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km），与 120 个"
         f"光学校准湖在 1 km 内零重叠，同时标明 13 个水体与 588 湖经验面板共享、6 个纳入 397 模拟队列。琵琶湖柱体深 *H* = "
-        f"90 m（最深节点 83.9 m），故 121 条剖面中 90.1–91.5 m 的 15 条观测映射至最底层边界节点。弗吉尼亚水库 50 号站深水"
-        f"层（≥ 5 m，1,001 份样本、291 独立水库日）原始记录包含 17 份 Mn 标志 3、55 份 Fe 标志 3 与 2 份 Fe 标志 4 数据；"
-        f"严格过滤至无标记样本（标志 = 0；*n* = 931 份、282 日）后，缺氧超标率仍为 Mn 99.5%（> 0.05 及 > 0.08 mg L^-1^）"
-        f"与 Fe 75.3%（> 0.30 mg L^-1^），表明标记数据并未主导结论。成对 *r*~w,20~ = 0.00 对比 0.02 评估量化了极清澈贫营养"
+        f"90 m（最深节点 83.9 m），故 121 条剖面中 90.1–91.5 m 的 15 条观测映射至最底层边界节点。在跨区域深水氧化还原档案中"
+        f"（聚合前严格限定单条原始水深 ≥ 5.0 m；*n* = {MRX['n_total_samples']:,} 份唯一站点–日期–水深记录、{MRX['n_fe_samples']:,} 份"
+        f"配对 Fe，覆盖 {MRX['n_waterbodies']} 水体、{MRX['n_waterbody_days']:,} 个水体日与 {MRX['n_station_days']:,} 个站点日；"
+        f"未过滤北方总金属序列均已排除），在键均值化前将未检出删失值替换为 0.0 mg L^-1^ 时，缺氧 EPA Mn（> 0.05 mg L^-1^）"
+        f"超标率维持全部 {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% 与水库 "
+        f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% 不变（缺氧水库样本删失占比仅 {mr_res_an['mn_cens_pct']:.1f}%）。"
+        f"按三库各自质控标志严格过滤后（*n* = {MRX['n_qa_clean_samples']:,}，剔除弗吉尼亚非零标志、USGS 初步/估算结果以及 "
+        f"GFQA 可疑/待审记录含 ITA03054 2020-09-17 观测），缺氧超标率仍为 Mn {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%（> 0.05）"
+        f"与 {mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}%（> 0.08）、Fe {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%（> 0.30 mg L^-1^；"
+        f"弗吉尼亚未均值化标志为 0 子集 *n* = 931 为 99.5% 与 75.3%）。按水体等权汇总具备 ≥ 3 份富氧且 ≥ 3 份缺氧观测的 "
+        f"{MRX['equal_weighted_n_wb']} 个水体（{MRX['equal_weighted_silic_n']} 座美国软水水库对比 {MRX['equal_weighted_carb_n']} 个"
+        f"碳酸盐/高山/钙质冰碛水体），湖内富集倍数的中位数达 {MRX['equal_weighted_fold_med_of_ratios']:.1f} 倍（水体中位 Mn 由 "
+        f"{MRX['equal_weighted_oxic_SMn_med']:.4f} 升至 {MRX['equal_weighted_anox_SMn_med']:.3f} mg L^-1^，IQR "
+        f"{MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}；"
+        f"{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} 同时超 EPA 与 WHO 基准）。成对 *r*~w,20~ = 0.00 对比 0.02 评估量化了极清澈贫营养"
         f"湖（15 站中位 RMSE 由 {M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} 降至 "
         f"{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^）与中营养琵琶湖（1.76 对比 "
         f"2.23 mg L^-1^）之间的零率定权衡（**补充表 7**）。",
@@ -1354,15 +1462,18 @@ def main():
 
     add_pub_table(
         doc,
-        f"**补充表 4 | 水库深水层（≥ 5 m，*n* = {n_rdx_hyp:,}）与全水深（*n* = {n_rdx_all:,}）源水 Mn/Fe 暴露（{rdx_dmin}–{rdx_dmax}）、热浪筛查与旁证档案。**",
+        f"**补充表 4 | 跨区域深水层（原始水深 ≥ 5.0 m，*n* = {MRX['n_total_samples']:,} Mn / {MRX['n_fe_samples']:,} Fe，{MRX['n_waterbodies']} 水体，{mr_yr_min}–{mr_yr_max}）纯溶解态 Mn/Fe 暴露、热浪筛查与旁证档案。**",
         ["数据集 / 阈值分箱", "范围与样本量", "核心定量结果", "基准或统计界限"],
         [
-            [f"__SUB__A. 弗吉尼亚饮用水库深水层（≥ 5 m，50 号站）源水可溶 Mn 与 Fe（FCR 与 BVR，{rdx_dmin}–{rdx_dmax}）"],
-            ["DO ≥ 4.0 mg L^-1^（富氧）", f"*n* = {rdx_hyp['DO_ge_4']['n_paired_samples']}（{rdx_hyp['DO_ge_4']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["2.0 ≤ DO < 4.0 mg L^-1^", f"*n* = {rdx_hyp['DO_2_to_4']['n_paired_samples']}（{rdx_hyp['DO_2_to_4']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_2_to_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_2_to_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_2_to_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["1.0 ≤ DO < 2.0 mg L^-1^", f"*n* = {rdx_hyp['DO_1_to_2']['n_paired_samples']}（{rdx_hyp['DO_1_to_2']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_1_to_2']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_1_to_2']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_1_to_2']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_1_to_2']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_1_to_2']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["**DO < 1.0 mg L^-1^（缺氧）**", f"***n* = {rdx_hyp['DO_lt_1']['n_paired_samples']}（{rdx_hyp['DO_lt_1']['n_unique_res_days']} 分箱日）**", f"**中位 Mn {rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f}**", f"**Mn>0.05：{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%**"],
-            ["标志=0 清洁子集与全水深参考", f"标志=0 *n* = 931（282 日）；全水深 {n_rdx_all:,}", f"标志=0 缺氧：Mn>0.05 99.5%，Fe>0.30 75.3%", f"全水深缺氧：Mn>0.05 {rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%，Fe>0.30 {rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"__SUB__A. 跨区域深水层（≥ 5.0 m）纯溶解态源水 Mn 与 Fe（{MRX['n_waterbodies']} 水体：{MRX['n_reservoirs']} 水库 [{MRX['n_reservoirs_with_anoxia']} 具缺氧]、{MRX['n_lakes']} 深湖；{MRX['n_provinces']} 地区）"],
+            ["全部 39 水体（DO ≥ 4 → < 1）", f"富氧 *n* = {int(mr_all_ox['n_samples']):,}（39）→ 缺氧 {int(mr_all_an['n_samples'])}（29）", f"中位 Mn {mr_all_ox['median_SMn_mgL']:.3f} → {mr_all_an['median_SMn_mgL']:.3f}；Fe {mr_all_ox['median_SFe_mgL']:.3f} → {mr_all_an['median_SFe_mgL']:.3f}", f"缺氧 Mn>0.05：{mr_all_an['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{mr_all_an['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{mr_all_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["全部 20 水库（DO ≥ 4 → 1–2）", f"富氧 *n* = {int(mr_res_ox['n_samples'])}（20）→ 低氧 {int(mr_res_12['n_samples'])}（9）", f"中位 Mn {mr_res_ox['median_SMn_mgL']:.3f} → {mr_res_12['median_SMn_mgL']:.3f}；Fe {mr_res_ox['median_SFe_mgL']:.3f} → {mr_res_12['median_SFe_mgL']:.3f}", f"低氧 Mn>0.05：{mr_res_12['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{mr_res_12['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{mr_res_12['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"**具缺氧水库（{MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']}，DO < 1）**", f"***n* = {int(mr_res_an['n_samples'])}（{int(mr_res_an['n_waterbody_days'])} 水体日 / {int(mr_res_an['n_station_days'])} 站点日）**", f"**中位 Mn {mr_res_an['median_SMn_mgL']:.3f}（{mr_res_fold:.0f}×）/ Fe {mr_res_an['median_SFe_mgL']:.3f}**", f"**Mn>0.05：{mr_res_an['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{mr_res_an['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%**"],
+            ["水体等权宏观中位数（24 水体）", f"{MRX['equal_weighted_n_wb']} 水体（{MRX['equal_weighted_silic_n']} vs {MRX['equal_weighted_carb_n']}；≥3 富氧与缺氧）", f"水体中位 Mn {MRX['equal_weighted_oxic_SMn_med']:.4f} → {MRX['equal_weighted_anox_SMn_med']:.3f} [IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}]", f"富集比中位 {MRX['equal_weighted_fold_med_of_ratios']:.1f}×；{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']}（91.7%）超 EPA 与 WHO"],
+            [f"美国软水硅质碎屑岩/结晶岩（{MRX['n_silic_basins']} 库）", f"总计 *n* = {n_mr_sil_tot:,}；缺氧 {int(mr_sil_an['n_samples'])}（VA 占 {MRX['va_share_of_silic_anox_pct']:.1f}%）", f"缺氧 Mn {mr_sil_an['median_SMn_mgL']:.3f} / Fe {mr_sil_an['median_SFe_mgL']:.3f}（等权 {MRX['guild_silic_eq_mn_anox']:.3f}/{MRX['guild_silic_eq_fe_anox']:.3f}）", f"Mn>0.05：{mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{mr_sil_an['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"碳酸盐/高山/钙质冰碛（{MRX['n_carb_basins']}；{MRX['n_carb_anox_basins']} 具缺氧）", f"总计 *n* = {n_mr_crb_tot:,}；缺氧 {int(mr_crb_an['n_samples'])}（塞浦路斯 5 库纯富氧）", f"缺氧 Mn {mr_crb_an['median_SMn_mgL']:.3f}（约 {mr_crb_fold:.0f}×）/ Fe {mr_crb_an['median_SFe_mgL']:.3f}（等权 {MRX['guild_carb_eq_mn_anox']:.3f}/{MRX['guild_carb_eq_fe_anox']:.3f}）", f"Mn>0.05：{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}%（DO<0.5：{mr_crb_05['mn_ex005']:.1f}%）| Fe 低位：{mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["分数据源对比（DO < 1.0 缺氧）", "VA EDI (2) / USGS 非 VA (9) / 欧洲 GFQA (18)", f"中位 Mn {mr_va_an['median_SMn_mgL']:.3f} / {mr_usgs_an['median_SMn_mgL']:.3f} / {mr_eu_an['median_SMn_mgL']:.3f} mg L^-1^", f"Mn>0.05：{mr_va_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}% | Fe：{mr_va_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_eu_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["删失（均值前归零）与三库质控", f"三库质控 *n* = {MRX['n_qa_clean_samples']:,}（缺氧 {int(mr_qa_an['n_samples'])}）", f"均值前归零缺氧 Mn>0.05：全部 {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% / 水库 {MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}%", f"质控 DO<1：Mn {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%/{mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}%，Fe {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["__SUB__B. 逐湖年 5 天 +6 °C 热浪筛查、高频浮标强风事件与洲际生态观测旁证"],
             ["逐湖年 19 天热浪（GeoGate）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_gg15['n_screened_lakeyears']:,} 湖年、{hw_gg15['n_screened_unique_basins']} 湖库）", f"19 天极小 ΔDO 中位 {hw_gg15['d_do_p14_min_mgL']['med']:+.3f}；夏末 {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤ 0.05；{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤ 0.10 mg L^-1^"],
             ["逐湖年夏末热浪（Simstrat）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_ss15['n_screened_lakeyears']:,} 湖年、{hw_ss15['n_screened_unique_basins']} 湖库）", f"底层 ΔDO 中位 {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 落在 ±0.10 mg L^-1^ 以内"],
@@ -1373,13 +1484,16 @@ def main():
         ],
         [1.55, 1.50, 1.70, 1.80],
         lang="zh",
-        font_size=6.8,
+        font_size=6.6,
     )
     add_table_footnote(
         doc,
-        "注：分箱日为各 DO 区间内不重复水库采样日数（四区间合计 416，对应总计 291 个独立水库日，因同一采样日不同深度可"
-        "落入多个区间）；中位 Mn/Fe 为源水可溶态浓度中位数（mg L^-1^）；OR 为病例交叉条件逻辑回归中自变量每增加 1 个标准差"
-        "对应的比值比。各旁证数据集详细方法见补充说明 2。",
+        f"注：A 部分在弗吉尼亚 LTREB（FCR 与 BVR 50 号站；未均值化全水深 *n* = {n_rdx_all:,} 参考值在 DO < 1 时 Mn > 0.05 为 "
+        f"{rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%、Fe > 0.30 为 {rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%）、"
+        f"美国 USGS/EPA 水质门户 NWIS 及 UNEP GEMS/Water GFQA 欧洲库（意大利、奥地利、塞浦路斯）统一实施单条原始水深 ≥ 5.0 m 与"
+        f"（站点、日期、1 m 水深）键值均值化；中位 Mn/Fe 为原水溶解态浓度中位数（mg L^-1^）；等权为具备 ≥ 3 份富氧且 ≥ 3 份"
+        f"缺氧观测水体的水体等权重中位数；均值前归零指在键值均值化前以 0.0 替代未检出删失值；三库质控剔除弗吉尼亚非零标志、"
+        f"USGS 初步/估算值及 GFQA 可疑/待审记录；OR 为病例交叉条件逻辑回归中自变量每增加 1 个标准差对应的比值比。详细方法见补充说明 2 与 3。",
         lang="zh",
     )
 
@@ -1467,7 +1581,7 @@ def main():
         lang="zh",
     )
 
-    out_path = os.path.join(ROOT, "温氧中文.docx")
+    out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "温氧中文.docx")
     doc.save(out_path)
     print(f"[DONE] Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB) | Total refs: {len(rm.order)}", flush=True)
 

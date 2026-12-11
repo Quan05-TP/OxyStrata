@@ -658,6 +658,10 @@ def load_v6_nw_registry():
     r6["prov5"] = json.load(open(os.path.join(DATA_DIR, "v6_geogate_eta_5fold_provenance.json"), encoding="utf-8"))
     r6["opt_sum"] = json.load(open(os.path.join(DATA_DIR, "v6_landsat89_optical_validation_summary.json"), encoding="utf-8"))
     r6["opt_oof"] = pd.read_csv(os.path.join(DATA_DIR, "v6_landsat89_optical_oof_validation.csv"))
+    r6["mredox_syn"] = json.load(open(os.path.join(DATA_DIR, "v6_multiregion_redox_summary.json"), encoding="utf-8"))
+    r6["mredox_sum"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_paired_summary.csv"))
+    r6["mredox_wb"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_waterbodies.csv"))
+    r6["mredox_crv"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_binned_curves.csv"))
     return r6
 
 
@@ -912,6 +916,8 @@ REF_CATALOG = {
     "yamada2021": "Yamada, K., Yamamoto, H., Hichiri, S., Okamoto, T. & Hayakawa, K. First observation of incomplete vertical circulation in Lake Biwa. *Limnology* **22**, 179–185 (2021).",
     "syke_vesla": "Finnish Environment Institute (Syke) & Centres for Economic Development, Transport and the Environment (ELY Centres). Surface water quality monitoring database VESLA/HERTTA (OData v2.0 API, https://rajapinnat.ymparisto.fi/api/vesla/2.0/; catalog https://ckan.ymparisto.fi/dataset/pintavesien-tilan-tietojarjestelma-vedenlaatu-vesla, CC BY 4.0).",
     "munger2016": "Munger, Z. W. et al. Effectiveness of hypolimnetic oxygenation for preventing accumulation of Fe and Mn in a drinking water reservoir. *Water Research* **106**, 1–14 (2016).",
+    "usgs_wqp": "US Geological Survey (USGS) & US Environmental Protection Agency (EPA). Water Quality Portal (NWIS dissolved oxygen, manganese and iron depth profiles, parameter codes 00300, 01056 and 01046). https://www.waterqualitydata.us/ (accessed 2026).",
+    "unep_gfqa": "Heinle, M., Lisniak, D. & Saile, P. UNEP GEMS/Water Global Freshwater Quality Archive. *Zenodo* doi:10.5281/zenodo.18459694 (2026).",
     "epa_smcl": "US Environmental Protection Agency (EPA). *National Secondary Drinking Water Regulations* (40 CFR Part 143) and *Secondary Drinking Water Standards: Guidance for Nuisance Chemicals* (US EPA).",
     "who2022": "World Health Organization (WHO). *Guidelines for Drinking-Water Quality*, 4th edn incorporating 1st and 2nd addenda (WHO, 2022).",
     "messager2016": "Messager, M. L. et al. Estimating the volume and age of water stored in global lakes using a geo-statistical approach. *Nature Communications* **7**, 13603 (2016).",

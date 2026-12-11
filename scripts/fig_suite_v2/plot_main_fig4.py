@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Main Figure 4: 15-site four-continent zero-calibrated profile validation (r_w,20 = 0.02),
-four-model causal late-summer DO benchmark, hypolimnetic (>= 5 m) reservoir Mn/Fe thresholds
-(FCR and BVR 2015-2022, US EPA 0.05/0.30 and WHO 0.08 total-Mn reference), and in-situ PAR
-vertical k_d(z) and seasonal k_d(t) diagnostics.
+four-model causal late-summer DO benchmark, cross-regional hypolimnetic (>= 5 m)
+dissolved Mn/Fe response curves (39 waterbodies across 10 provinces, N = 2,467, 1971-2023),
+and in-situ PAR vertical k_d(z) and seasonal k_d(t) diagnostics.
 """
 from __future__ import annotations
 import os, sys
@@ -23,7 +23,11 @@ def main():
 
     ctd15 = pd.read_csv(os.path.join(DATA_DIR, "v6_ctd_validation_15sites_summary.csv"))
     bench4 = pd.read_csv(os.path.join(DATA_DIR, "v6_heldout_4model_predictive_benchmark.csv"))
-    redox = pd.read_csv(os.path.join(DATA_DIR, "v6_reservoir_mn_fe_redox_validation.csv"))
+    curves = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_binned_curves.csv"))
+    rsum = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_paired_summary.csv"))
+    import json
+    with open(os.path.join(DATA_DIR, "v6_multiregion_redox_summary.json"), "r", encoding="utf-8") as _f:
+        rsyn = json.load(_f)
     par_kdz = pd.read_csv(os.path.join(DATA_DIR, "v6_par_vertical_kdz_and_seasonal_kdt_diagnostic.csv"))
 
     fig = plt.figure(figsize=(FIG_W, 10.2))
@@ -133,48 +137,67 @@ def main():
     ax_b.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB")
 
     # ------------------------------------------------------------------
-    # Panel c: Hypolimnetic (>=5 m) Raw-Water Mn/Fe Release (FCR & BVR, 2015-2022)
+    # Panel c: Cross-Regional Multi-Geology Hypolimnetic (>=5 m) Dissolved Mn/Fe Response Curves
+    # (39 waterbodies = 20 reservoirs + 19 deep lakes across 10 provinces, N = 2,473, 1971-2023)
     # ------------------------------------------------------------------
     ax_c = fig.add_subplot(gs[1, 0])
     panel_tag(ax_c, "c", x=-0.16, y=1.05)
+    ax_c.set_title(
+        f"Cross-regional hypolimnetic Mn & Fe ({rsyn['n_waterbodies']} basins, N={rsyn['n_total_samples']:,})",
+        loc="left", pad=8,
+    )
 
-    r_hyp = redox[(redox["depth_scope"] == "HYPOLIMNION_GE_5M") & (redox["reservoir_scope"] == "BOTH_FCR_BVR")].copy()
-    bin_ord = ["DO >= 4.0", "2.0 <= DO < 4.0", "1.0 <= DO < 2.0", "DO < 1.0 (Anoxia)"]
-    bin_lbl = ["DO ≥ 4.0\n(oxic)", "2.0–4.0\n(mod.)", "1.0–2.0\n(hypox.)", "DO < 1.0\n(anoxic)"]
-    r_hyp["ord"] = r_hyp["do_bin"].map({b: i for i, b in enumerate(bin_ord)})
-    r_hyp = r_hyp.sort_values("ord").reset_index(drop=True)
-    n_tot_hyp = int(r_hyp["n_paired_samples"].sum())
-    ax_c.set_title(f"Hypolimnetic (≥5 m) raw-water Mn/Fe (FCR & BVR, N={n_tot_hyp})", loc="left", pad=8)
+    c_sil = curves[curves["group"] == "SILICICLASTIC_CRYSTALLINE"].sort_values("do_mid")
+    c_crb = curves[curves["group"] == "CARBONATE_ALPINE"].sort_values("do_mid")
 
-    xr = np.arange(len(r_hyp))
-    w3 = 0.27
-    ax_c.bar(xr - w3, r_hyp["exceed_EPA_SMn_005_pct"], width=w3, color="#D55E00", edgecolor="#111111", lw=0.65,
-             label="Soluble Mn > 0.05 mg L$^{-1}$ (US EPA Sec.)")
-    ax_c.bar(xr, r_hyp["exceed_WHO_SMn_008_pct"], width=w3, color="#E69F00", edgecolor="#111111", lw=0.65,
-             label="Soluble Mn > 0.08 mg L$^{-1}$ (WHO prov. ref.)")
-    ax_c.bar(xr + w3, r_hyp["exceed_EPA_SFe_030_pct"], width=w3, color="#0072B2", edgecolor="#111111", lw=0.65,
-             label="Soluble Fe > 0.30 mg L$^{-1}$ (US EPA Sec.)")
-    for i, row in r_hyp.iterrows():
-        v_epa = float(row["exceed_EPA_SMn_005_pct"])
-        v_who = float(row["exceed_WHO_SMn_008_pct"])
-        v_fe = float(row["exceed_EPA_SFe_030_pct"])
-        # Stagger adjacent Mn labels vertically when bars are near-equal to guarantee zero text collision
-        who_dy = 11.5 if abs(v_epa - v_who) < 8.0 else 2.2
-        ax_c.text(i - w3 - 0.03, v_epa + 2.0, f"{v_epa:.0f}%",
-                  ha="center", va="bottom", color="#8B2500", fontweight="bold")
-        ax_c.text(i, v_who + who_dy, f"{v_who:.0f}%",
-                  ha="center", va="bottom", color="#9A6300", fontweight="bold")
-        if who_dy > 5.0:
-            ax_c.plot([i, i], [v_who + 1.0, v_who + who_dy - 1.0], color="#9A6300", lw=0.75)
-        ax_c.text(i + w3 + 0.03, v_fe + 2.0, f"{v_fe:.0f}%",
-                  ha="center", va="bottom", color="#004477", fontweight="bold")
-    ax_c.set_xticks(xr)
-    ax_c.set_xticklabels([f"{l}\n(n={int(n)})" for l, n in zip(bin_lbl, r_hyp["n_paired_samples"])])
-    ax_c.set_ylabel("Raw-water samples above benchmark (%)")
-    ax_c.set_ylim(0, 166)
-    ax_c.set_yticks([0, 20, 40, 60, 80, 100])
-    ax_c.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
-    ax_c.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#BBBBBB", borderpad=0.35, labelspacing=0.28)
+    # Shaded hypoxia (<2 mg/L) and anoxia (<1 mg/L) zones
+    ax_c.axvspan(0.0, 1.0, color="#FDE8E4", alpha=0.80, zorder=0)
+    ax_c.axvspan(1.0, 2.0, color="#FEF4E4", alpha=0.65, zorder=0)
+    ax_c.axvline(1.0, color="#B22222", lw=0.8, ls=":", alpha=0.75, zorder=1)
+    ax_c.axvline(2.0, color="#CC8800", lw=0.7, ls=":", alpha=0.65, zorder=1)
+
+    # Benchmark reference lines (US EPA Fe 0.30, WHO Mn 0.08, US EPA Mn 0.05 mg/L)
+    ax_c.axhline(0.30, color="#333333", lw=0.9, ls=(0, (4, 2)), alpha=0.80, zorder=2)
+    ax_c.axhline(0.08, color="#CC79A7", lw=0.95, ls=":", alpha=0.90, zorder=2)
+    ax_c.axhline(0.05, color="#555555", lw=0.9, ls="--", alpha=0.85, zorder=2)
+    ax_c.text(12.20, 0.34, "EPA Fe 0.30", ha="right", va="bottom", color="#222222")
+    ax_c.text(12.20, 0.095, "WHO Mn 0.08", ha="right", va="bottom", color="#882255")
+    ax_c.text(12.20, 0.041, "EPA Mn 0.05", ha="right", va="top", color="#444444")
+
+    # Plot IQR ribbons (Mn only for visual clarity) + median response curves for Mn and Fe across both guilds
+    ax_c.fill_between(c_sil["do_mid"], c_sil["mn_p25"], c_sil["mn_p75"], color="#D55E00", alpha=0.16, zorder=3)
+    ax_c.fill_between(c_crb["do_mid"], c_crb["mn_p25"], c_crb["mn_p75"], color="#0072B2", alpha=0.15, zorder=3)
+
+    ax_c.plot(c_sil["do_mid"], c_sil["mn_med"], "-o", color="#D55E00", lw=2.1, ms=5.5, mec="#111111", mew=0.5, zorder=6,
+              label=f"Mn — Soft-water silic./cryst. ({rsyn['n_silic_basins']} res.)")
+    ax_c.plot(c_sil["do_mid"], c_sil["fe_med"], "--s", color="#E69F00", lw=1.6, ms=4.8, mfc="white", mec="#9A5B00", mew=1.1, zorder=5,
+              label="Fe — Soft-water silic./cryst.")
+    ax_c.plot(c_crb["do_mid"], c_crb["mn_med"], "-^", color="#0072B2", lw=2.1, ms=5.8, mec="#111111", mew=0.5, zorder=6,
+              label=f"Mn — Carb./Alp./calc. ({rsyn['n_carb_basins']}; {rsyn['n_carb_anox_basins']} anox.)")
+    ax_c.plot(c_crb["do_mid"], c_crb["fe_med"], "--d", color="#56B4E9", lw=1.6, ms=4.8, mfc="white", mec="#005580", mew=1.1, zorder=5,
+              label="Fe — Carb./Alp./calc.")
+
+    ax_c.set_yscale("log")
+    ax_c.set_xlim(0.0, 12.4)
+    ax_c.set_ylim(0.00011, 28.0)
+    ax_c.set_xticks([0, 1, 2, 4, 6, 8, 10])
+    ax_c.set_xlabel("Hypolimnetic dissolved oxygen (mg L$^{-1}$)")
+    ax_c.set_ylabel("Dissolved Mn or Fe (mg L$^{-1}$, median & IQR)")
+    ax_c.grid(True, which="major", ls=":", color="#CCCCCC", alpha=0.75)
+    ax_c.text(0.50, 14.0, "Anox.", ha="center", va="center", color="#8B0000", fontweight="bold")
+    ax_c.text(1.50, 4.8, "Hyp.", ha="center", va="center", color="#8C510A", fontweight="bold")
+    ax_c.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB",
+                borderpad=0.30, labelspacing=0.20, handlelength=2.0)
+    res_an = rsum[(rsum["scope"] == "ALL_RESERVOIRS_ONLY") & (rsum["do_bin"] == "DO < 1.0 (Anoxia)")].iloc[0]
+    ax_c.text(
+        0.985, 0.035,
+        f"Eq.-wt {rsyn['equal_weighted_n_wb']} basins ({rsyn['equal_weighted_silic_n']} vs {rsyn['equal_weighted_carb_n']}): "
+        f"{rsyn['equal_weighted_fold_med_of_ratios']:.0f}× Mn ({rsyn['equal_weighted_wb_gt_who008']}/{rsyn['equal_weighted_n_wb']} > WHO)\n"
+        f"DO<1 ({rsyn['n_reservoirs_with_anoxia']}/{rsyn['n_reservoirs']} res., n={int(res_an['n_samples'])}): "
+        f"{res_an['exceed_EPA_SMn_005_pct']:.0f}% Mn>EPA, {res_an['exceed_EPA_SFe_030_pct']:.0f}% Fe>EPA",
+        transform=ax_c.transAxes, ha="right", va="bottom",
+        bbox=dict(boxstyle="round,pad=0.26", fc="white", ec="#777777", lw=0.75, alpha=0.95),
+    )
 
     # ------------------------------------------------------------------
     # Panel d: Conditional Hindcast Measured-PAR Vertical Kd(z) & Seasonal Kd(t) (NO fake 0 bars!)
