@@ -1,17 +1,7 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Main Figure 5: Global 397-Basin Multi-Engine Thermal-Ice & Coupled Oxygen Allocation
-(3 Independent Thermal-Ice Engines: GeoGate, Simstrat v3.05, GLM v3.05 +
- 2 Independent Coupled Physical-Oxygen Engines: GeoGate-Oxy, Simstrat v3.05 + AED2).
-
-Panels:
-  a: Global ΔIce duration (d yr-1, +4 C winter-spring warming) across 397 traceable-optics basins (300 lakes + 97 reservoirs)
-  b: Global ΔLate-summer minimum hypolimnetic O2 inventory (g m-2, Fsed=-15) — clear bipolar sign contrast!
-  c: Global ΔAnnual hypoxia/anoxia exposure (DO < 1 mg L-1 days yr-1, Fsed=-40) + drinking-water reservoir hotspots
-  d: Inter-engine coupled O2 convergence (GeoGate-Oxy vs. Simstrat+AED2 across all 397 basins, Spearman r & sign agreement)
-  e: 3-Engine thermal-ice convergence (GeoGate vs. Simstrat vs. GLM ΔIce duration across 4 regimes)
-  f: Regime-resolved water-security risk shifts (ΔHypoxia DO<2, ΔAnoxia DO<1, & ΔHODE stock g O2 m-2)
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Main Figure 5: Global 397-basin multi-engine thermal-ice and coupled oxygen responses
+(three thermal-ice engines: GeoGate-Oxy, Simstrat v3.05, GLM v3.05;
+two coupled oxygen engines: GeoGate-Oxy and Simstrat v3.05 + AED2).
 """
 from __future__ import annotations
 import os, sys

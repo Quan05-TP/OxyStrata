@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Main Figure 3: Globally Deduplicated Multi-Decadal Empirical Evidence
-(588 unique summer lakes, 11,104 lake-years; 299 non-Swiss spring lakes, 10,132 spring casts;
-strict SH ecological-year chronology; Leave-Switzerland-Out & Leave-Wisconsin-Out with CR1 + WCB P;
-identical plotted & fitted carryover panel).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
+"""Main Figure 3: Deduplicated multi-network empirical evidence
+(588 unique summer lakes, 11,104 lake-years; 299 non-Swiss spring lakes, 10,132 spring profiles;
+hemispheric ecological-year chronology; leave-Switzerland-out and leave-Wisconsin-out sensitivity
+with 1-deg spatial-tile CR1 and wild-cluster bootstrap inference; spring-to-summer carryover panel).
 """
 from __future__ import annotations
 import os, sys, json
@@ -79,7 +77,7 @@ def main():
     panel_tag(ax_b, "b", x=-0.24, y=1.05)
     n_spr_casts = int(emp["n_spring_panel_casts_sum"])
     n_spr_lakes = int(emp["n_spring_panel_lakes_5yr"])
-    ax_b.set_title(f"Phase 1: Spring DO vs. winter–spring air T\n({n_spr_casts:,} casts; {n_spr_lakes} non-Swiss lakes)", loc="left", pad=8)
+    ax_b.set_title(f"Spring bottom DO vs. winter–spring air T\n({n_spr_casts:,} casts; {n_spr_lakes} non-Swiss lakes)", loc="left", pad=8)
 
     b_keys = [
         ("SPRING_DO_Seasonal_Ice_ALL", "Seasonal-Ice\n(all)", "#0072B2"),
@@ -97,7 +95,7 @@ def main():
         ci95 = 1.96 * se
         ax_b.errorbar(b, yi, xerr=ci95, fmt="o", color=col, ecolor=col, elinewidth=2.2,
                       capsize=4.5, capthick=1.6, markersize=8.5, markeredgecolor="#111111", markeredgewidth=0.7, zorder=4)
-        ax_b.text(b, yi - 0.30, f"{b:+.3f} (p_WCB={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
+        ax_b.text(b, yi - 0.30, f"{b:+.3f} ($P_{{\\mathrm{{WCB}}}}$={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
     ax_b.set_yticks(y_pos)
     ax_b.set_yticklabels(b_labels)
     ax_b.invert_yaxis()
@@ -109,19 +107,19 @@ def main():
     i2 = int_map["INTERACT_SPRING_WarmNoCH_vs_SeasonalIceNoWI"]
     ax_b.text(
         0.02, 0.03,
-        f"Joint clustered interaction (Warm-NoCH vs Ice):\n"
-        f"All Ice: Δβ={i1['diff_beta']:+.3f} (p_WCB={i1['p_wcb']:.4f})\n"
-        f"Leave-WI-Out: Δβ={i2['diff_beta']:+.3f} (p_WCB={i2['p_wcb']:.4f})",
+        f"Joint clustered interaction (Warm vs. Ice):\n"
+        f"All ice: $\\Delta\\beta$={i1['diff_beta']:+.3f} ($P_{{\\mathrm{{WCB}}}}$={i1['p_wcb']:.4f})\n"
+        f"Leave-WI-Out: $\\Delta\\beta$={i2['diff_beta']:+.3f} ($P_{{\\mathrm{{WCB}}}}$={i2['p_wcb']:.4f})",
         transform=ax_b.transAxes, ha="left", va="bottom",
         bbox=dict(boxstyle="round,pad=0.28", fc="#FFF8F0", ec="#D55E00", lw=0.9),
     )
 
     # ------------------------------------------------------------------
-    # Panel c: Phase 2 Late-Summer Bottom DO Sensitivity (CR1 & WCB P both reported!)
+    # Panel c: Late-Summer Bottom DO Sensitivity (CR1 & WCB P both reported)
     # ------------------------------------------------------------------
     ax_c = fig.add_subplot(gs[1, 0])
     panel_tag(ax_c, "c", x=-0.28, y=1.05)
-    ax_c.set_title("Phase 2: Late-summer bottom DO & Leave-CH-Out", loc="left", pad=8)
+    ax_c.set_title("Late-summer bottom DO & Leave-Switzerland-Out", loc="left", pad=8)
 
     c_keys = [
         ("ALL_Arctic_Subarctic", "Arctic / Subarctic", "#0072B2"),
@@ -140,7 +138,7 @@ def main():
         ci95 = 1.96 * se
         ax_c.errorbar(b, yi, xerr=ci95, fmt="s", color=col, ecolor=col, elinewidth=2.2,
                       capsize=4.5, capthick=1.6, markersize=8.0, markeredgecolor="#111111", markeredgewidth=0.7, zorder=4)
-        ax_c.text(b, yi - 0.30, f"{b:+.3f} (CR1={r['p_cr1']:.3f}; WCB={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
+        ax_c.text(b, yi - 0.30, f"{b:+.3f} ($P_{{\\mathrm{{CR1}}}}$={r['p_cr1']:.3f}; $P_{{\\mathrm{{WCB}}}}$={r['p_wcb']:.3f})", ha="center", va="bottom", color=col, fontweight="bold")
     ax_c.set_yticks(yc)
     ax_c.set_yticklabels(c_labels)
     ax_c.invert_yaxis()
@@ -151,7 +149,7 @@ def main():
     isum = int_map["INTERACT_SUMMER_Warm_vs_Arctic"]
     ax_c.text(
         0.02, 0.03,
-        f"Joint Warm vs. Arctic: Δβ={isum['diff_beta']:+.3f}, p_CR1={isum['p_cr1']:.4f}, p_WCB={isum['p_wcb']:.4f}",
+        f"Joint Warm vs. Arctic: $\\Delta\\beta$={isum['diff_beta']:+.3f}, $P_{{\\mathrm{{CR1}}}}$={isum['p_cr1']:.4f}, $P_{{\\mathrm{{WCB}}}}$={isum['p_wcb']:.4f}",
         transform=ax_c.transAxes, ha="left", va="bottom",
         bbox=dict(boxstyle="round,pad=0.28", fc="#F4F8FC", ec="#0072B2", lw=0.9),
     )
@@ -213,8 +211,8 @@ def main():
     ax_d.text(
         0.97, 0.04,
         f"Ratio = {co_rat:.2f}× (95% CI: {co_ci[0]:.2f}–{co_ci[1]:.2f})\n"
-        f"Joint diff p_WCB = {ico['p_wcb']:.3f}\n"
-        f"(both within-regime p_WCB ≤ 0.001)",
+        f"Joint diff $P_{{\\mathrm{{WCB}}}}$ = {ico['p_wcb']:.3f}\n"
+        f"(both within-regime $P_{{\\mathrm{{WCB}}}}$ ≤ 0.001)",
         transform=ax_d.transAxes, ha="right", va="bottom", fontweight="bold", color="#D55E00",
         bbox=dict(boxstyle="round,pad=0.28", fc="#FFF8F0", ec="#D55E00", lw=0.9),
     )

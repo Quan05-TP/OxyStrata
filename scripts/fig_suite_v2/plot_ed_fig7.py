@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 7: Module B — Matched-Mean Seasonal Kd(t) vs. Constant Annual Kd
-vs. 6-Month Phase-Flipped Control Ablation (270 Basins with Observed Multi-Season Landsat-8/9 Phenology +
-Simstrat Absorption.dat Independent Second-Engine Cross-Check).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 7: Matched-mean seasonal light attenuation k_d(t) versus constant annual k_d
+and 6-month phase-flipped control across 270 basins with multi-season Landsat-8/9 phenology,
+plus independent Simstrat + AED2 native time-varying k_d(t) verification.
 """
 from __future__ import annotations
 import os, sys
@@ -40,7 +38,7 @@ def main():
 
     x_r = np.arange(len(REGIME_ORDER))
     data_r = [piv.loc[piv["regime"] == r, "kd_summer_to_spring_ratio"].dropna().to_numpy(float) for r in REGIME_ORDER]
-    bp = ax_a.boxplot(data_r, positions=x_r, widths=0.50, patch_artist=True, showfliers=False,
+    bp = ax_a.boxplot(data_r, positions=x_r, widths=0.50, whis=(10, 90), patch_artist=True, showfliers=False,
                       medianprops=dict(color="#111111", lw=2.0), whiskerprops=dict(lw=1.2), capprops=dict(lw=1.2))
     for patch, reg in zip(bp["boxes"], REGIME_ORDER):
         patch.set_facecolor(REGIME_COLORS[reg]); patch.set_alpha(0.75); patch.set_edgecolor("#111111")
@@ -98,10 +96,10 @@ def main():
               bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#0072B2", lw=0.9))
     ax_c.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#BBBBBB", ncol=2, columnspacing=0.6)
 
-    # Panel d: Independent Second-Engine Cross-Check (Simstrat v3.05 native Absorption.dat!)
+    # Panel d: Independent second-engine verification (Simstrat v3.05 native time-varying k_d(t))
     ax_d = fig.add_subplot(gs[1, 1])
     panel_tag(ax_d, "d", x=-0.14, y=1.06)
-    ax_d.set_title("Independent Simstrat+AED2 Absorption.dat seasonal $k_d(t)$ test", loc="left", pad=8)
+    ax_d.set_title("Independent Simstrat+AED2 native seasonal $k_d(t)$ test", loc="left", pad=8)
 
     sc_c = ss[(ss["scenario"] == "CTRL") & (ss["fsed_mmol"] == -40.0)].groupby(["lake_id", "regime"])["ls_o2_inv_min"].mean()
     sc_w = ss[(ss["scenario"] == "WINT_WARM_4C") & (ss["fsed_mmol"] == -40.0)].groupby(["lake_id", "regime"])["ls_o2_inv_min"].mean()
@@ -121,7 +119,7 @@ def main():
         ax_d.axhline(0, color="#666666", lw=0.7, ls=":"); ax_d.axvline(0, color="#666666", lw=0.7, ls=":")
         ax_d.set_xlim(-lim2, lim2); ax_d.set_ylim(-lim2, lim2)
         sp_ss = 100.0 * float(np.mean(np.sign(dx) == np.sign(dy)))
-        ax_d.text(0.04, 0.95, f"Simstrat native Absorption.dat\nN = {len(idx_s)} stratified basins\nSign preservation = {sp_ss:.1f}%",
+        ax_d.text(0.04, 0.95, f"Simstrat native seasonal $k_d(t)$\nn = {len(idx_s)} stratified basins\nSign preservation = {sp_ss:.1f}%",
                   transform=ax_d.transAxes, ha="left", va="top", fontweight="bold",
                   bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#56B4E9", lw=0.9))
         ax_d.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#BBBBBB", ncol=2, columnspacing=0.6)

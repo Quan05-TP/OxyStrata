@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Shared Nature Geoscience / R. Iestyn Woolway visual theme, Cartopy map projections,
-colormaps, and publication-grade figure helpers for the expanded 14-figure suite.
+"""Shared Nature Water visual theme, Cartopy map projections, colorblind-safe
+colormaps, and publication-grade figure helpers for the 15-figure suite.
 """
 import os
 import numpy as np
@@ -264,10 +264,16 @@ def save_pub_fig(fig, path_base, dpi=350, min_print_pt=5.8, docx_width_in=6.55):
         f"Typography floor FAILED for {os.path.basename(png_path)}: "
         f"actual_min_printed={actual_min_printed:.3f} pt < {min_print_pt} pt (actual_w={actual_w_in:.2f} in)"
     )
+    # Re-embed exact Nature Water 180 mm double-column physical width DPI metadata (preserving full px resolution)
+    target_w_in = 180.0 / 25.4
+    dpi_180mm = float(w) / target_w_in
+    h_180mm = float(h) / dpi_180mm * 25.4
+    with Image.open(png_path) as im:
+        im.save(png_path, dpi=(dpi_180mm, dpi_180mm))
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
 
-    # Maintain deduplicated audit JSONL in BOTH data/ (tracked & hashed) and .v11_work/
+    # Maintain deduplicated typography audit JSONL in BOTH data/ (tracked & hashed) and .v11_work/
     rec = {
         "file": os.path.basename(png_path),
         "nominal_fig_w_in": round(nom_w, 3),
@@ -276,9 +282,11 @@ def save_pub_fig(fig, path_base, dpi=350, min_print_pt=5.8, docx_width_in=6.55):
         "actual_docx_scale": round(actual_scale, 4),
         "min_mpl_pt": round(min_mpl, 3),
         "actual_min_printed_pt": round(actual_min_printed, 3),
+        "actual_min_printed_pt_180mm": round(min_mpl * (target_w_in / max(actual_w_in, 1e-6)), 3),
+        "native_phys_mm": [180.0, round(h_180mm, 2)],
         "n_raised": int(total_raised),
         "px": [int(w), int(h)],
-        "dpi": int(dpi),
+        "dpi": round(dpi_180mm, 2),
     }
     for audit_path in [
         os.path.join(DATA_DIR, "v6_fig_typography_audit.jsonl"),

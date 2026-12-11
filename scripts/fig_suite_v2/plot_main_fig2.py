@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Main Figure 2: Four-Regime Depth-Time Thermal & Dissolved-Oxygen Thermodynamics
-(CTRL T(z,t), CTRL DO(z,t), +4C Winter-Spring Delta-DO(z,t) with Delta-T contours,
-and +6C 5-day Summer Heatwave Thermocline Diode Delta-T(z,t)).
+"""Main Figure 2: Four-regime depth-time thermal and dissolved-oxygen responses
+(baseline T(z,t), baseline DO(z,t), +4 C winter-spring Delta-DO(z,t) with Delta-T contours,
+and +6 C 5-day summer heatwave thermocline shielding Delta-T(z,t)).
 """
 import os, sys
 import numpy as np
@@ -42,7 +42,7 @@ def main():
         ("OLDPHY:PILLA_153:109", "Cold-Boreal Long-Ice\nLake Pielinen (Finland, 63.3°N)", "#0072B2"),
         ("US_EXTRA:Dillon_CO",   "High-Alpine (2,751 m)\nDillon Basin (Rockies, USA)", "#7E57C2"),
         ("NTL:ME",               "Temperate–Boreal\nLake Mendota (USA, 43.1°N)", "#E69F00"),
-        ("OLDPHY:PILLA_153:14",  "Warm-Monomictic\nLake Biwa (Japan, 35.2°N)", "#D55E00"),
+        ("OLDPHY:PILLA_153:14",  "Warm-Monomictic\nLake Biwa (Japan, 35.3°N)", "#D55E00"),
     ]
 
     i_ctrl = combos.index("CTRL_F15")
@@ -110,7 +110,7 @@ def main():
         ax0.set_title(title, fontsize=7.6, fontweight="bold", color=reg_col, pad=7)
         panel_tag(ax0, row_letters[0][col], x=-0.10, y=1.04, fontsize=9.5)
         if col == 0:
-            ax0.set_ylabel("CTRL Temp.\nDepth (m)", fontsize=7.3, fontweight="bold")
+            ax0.set_ylabel("Baseline temp.\nDepth (m)", fontsize=7.3, fontweight="bold")
         n_ice = int(np.sum(ice_mask))
         ax0.text(0.97, 0.07, f"Ice: {n_ice} d" if n_ice > 0 else "Ice-free",
                  transform=ax0.transAxes, ha="right", va="bottom", fontsize=6.0, fontweight="bold",
@@ -129,7 +129,7 @@ def main():
         ax1.set_xticks(month_doys); ax1.set_xticklabels([])
         panel_tag(ax1, row_letters[1][col], x=-0.10, y=1.04, fontsize=9.5)
         if col == 0:
-            ax1.set_ylabel("CTRL DO\nDepth (m)", fontsize=7.3, fontweight="bold")
+            ax1.set_ylabel("Baseline DO\nDepth (m)", fontsize=7.3, fontweight="bold")
         bot_m = z >= max(z[-1] - 2.0, 0.78 * z[-1])
         ls_m = (doy >= 196) & (doy <= 258)
         ctrl_min = float(np.min(O_c[ls_m][:, bot_m].mean(axis=1)))
@@ -203,9 +203,6 @@ def main():
         cb.set_label(lbl, fontsize=7.0, fontweight="bold", labelpad=4)
         cb.set_ticks(ticks)
         cb.ax.tick_params(labelsize=6.5)
-
-    fig.suptitle("Depth–Time Thermal & Dissolved-Oxygen Fingerprints Across Global Climate Regimes (8-yr Clim. & 2019 HW, $F_{sed}=-15$ mmol m$^{-2}$ d$^{-1}$)",
-                 fontsize=9.1, fontweight="bold", y=0.985)
 
     save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig2_DepthTime_Thermodynamics"))
 

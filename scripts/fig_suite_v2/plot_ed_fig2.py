@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 2: Global 397-Basin Multi-Engine Intercomparison
-(3 Independent Thermal-Ice Engines: GeoGate, Simstrat v3.05, GLM v3.05 +
- 2 Independent Coupled Physical-Oxygen Engines: GeoGate-Oxy, Simstrat v3.05 + AED2).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 2: Global 397-basin multi-engine intercomparison
+(three thermal-ice engines: GeoGate-Oxy, Simstrat v3.05, GLM v3.05;
+two coupled physical-oxygen engines: GeoGate-Oxy and Simstrat v3.05 + AED2).
 """
 from __future__ import annotations
 import os, sys
@@ -49,16 +47,24 @@ def main():
         style_robinson_ax(ax, show_labels=False)
         panel_tag(ax, tag, x=-0.10, y=1.08)
         ax.set_title(title, loc="left", pad=8)
-        sc = ax.scatter(m["lon"], m["lat"], c=m["delta"], cmap=cmap, norm=norm, s=24, edgecolors="#222222", lw=0.35, alpha=0.90, transform=ccrs.PlateCarree(), zorder=4)
+        m_nat = m[m["is_reservoir"] == 0]
+        m_res = m[m["is_reservoir"] == 1]
+        sc = ax.scatter(m_nat["lon"], m_nat["lat"], c=m_nat["delta"], cmap=cmap, norm=norm, s=22, marker="o",
+                        edgecolors="#222222", lw=0.35, alpha=0.88, transform=ccrs.PlateCarree(), zorder=4)
+        ax.scatter(m_res["lon"], m_res["lat"], c=m_res["delta"], cmap=cmap, norm=norm, s=30, marker="^",
+                   edgecolors="#111111", lw=0.55, alpha=0.94, transform=ccrs.PlateCarree(), zorder=5)
         cb = fig.colorbar(sc, ax=ax, orientation="horizontal", pad=0.05, fraction=0.055, aspect=25, extend="both")
         cb.set_label(cbl)
 
-    map_panel(fig.add_subplot(gs[0, 0], projection=ccrs.Robinson()), lake_delta(glm, "WINT_WARM_4C", "CTRL", -15.0, "ice_days", False),
-              CMAP_DIV_T.reversed(), TwoSlopeNorm(vmin=-90, vcenter=0, vmax=15), "GLM v3.05 (thermal–ice): ΔIce days", "ΔIce duration (d yr$^{-1}$)", "a")
-    map_panel(fig.add_subplot(gs[0, 1], projection=ccrs.Robinson()), lake_delta(ss, "WINT_WARM_4C", "CTRL", -15.0, "ls_o2_inv_min", True),
-              CMAP_DIV_O2, TwoSlopeNorm(vmin=-12, vcenter=0, vmax=12), "Simstrat+AED2: ΔO$_2$ min ($F_{sed}=-15$)", "ΔHypolimnetic O$_2$ (g m$^{-2}$)", "b")
-    map_panel(fig.add_subplot(gs[0, 2], projection=ccrs.Robinson()), lake_delta(ss, "WINT_WARM_4C", "CTRL", -40.0, "anox1_days", True),
-              CMAP_DIV_T, TwoSlopeNorm(vmin=-45, vcenter=0, vmax=45), "Simstrat+AED2: ΔAnoxia ($F_{sed}=-40$)", "ΔAnoxia duration (d yr$^{-1}$)", "c")
+    d_glm_ice = lake_delta(glm, "WINT_WARM_4C", "CTRL", -15.0, "ice_days", False)
+    d_ss_o2 = lake_delta(ss, "WINT_WARM_4C", "CTRL", -15.0, "ls_o2_inv_min", True)
+    d_ss_an = lake_delta(ss, "WINT_WARM_4C", "CTRL", -40.0, "anox1_days", True)
+    map_panel(fig.add_subplot(gs[0, 0], projection=ccrs.Robinson()), d_glm_ice,
+              CMAP_DIV_T.reversed(), TwoSlopeNorm(vmin=-90, vcenter=0, vmax=15), f"GLM v3.05: ΔIce (n = {len(d_glm_ice)})", "ΔIce duration (d yr$^{-1}$)", "a")
+    map_panel(fig.add_subplot(gs[0, 1], projection=ccrs.Robinson()), d_ss_o2,
+              CMAP_DIV_O2, TwoSlopeNorm(vmin=-12, vcenter=0, vmax=12), f"Simstrat: ΔO$_2$ min (−15, n={len(d_ss_o2)})", "ΔHypolimnetic O$_2$ (g m$^{-2}$)", "b")
+    map_panel(fig.add_subplot(gs[0, 2], projection=ccrs.Robinson()), d_ss_an,
+              CMAP_DIV_T, TwoSlopeNorm(vmin=-45, vcenter=0, vmax=45), f"Simstrat: ΔAnoxia (−40, n={len(d_ss_an)})", "ΔAnoxia duration (d yr$^{-1}$)", "c")
 
     # Row 1: Pairwise scatter correlations (GeoGate vs GLM ice, GeoGate vs Simstrat T_bot, GeoGate vs Simstrat ΔAnoxia @ -40)
     pairs = [

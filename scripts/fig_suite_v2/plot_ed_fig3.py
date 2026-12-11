@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 3: Global Fsed (-15/-40/-80) & Optical Browning (kd=0.25 vs 1.50)
-Spatial Allocation Across All 397 Traceable-Optics Basins (GeoGate-Oxy & Simstrat+AED2).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 3: Global benthic oxygen demand (F_sed = -15, -40, -80) and optical browning
+(k_d = 0.25 vs 1.50) spatial sensitivity across 397 basins in GeoGate-Oxy and Simstrat + AED2.
 """
 from __future__ import annotations
 import os, sys

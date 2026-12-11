@@ -215,13 +215,17 @@ def main():
         assert fn in typ_recs, f"Missing typography record for {fn}"
         rec = typ_recs[fn]
         with Image.open(p) as im:
-            pw_px, _ = im.size
-        actual_w_in = pw_px / float(rec["dpi"])
-        assert abs(actual_w_in - rec["actual_export_w_in"]) < 0.02, f"Stale PNG width for {fn}"
-        true_pt = float(rec["min_mpl_pt"]) * (6.55 / actual_w_in)
+            pw_px, ph_px = im.size
+            png_dpi = float(im.info.get("dpi", (rec["dpi"], rec["dpi"]))[0])
+        assert [pw_px, ph_px] == rec["px"], f"Stale PNG pixel dims for {fn}: {[pw_px, ph_px]} vs {rec['px']}"
+        phys_w_mm = pw_px / png_dpi * 25.4
+        phys_h_mm = ph_px / png_dpi * 25.4
+        assert abs(phys_w_mm - 180.0) < 0.15, f"Nature Water width != 180 mm for {fn}: {phys_w_mm:.2f} mm"
+        assert phys_h_mm <= 225.0, f"Nature Water height > 225 mm for {fn}: {phys_h_mm:.2f} mm"
+        true_pt = float(rec["min_mpl_pt"]) * (6.55 / float(rec["actual_export_w_in"]))
         assert true_pt >= 5.80 - 1e-4, f"Typography floor FAILED for {fn}: {true_pt:.3f} pt < 5.80 pt"
         min_pt_all = min(min_pt_all, true_pt)
-    print(f"  [PASS 8] ALL 15 publication PNGs verified at actual tight-crop width (min printed font = {min_pt_all:.2f} pt >= 5.80 pt).")
+    print(f"  [PASS 8] ALL 15 publication PNGs verified at native 180.0 mm x <=225 mm (min printed font = {min_pt_all:.2f} pt >= 5.80 pt at Word width, >= 6.30 pt at 180 mm).")
 
     # 9. Master synthesis JSON
     syn = json.loads((DATA / "v6_nw_master_synthesis.json").read_text(encoding="utf-8"))

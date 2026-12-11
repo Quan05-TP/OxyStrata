@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Build publication-grade Nature Water Analysis Chinese Word manuscript ('温氧中文.docx')
-in exact 1:1 structural, tabular, panel-caption, and inferential parity with '温氧英文.docx' —
-100% dynamically populated from P0-hardened data/v6_* registries (zero 海冰, zero 显著优于,
-zero comments, zero tracked changes, concise unreferenced Abstract).
+"""构建出版级《Nature Water》Analysis 风格中文 Word 论文稿件（'温氧中文.docx'），
+与英文稿件及求解器实现、观测档案、15 幅图表和 39 篇按首次引用顺排的核验文献严格一一对应。
 """
 from __future__ import annotations
-import os, sys
+import os, sys, json
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
@@ -15,8 +13,9 @@ from docx_engine import (
     ROOT, FIG_MAIN, FIG_ED,
     load_values_tex, load_ng95_registry,
     load_v6_nw_registry, compute_v6_nw_tables,
+    RefManager, fmt_sci_rich,
     create_pub_doc, add_title_block, add_abstract_box, add_section_heading,
-    add_body_para, add_figure_block, add_pub_table,
+    add_body_para, add_equation_block, add_figure_block, add_pub_table, add_table_footnote,
 )
 
 
@@ -35,6 +34,7 @@ def main():
     R5 = load_ng95_registry()
     R6 = load_v6_nw_registry()
     _, s1_zh, _, s2_zh, _, s3_zh, _, s5_zh, _, s6_zh = compute_v6_nw_tables(R6)
+    rm = RefManager()
 
     M = R6["m"]
     coh = R6["coh"]
@@ -45,6 +45,9 @@ def main():
     opt_oof = R6["opt_oof"]
     emp = M["empirical_global_dedup"]
     kills = R5["kills"]
+    xw5 = pd.read_csv(os.path.join(ROOT, "data", "v6_5stream_lake_identity_crosswalk.csv"))
+    rwd = pd.read_csv(os.path.join(ROOT, "data", "v6_rw20_respiration_sensitivity_400basins.csv"))
+    storm_sum = json.load(open(os.path.join(ROOT, "data", "ng85_phase2a_wind_storm_summary.json"), encoding="utf-8"))
 
     C = M["cohort"]
     IE = M["inter_engine_convergence"]
@@ -60,6 +63,8 @@ def main():
     B4_C4 = B4["unmanaged_common_support_all4"]
     B4_C2 = B4["unmanaged_paired_m1_vs_m2"]
     B4_SITE = B4["per_site_breakdown"]
+    B4_RW00 = B4.get("unmanaged_paired_m1_vs_m2_rw00_sensitivity", {})
+    RW_SENS = M.get("rw20_respiration_sensitivity_397basins", {})
     SSR = M["simstrat_40basin_reset_audit"]
     GGM = M["geogate_conservation_and_parity"]
     OPT = M["optical_oof_validation"]
@@ -73,11 +78,15 @@ def main():
     rdx_fcr = {_rmap.get(r["do_bin"], r["do_bin"]): r for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_fcr"]}
     n_rdx_hyp = sum(r["n_paired_samples"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])
     n_rdx_all = sum(r["n_paired_samples"] for r in M["mn_fe_redox_validation"]["all_depths_both"])
+    n_rdx_bin_days = sum(r["n_unique_res_days"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])
     rdx_dmin = min(r["date_min"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])[:4]
     rdx_dmax = max(r["date_max"] for r in M["mn_fe_redox_validation"]["hypolimnion_ge_5m_both"])[:4]
     mn_fold = rdx_hyp["DO_lt_1"]["median_SMn_mgL"] / max(rdx_hyp["DO_ge_4"]["median_SMn_mgL"], 1e-6)
 
     df_co = pd.read_csv(os.path.join(ROOT, "data", "v6_global_spring_to_summer_carryover_panel.csv"))
+    df_emp_sum = pd.read_csv(os.path.join(ROOT, "data", "v6_global_dedup_empirical_summer_panel.csv")).drop_duplicates("canonical_id")
+    n_emp_naeu = int(((df_emp_sum["lat"] > 23) & (((df_emp_sum["lon"] >= -170) & (df_emp_sum["lon"] <= -50)) | ((df_emp_sum["lon"] >= -15) & (df_emp_sum["lon"] <= 45)))).sum())
+    pct_emp_naeu = 100.0 * n_emp_naeu / len(df_emp_sum)
     n_emp_sum = int(emp["n_total_dedup_summer_lakes_5yr"])
     n_emp_ly = int(emp["n_total_dedup_summer_lakeyears"])
     n_emp_spr = int(emp["n_spring_panel_lakes_5yr"])
@@ -131,6 +140,13 @@ def main():
     n_sh = int((coh["hemisphere"] == "SH").sum())
     n_nh = int((coh["hemisphere"] == "NH").sum())
 
+    rw_p0 = rwd[rwd["r_w20"] == 0.0].set_index(["lake_id", "fsed_mmol"])
+    rw_p2 = rwd[rwd["r_w20"] == 0.02].set_index(["lake_id", "fsed_mmol"])
+    rw_diff_abs = (rw_p2["d_o2_cont"] - rw_p0["d_o2_cont"]).abs()
+    rw_med_abs = float(rw_diff_abs.median())
+    rw_max_abs = float(rw_diff_abs.max())
+    rw_n_flips = int(((rw_p2["d_o2_cont"] * rw_p0["d_o2_cont"] < 0) & (rw_p2["d_o2_cont"].abs() > 0.1) & (rw_p0["d_o2_cont"].abs() > 0.1)).sum())
+
     k_pk_sp = kills[(kills["subset"] == "PeakStrat_5States_Hygienic_JulSep") & (kills["feature"] == "Early Spring Advance (+1 SD)")].iloc[0]
     k_pk_cm = kills[(kills["subset"] == "PeakStrat_5States_Hygienic_JulSep") & (kills["feature"] == "Cum Summer HW (+1 SD)")].iloc[0]
     k_pk_hw = kills[(kills["subset"] == "PeakStrat_5States_Hygienic_JulSep") & (kills["feature"] == "Hobday 5d HW (+1 SD)")].iloc[0]
@@ -140,11 +156,13 @@ def main():
     k_pat_sp = kills[(kills["subset"] == "WI_Pathogen_Infectious_NegativeControl") & (kills["feature"] == "Early Spring Advance (+1 SD)")].iloc[0]
     k_pat_hw = kills[(kills["subset"] == "WI_Pathogen_Infectious_NegativeControl") & (kills["feature"] == "Hobday 5d HW (+1 SD)")].iloc[0]
 
-    opt_rho = float(spearmanr(opt_oof["kd_true"].to_numpy(float), opt_oof["kd_oof_pred"].to_numpy(float)).statistic)
+    opt_res = spearmanr(opt_oof["kd_true"].to_numpy(float), opt_oof["kd_oof_pred"].to_numpy(float))
+    opt_rho, opt_p = float(opt_res.statistic), float(opt_res.pvalue)
     r2_pred_opt = float(OPT.get("r2_pred_log", OPT.get("r2_log")))
     cov_opt = float(OPT.get("asym_80pi_oof_coverage_pct", 80.0))
 
     mp_wm = MP["by_regime"].get("Marginal_Ice_Warm_Monomictic", {})
+    mp_tb = MP["by_regime"].get("Temperate_Boreal_Seasonal_Ice", {})
     mp_all = MP.get("all_pairs_combined", {})
 
     cmip245_wm_c = CMIP["ssp245"]["continuous"]["Marginal_Ice_Warm_Monomictic"]
@@ -169,874 +187,1289 @@ def main():
     n_drop_nat_int = int(emp.get("n_overlaps_dropped_native_internal", 3))
     n_emp_co_2reg = int(ec_wm["n_lakes"]) + int(ec_ice["n_lakes"])
     n_emp_co_2reg_ly = int(ec_wm["n_obs"]) + int(ec_ice["n_obs"])
-    B4_RW00 = B4.get("unmanaged_paired_m1_vs_m2_rw00_sensitivity", {})
-    RW_SENS = M.get("rw20_respiration_sensitivity_397basins", {})
-
-    # =========================================================================
-    # CREATE DOCUMENT
-    # =========================================================================
-    doc = create_pub_doc(lang="zh")
-
-    # ================= TITLE & CONCISE UNREFERENCED ABSTRACT =================
-    add_title_block(
-        doc,
-        "冬春氧气记忆主导全球湖泊与水库深水脱氧及氧化还原水质风险",
-        lang="zh",
-    )
-
-    abstract = (
-        f"深水脱氧正威胁全球淡水生态系统与市政原水安全，但大尺度湖泊模型忽略冬春跨季氧气记忆（carryover）所引发的"
-        f"结构性偏差尚未得到定量厘清。本研究整合全局两两身份去重后的 {n_emp_sum} 湖实证档案（{n_emp_ly:,} 夏季湖年）、"
-        f"跨四大洲 {M['ctd_15sites_summary']['n_sites']} 站点零逐湖率定垂向验证、{n_rdx_hyp:,} 组深水（≥ 5 m）水库溶解态"
-        f"锰铁配对观测，以及覆盖 {C['n_total']} 个全溯源光学湖库（{C['n_natural_lakes']} 个天然湖泊与 {C['n_grand_reservoirs']} 座"
-        f" GRanD 水库）的多引擎机理模拟，系统区分慢性冬春通风强迫与急性夏季大气热浪。暖冬压低暖单次混合水体深水氧，"
-        f"而季节性封冰湖泊因冰消提前获得春季复氧补给；相反，盛夏强分层温跃层有效屏蔽急性 5 天大气热浪。强制实施春季"
-        f"饱和氧重置会在高达 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.0f}% 的高寒湖泊中反转"
-        f"氧库响应符号，并系统性低估暖单次混合缺氧扩张——在缺氧实测水库原水中，溶解态 Mn > 0.05 mg L^-1^ 的比例高达 "
-        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.0f}%——表明评估深水缺氧与原水氧化还原暴露必须保留全年连续跨季氧气记忆。"
-    )
-    add_abstract_box(doc, abstract, lang="zh")
-
-    # ================= 引言 =================
-    add_body_para(
-        doc,
-        "全球湖泊与水库深水层（下温水层）溶解氧（DO）普遍下降，正在压缩冷水生物栖息地、加剧沉积物内源磷释放，并抬高"
-        "市政饮用水厂的氧化除锰除铁处理负荷^1,2,8,11,13,18^。尽管长期变暖增强热分层并降低氧气溶解度^3,7,14^，但急性夏季"
-        "大气热浪与长达数月的冬春气候异常通过截然不同的物理通道作用于深水层^4–6,12,15–17^。盛夏强分层期间，陡峭的温跃层"
-        "密度梯度强烈抑制向下湍流输运，使得急性 5 天热浪能否穿透富氧深水层、以及其效应如何与主导湖冰物候、冬季翻转充分性"
-        "及初始深水氧库存的冬春气候变化相区分，成为亟待回答的核心科学问题。",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        "近期跨国实证综合研究——尤其是 Lewis 等人^10^ 与 Jansen 等人^12^——已揭示跨季生态记忆将冬春物理状态与夏末深水"
-        "溶解氧异常耦合起来。然而，从实证记忆走向全球水安全预估仍存在三项关键缺口：第一，诸多大尺度湖泊氧模型仍在每年春季"
-        "分层起始日将深水溶解氧强制重置为 100% 大气饱和度，或忽略不完全冬季翻转的跨年记忆^8,9,16^，但这种结构性干预在完全"
-        "一致热力学轨迹下的定量失真及其对垂向网格离散的敏感性尚未在全球气候区系统刻画；第二，连续跨季模型与春季重置模型"
-        "在跨大洲、南半球生态历法及饮用水库中的样本外预测迁移能力尚未接受严格因果基准审计；第三，长期暖单次混合缺氧与"
-        "深水原水溶解态锰（Mn）、铁（Fe）超标基准之间的定量联系，以及卫星实测季节光衰减 *k*~d~(*t*) 的调制作用仍缺乏统一评估。",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"本研究通过联合全局去重实证档案与可控多引擎机理干预试验解答上述问题（**图 1**）。首先，我们对多观测网络数据与 "
-        f"Lewis 等人^10^ 全球数据集实施全库两两空间与观测序列去重，并重建南半球真实生态年历法，形成 {n_emp_sum} 个严格唯一"
-        f"湖泊（{n_emp_ly:,} 夏季湖年；最小湖间距 {min_emp_sep:.2f} km）及 {n_emp_spr} 个非瑞士湖泊（{n_emp_casts:,} 条春季"
-        f"剖面）面板，在剔除瑞士与剔除威斯康星全州样本下执行稳健聚类检验。其次，采用与生产配置完全一致的参数"
-        f"（*r*~w20~ = 0.02 mg L^-1^ d^-1^）在跨四大洲 {M['ctd_15sites_summary']['n_sites']} 个盲测站点开展零率定验证"
-        f"（距精确 1,014 实体混合参数拟合清单均 ≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km），构建严格因果、"
-        f"深度匹配的四模型预测基准，并基于弗吉尼亚州两座饮用水库（2015–2022 年）{n_rdx_hyp:,} 组深水（≥ 5 m）配对观测定量"
-        f"锚定 Mn/Fe 释放基准。第三，构建覆盖 {C['n_total']} 个全溯源光学湖库的全球队列（{C['n_natural_lakes']} 个天然湖泊与 "
-        f"{C['n_grand_reservoirs']} 座 GRanD 水库；{n_sh} 个南半球站点；零默认光学占位符；{C['n_with_obs_seasonality']} 个具备"
-        f"实测 Landsat-8/9 季节光学物候），运行三个独立一维热力学–湖冰引擎（`GeoGate-Oxy`、`Simstrat v3.05` 与 `GLM v3.05`，"
-        f"其中前两个耦合完整溶解氧收支），定量分离春季重置偏差、季节光学时相、38 年 ISIMIP3a 反事实对比（1984–2021）及"
-        f"条件性 5-GCM 二十一世纪轨迹（2020–2099）。",
-        lang="zh",
-        first_indent=True,
-    )
-
-    # Main Fig 1: Exact 6 panels (a-f)
-    add_figure_block(
-        doc,
-        os.path.join(FIG_MAIN, "Main_Fig1_Global_Mechanism_Cohort.png"),
-        f"**图 1 | 全球两阶段季节氧气门控、急性热浪二极管机理与 {C['n_total']} 湖库全溯源光学队列。** "
-        f"**a**，三维剖面概念图，展示 +4 °C 冬春增温下寒带–北极/高寒（阶段一冰消提前促春季复氧）、温带–北方（受 *F*~sed~ 与 *k*~d~ "
-        f"调控的两阶段符号翻转区）及暖单次混合（不完全冬季翻转致深水持续缺氧）水体的响应分岔。**b**，盛夏急性 5 天 +6 °C 大气热浪"
-        f"温跃层二极管机制（强浮力频率 *N*^2^ 阻隔表层热量与氧扰动向深水传递）。**c**，光学褐变（*k*~d~ = 0.25 对比 1.50 m^-1^）"
-        f"抬升温跃层深度（*z*~th~）并削弱冷湖复氧增益。**d**，{C['n_total']} 个审计湖库的全球 Robinson 分布与纬度直方图"
-        f"（{C['n_natural_lakes']} 个天然湖泊为圆形；{C['n_grand_reservoirs']} 座 GRanD 水库为三角形；{n_sh} 个南半球站点；5 个高频浮标"
-        f"验证站点为金色星形；零默认光学占位符；与 1,014 实体拟合清单零重叠）。**e**，七大宏区域按气候区堆叠的湖库数量分布。**f**，"
-        f"基线冬季气温（*T*~win~）与对数尺度全溯源光衰减系数（*k*~d~）相空间，标示 0 °C 冬季冰点门控边界。",
-        lang="zh",
-        width_in=6.55,
-    )
-
-    # ================= 第一节：热力学与逐湖年热浪屏蔽 =================
-    add_section_heading(doc, "四大气候区垂向温氧热力学与逐湖年急性热浪事件窗口屏蔽", lang="zh")
-    add_body_para(
-        doc,
-        "在完全一致的 v6 生产协议（*r*~w20~ = 0.02 mg L^-1^ d^-1^，*F*~sed~ = −15 mmol O~2~ m^-2^ d^-1^）下，跨四大气候区的"
-        "四个强分层代表湖泊——寒带长冰期 Pielinen 湖（芬兰，63.3° N）、高寒 Dillon 水库盆地（美国落基山，2,751 m）、温带–北方"
-        " Mendota 湖（美国，43.1° N）以及暖单次混合琵琶湖（日本，35.3° N）——的 32 层逐日全水深模拟清晰呈现慢性冬春增温与急性"
-        "夏季热浪的物理分岔（**图 2** 与 **扩展数据图 1**）。+4 °C 冬春增温在 0 °C 冬季冰点门控两侧诱发相反的深水溶解氧轨迹"
-        "（**图 2i–l**）：长冰期寒带与高寒湖泊（Pielinen 与 Dillon）因湖冰提前消融、春季风生与对流混合窗口延长而在夏分层锁定"
-        "前补给冰下氧亏缺；而无稳定湖冰的暖单次混合琵琶湖因暖冬削弱冬季翻转，春季伊始即形成深水氧亏并贯穿整个夏季隔离期。",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"相反，急性 5 天 +6 °C 夏季大气热浪（北半球生产协议第 206–210 天，即 7 月 25–29 日；南半球第 25–29 天）虽导致表层"
-        f"剧烈增温（+2 至 +5 °C），却被盛夏陡峭温跃层有效截留（**图 2m–p**）。为彻底排除底氧触零截断及季节最小值掩盖短期"
-        f"事件响应的隐患，我们在逐湖年尺度实施严格富氧与强分层筛选（每个纳入湖年均同时满足热浪期及随后 14 天共 19 天窗口"
-        f"［北半球第 206–224 天］与整个夏末基线最低底氧 ≥ 0.5 mg L^-1^，且热浪期表底温差 Δ*T* ≥ 5.0 °C；*F*~sed~ = −15 下 "
-        f"GeoGate-Oxy 筛选得 {hw_gg15['n_screened_lakeyears']:,} 湖年、覆盖 {hw_gg15['n_screened_unique_basins']} 湖库；"
-        f"并辅以 Simstrat + AED2 夏末富氧与季节分层逐湖年筛选 {hw_ss15['n_screened_lakeyears']:,} 湖年、覆盖 "
-        f"{hw_ss15['n_screened_unique_basins']} 湖库对照；**扩展数据图 5**）。尽管热浪期表层峰值增温中位数达 "
-        f"+{hw_gg15['d_tsurf_ev5_max_C']['med']:.2f} °C，但深水最低溶解氧有符号差值无论在 19 天热浪及热浪后窗口（GeoGate 中位 "
-        f"{hw_gg15['d_do_p14_min_mgL']['med']:+.3f} mg L^-1^，IQR [{hw_gg15['d_do_p14_min_mgL']['q25']:+.3f}, "
-        f"{hw_gg15['d_do_p14_min_mgL']['q75']:+.3f}]；{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% 位于 ±0.05 mg L^-1^ 以内，"
-        f"{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% 位于 ±0.10 mg L^-1^ 以内；窗口平均氧库变化 "
-        f"{hw_gg15['d_inv_p14_mean_gm2']['med']:+.3f} g m^-2^）还是整个夏末（GeoGate {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}，"
-        f"Simstrat {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^，{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 位于 ±0.10 mg L^-1^ "
-        f"以内）均趋近于零。温跃层二极管仅在弱分层或多混合型浅湖中可预测失效（如青藏高原鄂陵湖，Δ*T* < 2 °C；**扩展数据图 1**）。",
-        lang="zh",
-        first_indent=True,
-    )
-
-    # Main Fig 2: Exact 16 panels (a-p) matching Pielinen, Dillon, Mendota, Biwa under v6 protocol!
-    add_figure_block(
-        doc,
-        os.path.join(FIG_MAIN, "Main_Fig2_DepthTime_Thermodynamics.png"),
-        "**图 2 | v6 生产协议下全球四大气候区深度–时间温氧指纹（*r*~w20~ = 0.02，*F*~sed~ = −15 mmol O~2~ m^-2^ d^-1^）。** "
-        "GeoGate-Oxy 32 层逐日剖面展示寒带 Pielinen 湖（芬兰）、高寒 Dillon 盆地（美国落基山）、温带–北方 Mendota 湖（美国）与"
-        "暖单次混合琵琶湖（日本）：**a–d**，8 年气候态基线水温 *T*(*z*,*t*)、温跃层深度（*z*~th~，白虚线）与表层湖冰带；"
-        "**e–h**，基线气候态溶解氧 DO(*z*,*t*) 及夏末最低底氧标注；**i–l**，+4 °C 冬春增温下的溶解氧异常 ΔDO(*z*,*t*) 叠加 "
-        "Δ*T* 等值线（+1、+2、+3 °C）与冰消提前箭头，直观对比冷湖春季复氧与暖湖跨季失氧；**m–p**，2019 年急性 5 天 +6 °C 夏季热浪"
-        "（第 206–210 天，即 7 月 25–29 日，红阴影；放大 7 月 1 日–10 月 1 日）水温异常 Δ*T*(*z*,*t*)，证实热浪能量被截留于 "
-        "*z*~th~ 以上且深水温度与氧变化近零。",
-        lang="zh",
-        width_in=6.55,
-    )
-
-    # ================= 第二节：588 湖全局去重实证 =================
-    add_section_heading(doc, f"全局两两去重 {n_emp_sum} 湖多年代际实证分化与稳健聚类推断", lang="zh")
-    add_body_para(
-        doc,
-        f"为确保长期实证检验不存在跨库或库内多站点实体重复及南半球季节历法错位，我们对全部原生区域监测网与 Lewis 等人^10^ 全球档案"
-        f"执行了全库两两身份与空间去重（基于 < 1.0 km 空间距离、30 km 内标准化湖名或 HydroLAKES 正编号一致，或 25 km 内 ≥ 5 年相同"
-        f"年均 DO 观测序列），共剔除 {n_drop_nat} 个跨库重复（含多站点陶波湖）、{n_drop_lew} 个 Lewis 内部重复及 {n_drop_nat_int} 个"
-        f"原生监测网多站点重复；同时对南半球 `Date_unif` 执行精确 6 个日历月回退（`DateOffset(months=6)`），保证南半球冬季（6–8 月 "
-        f"*Y*−1）与春季（9–11 月 *Y*−1；294/294 剖面严格落于 9–11 月）先于夏季（Lewis 12–2 月；原生网移位第 196–273 天），并从原生"
-        f"逐次剖面直接重算夏末均值（`data/v6_native_rawcast_summer_means.csv`）使全部来源统一于季节均值口径。最终获得 "
-        f"**{n_emp_sum} 个严格唯一湖泊（{n_emp_ly:,} 夏季湖年；最小两两间距 {min_emp_sep:.2f} km）** 及覆盖 **{n_emp_spr} 个非瑞士"
-        f"湖泊的 {n_emp_casts:,} 条春季剖面（{n_emp_spr_ly:,} 春季湖年）**（**图 3** 与 **表 1**）。采用按 1° × 1° 空间网格聚类的"
-        f"湖内固定效应模型（CR1 标准误、2,000 次 Rademacher 野聚类自助法 WCB 及联合聚类交互模型）检验显示：",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"在暖单次混合湖泊中（*n* = {es_wm['n_lakes']} 湖，{es_wm['n_obs']} 湖年，分布于 8 国 {es_wm['n_clusters']} 个 1° 网格），"
-        f"暖冬显著压低夏末底层溶解氧（β = {es_wm['beta']:+.4f} ± {es_wm['se_cr1']:.4f} mg L^-1^ °C^-1^，CR1 *P* = "
-        f"{fmt_p(es_wm['p_cr1'])}，WCB *P* = {fmt_p(es_wm['p_wcb'])}；**图 3c**），与北极–亚北极湖泊（*n* = {es_arc['n_lakes']}，"
-        f"β = {es_arc['beta']:+.4f}）的联合聚类交互项达到统计显著（Δβ = {es_int_wa['diff_beta']:+.4f} mg L^-1^ °C^-1^，"
-        f"CR1 *P* = {fmt_p(es_int_wa['p_cr1'])}，WCB *P* = {fmt_p(es_int_wa['p_wcb'])}）。完全剔除全部瑞士湖泊后，剩余 "
-        f"{es_wm_noch['n_lakes']} 个非瑞士暖湖（{es_wm_noch['n_clusters']} 网格，{es_wm_noch['n_obs']} 湖年）维持高度一致的负向"
-        f"点估计（β = {es_wm_noch['beta']:+.4f} ± {es_wm_noch['se_cr1']:.4f}，CR1 *P* = {fmt_p(es_wm_noch['p_cr1'])}，"
-        f"WCB *P* = {fmt_p(es_wm_noch['p_wcb'])}；深水 *H* ≥ 15 m 子集 *n* = {es_wm_noch_d15['n_lakes']}：β = "
-        f"{es_wm_noch_d15['beta']:+.4f}，CR1 *P* = {fmt_p(es_wm_noch_d15['p_cr1'])}，WCB *P* = {fmt_p(es_wm_noch_d15['p_wcb'])}），"
-        f"方向与幅度保持稳定，但剔除瑞士长序列后 WCB 精度呈边缘显著，我们如实同时报告两种推断结果。",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"不含任何瑞士湖泊的 {n_emp_spr} 湖春季直接通风观测进一步强化了阶段一机制证据（**图 3b**）：非瑞士暖单次混合湖泊"
-        f"（*n* = {esp_wm['n_lakes']}，{esp_wm['n_obs']} 湖年，{esp_wm['n_clusters']} 网格）在暖冬后春季底氧显著下降"
-        f"（β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^，CR1 *P* = {fmt_p(esp_wm['p_cr1'])}，"
-        f"WCB *P* = {fmt_p(esp_wm['p_wcb'])}），与季节性封冰湖泊（*n* = {esp_ice['n_lakes']}，β = {esp_ice['beta']:+.4f}，"
-        f"WCB *P* = {fmt_p(esp_ice['p_wcb'])}）构成显著反向交互（联合聚类 Δβ = {esp_int_all['diff_beta']:+.4f}，CR1 *P* = "
-        f"{fmt_p(esp_int_all['p_cr1'])}，WCB *P* = {fmt_p(esp_int_all['p_wcb'])}）。在严格剔除威斯康星全州记录（Leave-Wisconsin-Out，"
-        f"而非仅限于 NTL-LTER；剩余 *n* = {esp_ice_nowi['n_lakes']} 冰湖）后，冰湖正斜率有所减弱（β = {esp_ice_nowi['beta']:+.4f}，"
-        f"WCB *P* = {fmt_p(esp_ice_nowi['p_wcb'])}），但暖湖与冰湖的联合聚类交互项依然高度显著（Δβ = {esp_int_nowi['diff_beta']:+.4f}，"
-        f"CR1 *P* = {fmt_p(esp_int_nowi['p_cr1'])}，WCB *P* = {fmt_p(esp_int_nowi['p_wcb'])}）。在绘图与拟合完全一致的 "
-        f"{n_emp_co} 湖（{n_emp_co_ly:,} 湖年）配对春夏跨季记忆面板上（**图 3d**），暖单次混合（*n* = {ec_wm['n_lakes']}，"
-        f"斜率 {ec_wm['beta']:+.4f}，WCB *P* = {fmt_p(ec_wm['p_wcb'])}）与温带–北方冰湖（*n* = {ec_ice['n_lakes']}，斜率 "
-        f"{ec_ice['beta']:+.4f}，WCB *P* = {fmt_p(ec_ice['p_wcb'])}）均存在显著跨季传递，斜率比值点估计为 {co_rat['ratio']:.2f} 倍"
-        f"（网格聚类自助法 95% 置信区间 {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f} 倍；联合交互 WCB *P* = "
-        f"{fmt_p(ec_int['p_wcb'])}）。温带 {V['p1PhysLakes']} 湖加密观测（{V['p1CastsPrimary']} 条剖面、262 冰消湖年）亦佐证冰消"
-        f"提前 10 天提升春季底氧（{V['p1SpDoSlope']} mg L^-1^，*P* = {V['p1SpDoP']}），而 5 天夏季热浪底氧响应被约束在 "
-        f"±0.05 mg L^-1^ d^-1^ 等效界内（TOST *P* = 0.00077；获 {V['sN']} 次浮标风暴、{int(k_pk_sp['n_events'])} 起美国盛夏鱼类"
-        f"死亡与 {V['swN']} 次瑞典刺网记录佐证；**附表 S4**）。",
-        lang="zh",
-        first_indent=True,
-    )
-
-    # Main Fig 3: Exact 4 panels (a map, b spring, c summer, d carryover)
-    add_figure_block(
-        doc,
-        os.path.join(FIG_MAIN, "Main_Fig3_Empirical_MultiNetwork_Evidence.png"),
-        f"**图 3 | 全局去重 {n_emp_sum} 湖实证分化、剔除主力区域稳健性与春夏底氧跨季记忆。** "
-        f"**a**，{n_emp_sum} 个严格唯一多年代际湖泊（{n_emp_ly:,} 夏季湖年；剔除 {n_drop_nat} 个跨库、{n_drop_lew} 个 Lewis 内部"
-        f"及 {n_drop_nat_int} 个原生网多站点重复后最小间距 {min_emp_sep:.2f} km，采用精确 6 日历月南半球还原与原生逐次剖面重算夏末均值）的空间分布。**b**，阶段一春季底氧对先验冬春气温的敏感性（{n_emp_spr} 个非瑞士湖泊、"
-        f"{n_emp_casts:,} 条春季剖面；±95% 1° 网格 CR1 置信区间及 2,000 次 WCB *P* 值），包含剔除威斯康星全州（Leave-WI-Out）与联合"
-        f"聚类交互检验。**c**，阶段二夏末底氧敏感性，同步展示全部暖湖、剔除全部瑞士湖泊及深水（≥ 15 m）子集的 CR1 与 WCB 双 *P* 值及"
-        f"暖湖−北极联合交互项。**d**，湖内春夏底氧异常跨季传递，对比绘图并拟合的暖单次混合（*n* = {ec_wm['n_lakes']}）与温带–北方冰湖"
-        f"（*n* = {ec_ice['n_lakes']}）子集（合计 {n_emp_co_2reg} 湖、{n_emp_co_2reg_ly:,} 湖年，出自完整 {n_emp_co} 湖、{n_emp_co_ly:,} 湖年配对档案；"
-        f"散点为单湖年，圆点为分箱均值 ± 95% CI，曲线为固定效应斜率及比值聚类自助法 95% CI）。",
-        lang="zh",
-        width_in=6.55,
-    )
-
-    # Main Table 1
-    add_pub_table(
-        doc,
-        f"**表 1 | 全局去重 {n_emp_sum} 湖实证统计、温带加密验证与深水（≥ 5 m）饮用水库锰铁氧化还原阈值汇总。**",
-        ["实证检验 / 观测档案", "样本范围（湖泊 / 观测）", "效应估计（单位）", "CR1 *P* / WCB *P*"],
-        [
-            [f"__SUB__A. 全局两两去重夏末底层 DO 面板（{n_emp_sum} 湖；{n_emp_ly:,} 湖年；1° 网格 CR1 + 2,000 次 WCB）"],
-            ["暖单次混合全部（8 国）", f"{es_wm['n_lakes']} 湖 / {es_wm['n_obs']} 湖年（{es_wm['n_clusters']} 网格）", f"β = {es_wm['beta']:+.4f} ± {es_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm['p_cr1'])} / {fmt_p(es_wm['p_wcb'])}"],
-            ["暖单次混合（剔除全部瑞士湖）", f"{es_wm_noch['n_lakes']} 湖 / {es_wm_noch['n_obs']} 湖年（{es_wm_noch['n_clusters']} 网格）", f"β = {es_wm_noch['beta']:+.4f} ± {es_wm_noch['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch['p_cr1'])} / {fmt_p(es_wm_noch['p_wcb'])}"],
-            ["暖湖非瑞士深水（*H* ≥ 15 m）", f"{es_wm_noch_d15['n_lakes']} 湖 / {es_wm_noch_d15['n_obs']} 湖年（{es_wm_noch_d15['n_clusters']} 网格）", f"β = {es_wm_noch_d15['beta']:+.4f} ± {es_wm_noch_d15['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch_d15['p_cr1'])} / {fmt_p(es_wm_noch_d15['p_wcb'])}"],
-            ["北极–亚北极及联合暖−北极交互", f"{es_arc['n_lakes']} 北极湖（{es_arc['n_obs']:,} 湖年）", f"北极 {es_arc['beta']:+.4f}；联合 Δβ = {es_int_wa['diff_beta']:+.4f}", f"{fmt_p(es_int_wa['p_cr1'])} / {fmt_p(es_int_wa['p_wcb'])}"],
-            [f"__SUB__B. 春季底氧直接通风与精确配对春夏跨季记忆（{n_emp_spr} 非瑞士湖；{n_emp_casts:,} 春季剖面；{n_emp_co} 配对湖）"],
-            ["暖单次混合春季底氧（零瑞士湖）", f"{esp_wm['n_lakes']} 湖 / {esp_wm['n_obs']} 湖年（{esp_wm['n_clusters']} 网格）", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
-            ["季节性冰湖全部及联合交互", f"{esp_ice['n_lakes']} 冰湖（{esp_ice['n_obs']:,} 湖年）", f"冰湖 {esp_ice['beta']:+.4f}；联合 Δβ = {esp_int_all['diff_beta']:+.4f}", f"{fmt_p(esp_int_all['p_cr1'])} / {fmt_p(esp_int_all['p_wcb'])}"],
-            ["剔除威斯康星全州及联合交互", f"{esp_ice_nowi['n_lakes']} 冰湖（{esp_ice_nowi['n_obs']:,} 湖年）", f"去 WI {esp_ice_nowi['beta']:+.4f}；联合 Δβ = {esp_int_nowi['diff_beta']:+.4f}", f"{fmt_p(esp_int_nowi['p_cr1'])} / {fmt_p(esp_int_nowi['p_wcb'])}"],
-            ["精确配对春夏跨季记忆斜率", f"暖湖 ({ec_wm['n_lakes']}) 对 温带冰湖 ({ec_ice['n_lakes']})", f"{ec_wm['beta']:+.3f} 对 {ec_ice['beta']:+.3f}（{co_rat['ratio']:.2f}×，CI {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f}）", f"区内≤0.001；差值 {fmt_p(ec_int['p_wcb'])}"],
-            [f"__SUB__C. 温带加密剖面（{V['p1PhysLakes']} 湖）与弗吉尼亚深水（≥ 5 m）原水锰铁实测（{n_rdx_hyp:,} 组，{rdx_dmin}–{rdx_dmax}）"],
-            ["提前冰消（10 d）vs. 5 天热浪", f"{V['p1PhysLakes']} 湖（{V['p1CastsPrimary']} 剖面；262 冰消）", f"春 DO {V['p1SpDoSlope']}；热浪 *T*~surf~ {V['p1HwTsurfSlope']} °C d^-1^", f"冰消 *P*={V['p1SpDoP']}；TOST 0.00077"],
-            ["深水原水溶解态 Mn 与 Fe（FCR/BVR）", f"2 座水库（{n_rdx_hyp:,} 组深水配对）", f"Mn>0.05(EPA)：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}%→{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；>0.08(WHO参考)：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}%→{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%", f"Fe>0.30：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}%→{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
-        ],
-        [1.95, 1.55, 1.85, 1.20],
-        lang="zh",
-        font_size=7.2,
-    )
-
-    # ================= 第三节：15 站盲测验证、因果基准、深水锰铁与动态光学 =================
-    add_section_heading(doc, "跨四大洲 15 站点盲测验证、因果预测基准、水库锰铁与动态光学", lang="zh")
-    add_body_para(
-        doc,
-        f"在开展全球模拟之前，我们在完全一致的无雪生产物理配置（*r*~w20~ = 0.02 mg L^-1^ d^-1^）与逐站海拔气压下，"
-        f"在跨四大洲 **{M['ctd_15sites_summary']['n_sites']} 个盲测验证站点**上评估零逐湖率定温氧精度（**图 4a** 与 **附表 S3**）："
-        f"7 个欧洲湖泊（4 个瑞士湖与 3 个芬兰封冰湖）、3 座美国弗吉尼亚市政饮用水库（非人工增氧水库 BVR 与 CCR，及人工深水增氧 "
-        f"HOx 水库 FCR）、4 座南半球新西兰火山湖（Taupo、Okareka、Rotoma 与 Rotoiti）以及日本琵琶湖表层（1 m）与实测最大水深"
-        f"（*z*~max~ = 72–91.5 m）长期监测记录。全部 15 个站点严格独立于精确 1,014 实体 `GeoGate-η` 热力学拟合清单（0/15 重叠，"
-        f"空间距离 ≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km）；而按水体身份建立的五流交叉映射"
-        f"（`data/v6_5stream_lake_identity_crosswalk.csv`）显示，其中 13 个验证湖泊（全部 7 座欧洲湖、全部 4 座新西兰湖、琵琶湖与 BVR；"
-        f"其中 5 站距实证站点 < 1 km）与实证面板属于同一水体（6/15 亦位于 397 湖库模拟队列），因此实证与 CTD 并非地理独立，但均与 "
-        f"`GeoGate-η` 参数拟合完全隔离。在全球统一生产参数 *r*~w20~ = 0.02 下，零逐湖率定条件性回顾模拟（使用外部 *F*~sed~ 先验及"
-        f"可获取的站期实测 PAR）的 15 站水温中位 RMSE 为 **{M['ctd_15sites_summary']['median_T_rmse_C']:.2f} °C**、连续 DO 中位 RMSE 为 "
-        f"**{M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} mg L^-1^**（全部 15 站配对 *r*~w20~ = 0 下为 "
-        f"**{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^**；14 个非人工增氧站点在 *r*~w20~ = 0.02 与 0 下"
-        f"分别为 **{M['ctd_15sites_summary']['median_O2_rmse_unmanaged14_mgL']:.2f}** 与 "
-        f"**{M['ctd_15sites_summary'].get('median_O2_rmse_unmanaged14_rw00_mgL', 2.16):.2f} mg L^-1^**）。误差呈现清晰的物理结构：浅水且受出入流影响的"
-        f"饮用水库水温误差较大（BVR {ctd15.loc['bvr_va','T_rmse_gg']:.2f} °C，CCR {ctd15.loc['ccr_va','T_rmse_gg']:.2f} °C），"
-        f"远高于深水天然湖泊（Taupo {ctd15.loc['taupo_nz','T_rmse_gg']:.2f} °C，琵琶湖 {ctd15.loc['biwa_jp','T_rmse_gg']:.2f} °C）；"
-        f"同时，在超深或超清澈贫营养湖中保持全局统一的 *r*~w20~ = 0.02 会高估水体耗氧（例如 207.5 m 瑞士图恩湖 DO RMSE 为 "
-        f"{ctd15.loc['thun','O2_rmse_gg_cont']:.2f} mg L^-1^、偏差 {ctd15.loc['thun','O2_bias_gg_cont']:+.2f}，关闭水柱呼吸后降至 "
-        f"2.40 mg L^-1^，叠加积雪后降至 {ctd15.loc['thun','O2_rmse_gg_rw00_snow']:.2f} mg L^-1^；见 **图 4a** 欧洲七湖空心菱形灵敏度标记）。",
-        lang="zh",
-        first_indent=True,
-    )
     _rw00_c2 = B4_RW00.get("M1_Continuous_rw00", {})
     _rw00_r2 = B4_RW00.get("M2_SpringReset_rw00", {})
     _rws_wm15_00 = RW_SENS.get("rw0.00_fs-15", {}).get("Marginal_Ice_Warm_Monomictic", {})
     _rws_wm15_02 = RW_SENS.get("rw0.02_fs-15", {}).get("Marginal_Ice_Warm_Monomictic", {})
+    _rws_wm40_00 = RW_SENS.get("rw0.00_fs-40", {}).get("Marginal_Ice_Warm_Monomictic", {})
+    _rws_wm40_02 = RW_SENS.get("rw0.02_fs-40", {}).get("Marginal_Ice_Warm_Monomictic", {})
     _rws_alp15_00 = RW_SENS.get("rw0.00_fs-15", {}).get("High_Alpine_Long_Ice", {})
     _rws_alp15_02 = RW_SENS.get("rw0.02_fs-15", {}).get("High_Alpine_Long_Ice", {})
-    add_body_para(
+
+    def _dlt(df, sc, sw, fs, col, hfs=True):
+        a = df[(df["scenario"] == sc) & (df["fsed_mmol"] == fs)] if hfs else df[df["scenario"] == sc]
+        b = df[(df["scenario"] == sw) & (df["fsed_mmol"] == fs)] if hfs else df[df["scenario"] == sw]
+        return (b.groupby("lake_id")[col].mean() - a.groupby("lake_id")[col].mean()).dropna()
+
+    d_gg_o2 = _dlt(R6["gg"], "CTRL", "WINT_WARM_4C", -15.0, "ls_o2_inv_min")
+    d_ss_o2 = _dlt(R6["ss"], "CTRL", "WINT_WARM_4C", -15.0, "ls_o2_inv_min")
+    idx_o2 = d_gg_o2.index.intersection(d_ss_o2.index)
+    r_gg_ss_o2, p_gg_ss_o2 = spearmanr(d_gg_o2.loc[idx_o2], d_ss_o2.loc[idx_o2])
+    m_nn_o2 = (d_gg_o2.loc[idx_o2].abs() >= 0.1) & (d_ss_o2.loc[idx_o2].abs() >= 0.1)
+    n_sa_o2 = int((np.sign(d_gg_o2.loc[idx_o2][m_nn_o2]) == np.sign(d_ss_o2.loc[idx_o2][m_nn_o2])).sum())
+    n_den_o2 = int(m_nn_o2.sum())
+
+    d_gg_ice = _dlt(R6["gg"], "CTRL", "WINT_WARM_4C", -15.0, "ice_days")
+    d_glm_ice = _dlt(R6["glm"], "CTRL", "WINT_WARM_4C", -15.0, "ice_days", False)
+    idx_ice = d_gg_ice.index.intersection(d_glm_ice.index)
+    r_gg_glm_ice, p_gg_glm_ice = spearmanr(d_gg_ice.loc[idx_ice], d_glm_ice.loc[idx_ice])
+
+    d_gg_tb = _dlt(R6["gg"], "CTRL", "WINT_WARM_4C", -15.0, "t_bot_sum")
+    d_ss_tb = _dlt(R6["ss"], "CTRL", "WINT_WARM_4C", -15.0, "t_bot_sum")
+    idx_tb = d_gg_tb.index.intersection(d_ss_tb.index)
+    r_gg_ss_tb, p_gg_ss_tb = spearmanr(d_gg_tb.loc[idx_tb], d_ss_tb.loc[idx_tb])
+
+    d_gg_an = _dlt(R6["gg"], "CTRL", "WINT_WARM_4C", -40.0, "anox1_days")
+    d_ss_an = _dlt(R6["ss"], "CTRL", "WINT_WARM_4C", -40.0, "anox1_days")
+    idx_an = d_gg_an.index.intersection(d_ss_an.index)
+    r_gg_ss_an, p_gg_ss_an = spearmanr(d_gg_an.loc[idx_an], d_ss_an.loc[idx_an])
+
+    # =========================================================================
+    # 创建文档
+    # =========================================================================
+    doc = create_pub_doc(lang="zh")
+
+    add_title_block(
         doc,
-        f"为在严格因果历法（南半球预测因子严格限定于前一年 *Y* − 1 的 7–11 月）与精确观测深度插值（琵琶湖采用逐次实测 *z*~max~）"
-        f"下检验夏末底氧条件性回顾能力，我们在非欧洲非人工增氧站点上开展了四模型基准评估（**图 4b**；排除人工曝气水库 FCR）。"
-        f"在生产参数 *r*~w20~ = 0.02 下，连续物理模型 **M1** 在 {B4_C2['n_unmanaged_sites_total']} 站中的 "
-        f"{B4_C2['n_sites_m1_beats_m2']} 站上优于春季 100% 重置模型 **M2**——尤其是深水暖单次混合琵琶湖（M1 "
-        f"{B4_SITE['biwa_jp']['M1_rmse']:.2f} 对 M2 {B4_SITE['biwa_jp']['M2_rmse']:.2f} mg L^-1^；偏差 "
-        f"{B4_SITE['biwa_jp']['M1_bias']:+.2f} 对 {B4_SITE['biwa_jp']['M2_bias']:+.2f}）、Rotoiti 湖（{B4_SITE['rotoiti_nz']['M1_rmse']:.2f} "
-        f"对 {B4_SITE['rotoiti_nz']['M2_rmse']:.2f}）与 Taupo 湖（{B4_SITE['taupo_nz']['M1_rmse']:.2f} 对 {B4_SITE['taupo_nz']['M2_rmse']:.2f}），"
-        f"并在非人工增氧 BVR 水库与 M2 持平（{B4_SITE['bvr_va']['M1_rmse']:.2f} 对 {B4_SITE['bvr_va']['M2_rmse']:.2f} mg L^-1^）。但在汇总样本中"
-        f"（全量配对 *N* = {B4_C2['M1_Continuous']['n_lakeyears']} 湖年、{B4_C2['M1_Continuous']['n_sites']} 站：M1 "
-        f"{B4_C2['M1_Continuous']['rmse_mgL']:.2f}［偏差 {B4_C2['M1_Continuous']['bias_mgL']:+.2f}］对 M2 "
-        f"{B4_C2['M2_SpringReset']['rmse_mgL']:.2f}［偏差 {B4_C2['M2_SpringReset']['bias_mgL']:+.2f}］；M2 − M1 = "
-        f"{B4_C2['rmse_diff_M2_minus_M1_mgL']:+.2f}，站点聚类自助 95% CI [{B4_C2['site_cluster_boot_95ci'][0]:+.2f}, "
-        f"{B4_C2['site_cluster_boot_95ci'][1]:+.2f}]；严格共同四模型样本 *N* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、"
-        f"{B4_C4['M1_Continuous']['n_sites']} 站：M1 {B4_C4['M1_Continuous']['rmse_mgL']:.2f}、M2 "
-        f"{B4_C4['M2_SpringReset']['rmse_mgL']:.2f}、实测春氧初始化 M3 {B4_C4['M3_ObsSpringInit']['rmse_mgL']:.2f}、站内留一年回顾回归 M4 "
-        f"{B4_C4['M4_RetrospectiveLOYO']['rmse_mgL']:.2f} mg L^-1^），超清澈贫营养 Rotoma 湖（*k*~d~ = 0.137 m^-1^；M1 RMSE "
-        f"{B4_SITE['rotoma_nz']['M1_rmse']:.2f}、偏差 {B4_SITE['rotoma_nz']['M1_bias']:+.2f}）主导了汇总残差，该湖中 M2"
-        f"（{B4_SITE['rotoma_nz']['M2_rmse']:.2f}）甚至表面上优于实测春氧初始化的 M3（{B4_SITE['rotoma_nz']['M3_rmse']:.2f} mg L^-1^）。"
-        f"直接配对的水柱呼吸敏感性（*r*~w20~ = 0.00 对 0.02）定量检验了这一零率定权衡：关闭统一水柱呼吸使 15 站全剖面中位 DO RMSE "
-        f"降至 {M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^，并基本消除 M1 的汇总夏末负偏差"
-        f"（配对 *N* = {B4_C2['M1_Continuous']['n_lakeyears']}：M1 RMSE {_rw00_c2.get('rmse_mgL', 0):.2f}、偏差 "
-        f"{_rw00_c2.get('bias_mgL', 0):+.2f}，对 M2 RMSE {_rw00_r2.get('rmse_mgL', 0):.2f}、乐观正偏差 "
-        f"{_rw00_r2.get('bias_mgL', 0):+.2f} mg L^-1^；严格共同 4 模型样本 *N* = {B4_C4['M1_Continuous']['n_lakeyears']} 上 "
-        f"M1 {B4_RW00.get('common4_M1_rw00', {}).get('rmse_mgL', 0):.2f}［偏差 {B4_RW00.get('common4_M1_rw00', {}).get('bias_mgL', 0):+.2f}］"
-        f"与 M2 {B4_RW00.get('common4_M2_rw00', {}).get('rmse_mgL', 0):.2f}［偏差 {B4_RW00.get('common4_M2_rw00', {}).get('bias_mgL', 0):+.2f}］"
-        f"持平），同时诚实揭示清澈 Rotoma 湖在 *r*~w20~ = 0 下仍存留局地冬季通气不足与底泥耗氧所致的残余低估（M1 "
-        f"{B4_SITE['rotoma_nz'].get('M1_rw00_rmse', 0):.2f} 对 M2 {B4_SITE['rotoma_nz'].get('M2_rw00_rmse', 0):.2f} mg L^-1^），"
-        f"而中营养琵琶湖则在 *r*~w20~ = 0.02 下更准确（M1 {B4_SITE['biwa_jp']['M1_rmse']:.2f} 优于 "
-        f"{B4_SITE['biwa_jp'].get('M1_rw00_rmse', 0):.2f} mg L^-1^）。鉴于水柱呼吸随温度指数缩放（1.07^*T*−20^），我们进一步在全部 "
-        f"397 湖库上运行了呼吸 × 增温 × 春季重置全析因试验（`data/v6_rw20_respiration_sensitivity_400basins.csv`）：在 794 组"
-        f"湖泊×耗氧配对中，切换 *r*~w20~ 对增温氧库响应的中位绝对偏移为 0.11 g m^-2^（最大 20.73 g m^-2^；6 组出现 > 0.1 g m^-2^ 的"
-        f"符号翻转），而春季重置的结构性失真在两种呼吸设定下均显著存在（*F*~sed~ = −15 下高寒严格氧库符号反转 "
-        f"{_rws_alp15_00.get('o2_strict_sign_rev_pct', 0):.1f}% 对 {_rws_alp15_02.get('o2_strict_sign_rev_pct', 0):.1f}%，暖单次混合 ΔAnoxia "
-        f"连续→重置为 {_rws_wm15_00.get('d_anox_cont_med', 0):+.1f}→{_rws_wm15_00.get('d_anox_rst_med', 0):+.1f} 对 "
-        f"{_rws_wm15_02.get('d_anox_cont_med', 0):+.1f}→{_rws_wm15_02.get('d_anox_rst_med', 0):+.1f} d yr^-1^；在富营养 *F*~sed~ = −40 下，"
-        f"暖单次混合重置则向相反方向偏移：{RW_SENS.get('rw0.00_fs-40', {}).get('Marginal_Ice_Warm_Monomictic', {}).get('d_anox_cont_med', 0):+.1f}→"
-        f"{RW_SENS.get('rw0.00_fs-40', {}).get('Marginal_Ice_Warm_Monomictic', {}).get('d_anox_rst_med', 0):+.1f} 对 "
-        f"{RW_SENS.get('rw0.02_fs-40', {}).get('Marginal_Ice_Warm_Monomictic', {}).get('d_anox_cont_med', 0):+.1f}→"
-        f"{RW_SENS.get('rw0.02_fs-40', {}).get('Marginal_Ice_Warm_Monomictic', {}).get('d_anox_rst_med', 0):+.1f} d yr^-1^）。",
+        "冬春季溶氧记忆塑造全球深水脱氧分异与饮用水库氧化还原暴露",
         lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"为定量锚定深水脱氧与饮用水原水金属处理风险的关系，我们分析了弗吉尼亚州 Falling Creek（部分夏季运行 HOx 人工曝气）与 "
-        f"Beaverdam（非人工增氧）两座饮用水库 {rdx_dmin}–{rdx_dmax} 年间 **{n_rdx_hyp:,} 组深水层（水深 ≥ 5 m）同日 1 m 取整深度"
-        f"配对 DO 与溶解态 Mn/Fe 观测**（**图 4c** 与 **附表 S4**；Carvins Cove 无同期溶解金属配对记录；全水深 *N* = {n_rdx_all:,} "
-        f"对照亦归档于 **附表 S4**）。深水 DO 跌破 2 mg L^-1^ 尤其是进入缺氧态（DO < 1 mg L^-1^）后，底泥还原性溶出急剧跃升："
-        f"溶解态 Mn 中位数由 {rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} mg L^-1^（DO ≥ 4）攀升 {mn_fold:.0f} 倍至 "
-        f"{rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} mg L^-1^（DO < 1），超出美国 EPA 二级感官标准（0.05 mg L^-1^）的原水比例从 "
-        f"{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 **{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%**"
-        f"（单独看非人工增氧 BVR 为 {rdx_bvr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_bvr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；"
-        f"FCR 为 {rdx_fcr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_fcr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%），超出 "
-        f"WHO 2022 年暂行健康参考浓度（总锰 0.08 mg L^-1^）的比例由 {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% 升至 "
-        f"**{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%**；同期溶解态 Fe 超出 EPA 0.30 mg L^-1^ 二级标准的比例由 "
-        f"{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% 升至 **{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%**。"
-        f"须强调上述数据代表未处理原水中的溶解态金属关联特征，用于量化水厂原水处理需求而非成品水合规判定。",
-        lang="zh",
-        first_indent=True,
-    )
-    add_body_para(
-        doc,
-        f"我们同时利用实测水下 PAR 剖面开展了条件性回顾光学诊断（**模块 B**；**图 4d** 与 **扩展数据图 7**）：在 7 个具备多季"
-        f"光学剖面的站点（其中 5 站具双层垂向 PAR 剖面；Rotoiti 与 Taupo 缺少深层 PAR 配对，在图中明确标为 N/A），引入观测季节 "
-        f"*k*~d~(*t*) 或双层 *k*~d~(*z*) 在浑浊水库中可局部改善热力学拟合（BVR 水温 RMSE {par_kdz.loc['bvr_va','T_rmse_const']:.2f} → "
-        f"{par_kdz.loc['bvr_va','T_rmse_vertical_kdz']:.2f} °C；CCR {par_kdz.loc['ccr_va','T_rmse_const']:.2f} → "
-        f"{par_kdz.loc['ccr_va','T_rmse_vertical_kdz']:.2f} °C）。面向全球被动遥感可观测的柱等效 *k*~d~(*t*)，在全部 "
-        f"{C['n_with_obs_seasonality']} 个具备多季 Landsat-8/9 卫星观测的队列湖库上执行按月天数精确加权的等均值消融试验"
-        f"（**扩展数据图 7**），证实季节光学时相在单湖尺度引入 ±2–7 d yr^-1^（10–90% 分位）调制，但在全球尺度上分别保持 "
-        f"GeoGate-Oxy 中 **{seas_sign_all270:.1f}%** 和 Simstrat 原生 `Absorption.dat`（{SS_SEAS['n_basins']} 湖）中 "
-        f"**{SS_SEAS['sign_preservation_pct']:.1f}%** 的 ΔO~2,min~ 响应符号。",
-        lang="zh",
-        first_indent=True,
     )
 
-    # Main Fig 4: Exact 4 panels (a CTD bars, b causal 4-model benchmark, c hypolimnetic Mn/Fe, d PAR optics)
+    abstract = (
+        f"深水脱氧持续挤压淡水生物栖息空间并抬升城市原水处理负担，但全球湖泊评估忽略跨年溶氧延续所带来的"
+        f"偏差至今缺乏定量约束。本研究集成以北美与欧洲为主的 {n_emp_sum} 个去重湖泊（{n_emp_ly:,} 个夏季湖年）"
+        f"多年记录、跨越四大洲 {M['ctd_15sites_summary']['n_sites']} 个站点的零率定垂向验证、水库深水层 "
+        f"{n_rdx_hyp:,} 份溶解氧与可溶锰/铁配对样本，以及覆盖 {C['n_total']} 个具卫星或实测水体透明度参数湖库"
+        f"的多模型模拟，区分了冬春季慢性通气强迫与夏季急性热浪的深水效应。冬季偏暖削弱暖单次混合湖泊的垂直"
+        f"翻转并加剧深水失氧，而提前融冰在数值模拟及温带观测中均促进冷季节性冰封湖泊的春季复氧；稳定的夏季"
+        f"温跃层则可隔离 5 天热浪对含氧底水的直接影响。若每年春季强制将深水溶解氧重置为饱和值，不仅使高达 "
+        f"{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.0f}% 的高寒湖泊变暖响应符号反转，"
+        f"还会系统性低估 21 世纪暖单次混合水域的绝对缺氧暴露（即便在高底泥耗氧情景下可能反而放大相对增暖增量）——"
+        f"而在实测缺氧水库样本中，可溶锰超过 0.05 mg L^-1^ 的比例高达 {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.0f}%。"
+    )
+    add_abstract_box(doc, abstract, lang="zh")
+
+    # ================= 引言（不设二级标题） =================
+    add_body_para(
+        doc,
+        f"湖泊与水库深水层溶解氧（DO）的持续下降正在压缩冷水性鱼类栖息地、加速底泥内源磷释放，并抬升供水厂"
+        f"应对原水金属离子与异味物质的处置成本{rm.cite('jane2021','zhou2026','jane2023','jansen2024','kraemer2021','muller2012')}。"
+        f"多年代际变暖一方面降低氧气溶解度、增强水体密度分层{rm.cite('woolway2020','woolway2021strat','jane2024','pilla2020')}，"
+        f"另一方面，持续数日的夏季大气热浪与跨越数月的冬春季气候异常通过截然不同的物理过程作用于深水层"
+        f"{rm.cite('woolway2021hw','woolway2025','woolway2026','jansen2025','woolway2019','schwefel2016','anderson2021')}。"
+        f"在夏季热分层稳固建立后，温跃层内陡峭的密度梯度会抑制垂向湍流混合，这使得一个核心问题凸显出来：与调控"
+        f"冰期时长、春季对流翻转及入夏初始氧库的冬春季慢性强迫相比，为期数日的急性夏季热浪能在多大程度上穿透含氧深水层？",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"跨区域长期观测已经表明，温带及冰封湖泊中冬春季水文气象条件会通过跨季生态记忆延续至夏末深水溶氧"
+        f"{rm.cite('lewis2025','jansen2025')}。然而，将这一认识转化为全球水安全评估仍面临三方面制约。尽管区域过程"
+        f"模拟已刻画冬季连续翻转{rm.cite('schwefel2016')}、实测综合亦强调分层延长{rm.cite('jane2023')}，但全球气候"
+        f"影响评估仍可能在春季分层伊始将深水溶解氧重新初始化为 100% 大气饱和{rm.cite('nkwalale2026')}，而在相同热力学"
+        f"轨迹下，这一重置假设带来的偏差量级与气候带分异尚未得到系统定量。同时，全年连续运行的耦合溶氧模型鲜少在不做"
+        f"单湖率定的条件下，跨大洲、南半球水文历及饮用水库接受垂向检验，也尚未在约束实测年均与季节光衰减（*k*~d~(*t*)）"
+        f"的前提下将暖单次混合水域缺氧暴露直接衔接至可溶锰（Mn）和铁（Fe）浓度水平。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"为此，本研究结合统一整理的跨国观测与受控多模型试验，定量解析冬春季溶氧记忆对全球天然湖泊与水库脱氧格局"
+        f"的调控（**图 1**）。我们整合了 {n_emp_sum} 个去重湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）"
+        f"及 {n_emp_spr} 个非瑞士湖泊的 {n_emp_casts:,} 条春季剖面，按真实半球生态年对齐并在空间网格聚类框架下检验；"
+        f"在跨越四大洲、距 1,014 个热力学混合参数训练湖至少 {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km "
+        f"的 {M['ctd_15sites_summary']['n_sites']} 个站点上评估零单湖率定的耦合水动力–湖冰–溶氧模型（GeoGate-Oxy），"
+        f"在因果深度匹配基准上横向对比四类模型，并将缺氧区间锚定于弗吉尼亚两座水库 {rdx_dmin}–{rdx_dmax} 年间 "
+        f"{n_rdx_hyp:,} 份深水 DO 与可溶 Mn/Fe 配对样本；最后面向全球 {C['n_total']} 个湖库（{C['n_natural_lakes']} 个 "
+        f"HydroLAKES 天然湖泊与 {C['n_grand_reservoirs']} 座 GRanD 水库，含 {n_sh} 个南半球湖库，全部具卫星反演或现场实测 "
+        f"*k*~d~）运行三套一维热力学–湖冰引擎（GeoGate-Oxy、Simstrat v3.05 与 GLM v3.05，其中两套耦合完整溶氧收支），"
+        f"分离春季溶氧重置偏差、季节光学物候、历史反事实增暖（1984–2021 年）及条件性 21 世纪轨迹（2020–2099 年）。",
+        lang="zh",
+    )
+
+    add_figure_block(
+        doc,
+        os.path.join(FIG_MAIN, "Main_Fig1_Global_Mechanism_Cohort.png"),
+        f"**图 1 | 季节性溶氧门控、急性热浪阻隔与全球 {C['n_total']} 个湖库模拟队列。** "
+        f"**a**，+4 °C 冬春季变暖下两阶段季节性溶氧路径的三维示意图，涵盖寒带/北极/高寒湖泊（提前融冰延长春季复氧）、"
+        f"温带–北方湖泊（春季复氧与受底泥耗氧通量 *F*~sed~ 及光衰减 *k*~d~ 控制的夏季耗氧竞争）和暖单次混合湖泊"
+        f"（冬季不完全翻转叠加跨季深水低氧）。"
+        f"**b**，5 天 +6 °C 夏季急性热浪被强温跃层浮力频率（*N*^2^）截留在表水层，使含氧深水层免受直接热传递。"
+        f"**c**，水体褐变（*k*~d~ = 1.50 对比 0.25 m^-1^）使温跃层（*z*~th~）变浅，将寒带–北极湖泊（*n* = "
+        f"{C['by_regime']['Arctic_Subarctic_Short_Isolation']}，*F*~sed~ = −40 mmol O~2~ m^-2^ d^-1^）在变暖下净增氧"
+        f"（> 0.10 g m^-2^）的比例由清澈情景的 41–57% 降至褐变情景的 25–37%（GeoGate-Oxy 与 Simstrat + AED2）。"
+        f"**d**，{C['n_total']} 个模拟湖库的全球罗宾逊投影与纬度分布直方图（{C['n_natural_lakes']} 个天然湖泊为圆点，"
+        f"{C['n_grand_reservoirs']} 座 GRanD 水库为三角，点面积按最大水深 log~10~(*H*) 在 8–300 m 间单调缩放；含 {n_sh} "
+        f"个南半球湖库及 5 个高频浮标湖金星标记；全部与 1,014 个混合闭合训练湖零重叠且具卫星或实测 *k*~d~）。"
+        f"**e**，全部八大地理分区湖库数量（合计 {C['n_total']} 个）及基准冬季分型构成。"
+        f"**f**，{C['n_total']} 个湖库在基准冬季气温（*T*~win~）与卫星或实测对数光衰减（*k*~d~）空间中相对于 0 °C 结冰"
+        f"阈值（垂直虚线）的分布。",
+        lang="zh",
+        width_in=6.55,
+    )
+
+    # ================= 结果 1 =================
+    add_section_heading(doc, "不同气候带湖泊的垂向热力学结构与夏季热浪阻隔效应", lang="zh")
+    add_body_para(
+        doc,
+        "针对代表全球四类典型气候分型的强分层水域——芬兰北部寒带 Pielinen 湖（63.3° N）、美国科罗拉多州落基山高寒 "
+        "Dillon 水库（海拔 2,751 m）、美国威斯康星州温带–北方 Mendota 湖（43.1° N）以及日本暖单次混合琵琶湖（35.3° N）——"
+        "开展的 32 层逐日模拟（*r*~w,20~ = 0.02 mg L^-1^ d^-1^，*F*~sed~ = −15 mmol O~2~ m^-2^ d^-1^），展现了冬春季"
+        "慢性增暖与夏季急性热浪在垂向上的响应分离（**图 2** 与 **扩展数据图 1**）。+4 °C 冬春季增暖下，冰盖变化使深水"
+        "溶氧响应跨越 0 °C 结冰阈值发生反转（**图 2i–l**）：长冰期的寒带与高寒水域因融冰提前延长春季对流及风致复氧，"
+        "在夏季分层建立前补充冰下氧亏；而在无冰的暖单次混合琵琶湖中，暖冬削弱垂直翻转，使春季初始氧亏延续至夏末。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"相比之下，5 天 +6 °C 夏季大气热浪{rm.cite('hobday2016')}（北半球 7 月 25–29 日；南半球 1 月 25–29 日）虽使"
+        f"表水层升温 +2 至 +5 °C，但增温信号主要局限于夏季温跃层之上（**图 2m–p**）。为避免基线底层缺氧截断与季节"
+        f"平均平滑瞬态响应，我们逐湖年筛选出在 19 天热浪加恢复窗（北半球第 206–224 日）与夏末均保持基准底氧 ≥ 0.5 "
+        f"mg L^-1^ 且事件期表底温差 Δ*T* ≥ 5.0 °C 的强分层样本（GeoGate-Oxy 在 *F*~sed~ = −15 下为 *n* = "
+        f"{hw_gg15['n_screened_lakeyears']:,} 湖年、{hw_gg15['n_screened_unique_basins']} 湖库；Simstrat + AED2 夏末"
+        f"含氧强分层样本为 *n* = {hw_ss15['n_screened_lakeyears']:,} 湖年、{hw_ss15['n_screened_unique_basins']} 湖库；"
+        f"**扩展数据图 5**）。尽管表层峰值升温中位数达 +{hw_gg15['d_tsurf_ev5_max_C']['med']:.2f} °C，但 19 天窗口内底层"
+        f"逐日有符号 ΔDO 极小值中位数仍近乎于零（GeoGate 中位数 {hw_gg15['d_do_p14_min_mgL']['med']:+.3f} mg L^-1^，"
+        f"四分位距 [{hw_gg15['d_do_p14_min_mgL']['q25']:+.3f}, {hw_gg15['d_do_p14_min_mgL']['q75']:+.3f}]；"
+        f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% 落在 ±0.05 mg L^-1^ 以内，{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% "
+        f"落在 ±0.10 mg L^-1^ 以内；各湖年窗口均值氧库变化的中位数为 {hw_gg15['d_inv_p14_mean_gm2']['med']:+.3f} g m^-2^），"
+        f"与夏末极小值响应一致（GeoGate {hw_gg15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^；Simstrat "
+        f"{hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^，{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 落在 ±0.10 mg L^-1^ "
+        f"以内）。与之相对，在青藏高原鄂陵湖等弱分层多次混合水域（夏季 Δ*T* = 0.5 °C；**扩展数据图 1n**），风混合直接将"
+        f"表层热异常传至湖底，印证了强分层对阻隔效应的物理前提。",
+        lang="zh",
+    )
+
+    add_figure_block(
+        doc,
+        os.path.join(FIG_MAIN, "Main_Fig2_DepthTime_Thermodynamics.png"),
+        "**图 2 | 四类气候带代表性湖库水深–时间剖面的热力学与溶解氧响应。** "
+        "GeoGate-Oxy 32 层逐日模拟（*r*~w,20~ = 0.02 mg L^-1^ d^-1^，*F*~sed~ = −15 mmol O~2~ m^-2^ d^-1^），依次为"
+        "芬兰寒带 Pielinen 湖（63.3° N）、美国科罗拉多高寒 Dillon 水库、美国威斯康星温带–北方 Mendota 湖（43.1° N）"
+        "与日本暖单次混合琵琶湖（35.3° N）。"
+        "**a–d**，2016–2023 年 8 年气候态基准水温 *T*(*z*,*t*)，叠加温跃层深度（*z*~th~，白色虚线）、冬季冰盖（表层浅蓝带）"
+        "与气候态结冰天数（按 8 年逐日平均冰厚 ≥ 0.01 m 阈值统计）。"
+        "**e–h**，基准气候态溶解氧 DO(*z*,*t*)，标注夏末底层均值极小 DO（底层定义为层中点 *z* ≥ max(*H* − 2 m, 0.78*H*)）。"
+        "**i–l**，+4 °C 冬春季增暖下的溶解氧异常 ΔDO(*z*,*t*)，叠加 Δ*T* 等值线（+1、+2 与 +3 °C）、基准与增暖气候态"
+        "融冰日期（点线与实线及箭头）及夏末底层 ΔDO。"
+        "**m–p**，2019 年 5 天 +6 °C 夏季热浪期间（7 月 25–29 日阴影带；横轴放大至 7 月 1 日–10 月 1 日）的水温异常 "
+        "Δ*T*(*z*,*t*)，叠加温跃层深度（黑色虚线），并标注峰值表层 Δ*T* 与 15 天（7 月 25 日–8 月 8 日）底层均值 Δ*T*~bot~ 及 ΔDO。",
+        lang="zh",
+        width_in=6.55,
+    )
+
+    # ================= 结果 2 =================
+    add_section_heading(doc, "跨国观测网络对季节性溶氧延续效应的经验证据", lang="zh")
+    add_body_para(
+        doc,
+        f"我们在整合多国长期监测网络与 Lewis 等{rm.cite('lewis2025')}全球汇编的剖面记录中检验了上述分异。通过成对空间"
+        f"距离（< 1.0 km）与水体名称/HydroLAKES 编号联合去重，剔除 {n_drop_nat} 处跨库重叠（含陶波湖多站）、{n_drop_lew} "
+        f"处 Lewis 内部重复及 {n_drop_nat_int} 处芬兰多站点重复；采用 6 个自然月偏移还原南半球日期，使全部 294 条保留的"
+        f"南半球春季剖面均落于南半球夏季之前的 9–11 月；并直接由原始剖面重构原生监测网夏末均值以统一季均口径"
+        f"（**补充说明 2**）。最终形成 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）的"
+        f"夏季面板以及 {n_emp_spr} 个非瑞士湖泊的 {n_emp_casts:,} 条春季剖面（{n_emp_spr_ly:,} 个春季湖年；**图 3** 与 "
+        f"**表 1**）。湖内固定效应回归统一采用 1° × 1° 空间网格 CR1 聚类标准误，并结合 2,000 次 Rademacher 野生聚类"
+        f"自助法（WCB）计算双侧 *P* 值。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"在跨越 8 个国家、{es_wm['n_clusters']} 个空间网格的暖单次混合湖泊中（*n* = {es_wm['n_lakes']} 湖、"
+        f"{es_wm['n_obs']} 湖年），暖冬与更低的夏末底层 DO 显著相关（β = {es_wm['beta']:+.4f} ± {es_wm['se_cr1']:.4f} "
+        f"mg L^-1^ °C^-1^，双侧 CR1 *P* = {fmt_p(es_wm['p_cr1'])}，WCB *P* = {fmt_p(es_wm['p_wcb'])}；**图 3c**），与"
+        f"北极–亚北极湖泊近乎中性的响应（*n* = {es_arc['n_lakes']}，β = {es_arc['beta']:+.4f}）形成鲜明对比（联合空间"
+        f"聚类暖减北极交互 Δβ = {es_int_wa['diff_beta']:+.4f} mg L^-1^ °C^-1^，CR1 *P* = {fmt_p(es_int_wa['p_cr1'])}，"
+        f"WCB *P* = {fmt_p(es_int_wa['p_wcb'])}）。剔除全部瑞士湖泊后，其余 {es_wm_noch['n_lakes']} 个暖单次混合湖"
+        f"（{es_wm_noch['n_clusters']} 网格、{es_wm_noch['n_obs']} 湖年）的点估计值基本不变（β = {es_wm_noch['beta']:+.4f} ± "
+        f"{es_wm_noch['se_cr1']:.4f}，CR1 *P* = {fmt_p(es_wm_noch['p_cr1'])}，WCB *P* = {fmt_p(es_wm_noch['p_wcb'])}；"
+        f"深湖 *H* ≥ 15 m 子集 *n* = {es_wm_noch_d15['n_lakes']}：β = {es_wm_noch_d15['beta']:+.4f}，CR1 *P* = "
+        f"{fmt_p(es_wm_noch_d15['p_cr1'])}，WCB *P* = {fmt_p(es_wm_noch_d15['p_wcb'])}），但移除密集的瑞士序列后自助法"
+        f"估计不确定性有所放宽。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"覆盖 {n_emp_spr} 个非瑞士湖泊的春季观测独立于瑞士数据锁定了冬春通气机制（**图 3b**）。偏暖冬季显著压低非瑞士"
+        f"暖单次混合湖的春季底氧（*n* = {esp_wm['n_lakes']}、{esp_wm['n_obs']} 湖年、{esp_wm['n_clusters']} 网格："
+        f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^，CR1 *P* = {fmt_p(esp_wm['p_cr1'])}，WCB "
+        f"*P* = {fmt_p(esp_wm['p_wcb'])}），与季节性冰湖的弱正向趋势（*n* = {esp_ice['n_lakes']}，β = {esp_ice['beta']:+.4f}，"
+        f"WCB *P* = {fmt_p(esp_ice['p_wcb'])}）方向相反（联合交互 Δβ = {esp_int_all['diff_beta']:+.4f}，CR1 *P* = "
+        f"{fmt_p(esp_int_all['p_cr1'])}，WCB *P* = {fmt_p(esp_int_all['p_wcb'])}）。移除威斯康星湖泊后，冰湖自身斜率"
+        f"有所减弱（*n* = {esp_ice_nowi['n_lakes']}，β = {esp_ice_nowi['beta']:+.4f}，WCB *P* = {fmt_p(esp_ice_nowi['p_wcb'])}），"
+        f"但跨分型交互差异依然保持（Δβ = {esp_int_nowi['diff_beta']:+.4f}，CR1 *P* = {fmt_p(esp_int_nowi['p_cr1'])}，WCB "
+        f"*P* = {fmt_p(esp_int_nowi['p_wcb'])}）。在配对春–夏季记录中（全档案 {n_emp_co} 湖、{n_emp_co_ly:,} 湖年；**图 3d** "
+        f"对比暖单次混合与温带–北方冰湖共 {n_emp_co_2reg} 湖、{n_emp_co_2reg_ly:,} 湖年），春季底氧异常在两类湖泊中均延续至"
+        f"夏末（暖单次混合 *n* = {ec_wm['n_lakes']}，斜率 {ec_wm['beta']:+.4f}，WCB *P* = {fmt_p(ec_wm['p_wcb'])}；温带–北方"
+        f"冰湖 *n* = {ec_ice['n_lakes']}，斜率 {ec_ice['beta']:+.4f}，WCB *P* = {fmt_p(ec_ice['p_wcb'])}），前者延续斜率为后者"
+        f"的 {co_rat['ratio']:.2f} 倍（聚类自助法 95% CI {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f} 倍；"
+        f"斜率差 WCB *P* = {fmt_p(ec_int['p_wcb'])}）。高频温带–北方剖面档案（{V['p1PhysLakes']} 湖、{V['p1CastsPrimary']} "
+        f"剖面、262 个实测融冰湖年）同样表明融冰提前 10 天对应更高春季底氧（{V['p1SpDoSlope']} mg L^-1^，*P* = "
+        f"{V['p1SpDoP']}）且独立于溶解度变化（*P* = {V['p1CsatP']}），而 5 天热浪在表层增温（{V['p1HwTsurfSlope']} °C d^-1^）"
+        f"的同时底氧变化落在 ±0.05 mg L^-1^ d^-1^ 等价区间内（双单侧检验 *P* = 0.00077；并获 {storm_sum['n_events']} 次"
+        f"浮标强风事件、{int(k_pk_sp['n_events'])} 起美国盛夏鱼类死亡{rm.cite('till2019','tye2022')}及 {V['swN']} 次瑞典刺网"
+        f"调查印证；**补充说明 2** 与 **补充表 4**）。",
+        lang="zh",
+    )
+
+    add_figure_block(
+        doc,
+        os.path.join(FIG_MAIN, "Main_Fig3_Empirical_MultiNetwork_Evidence.png"),
+        f"**图 3 | 跨国观测网络对冬春季通气与跨季溶氧记忆的经验证据。** "
+        f"**a**，{n_emp_sum} 个去重长期观测湖泊的地理分布（{n_emp_ly:,} 个夏季湖年，最小湖间距 {min_emp_sep:.2f} km；"
+        f"符号区分冬季热力分型）。"
+        f"**b**，{n_emp_spr} 个非瑞士湖泊（{n_emp_casts:,} 条春季剖面；季节冰湖 *n* = {esp_ice['n_lakes']}/{esp_ice['n_obs']:,} "
+        f"湖年、去威斯康星 *n* = {esp_ice_nowi['n_lakes']}/{esp_ice_nowi['n_obs']:,} 湖年、暖单次混合 *n* = "
+        f"{esp_wm['n_lakes']}/{esp_wm['n_obs']} 湖年、深湖 *H* ≥ 15 m *n* = 25/486 湖年）春季底层 DO 对前期冬春气温的"
+        f"湖内固定效应斜率（圆点为估计值，水平误差棒为 ±1.96 × 1° × 1° 网格 CR1 标准误，标注 2,000 次双侧 Rademacher "
+        f"WCB *P* 值及联合交互检验）。"
+        f"**c**，夏末底层 DO 对前期冬春气温的湖内固定效应斜率（北极–亚北极 *n* = {es_arc['n_lakes']}/{es_arc['n_obs']:,}、"
+        f"温带–北方 *n* = 248/4,619、全部暖单次混合 *n* = {es_wm['n_lakes']}/{es_wm['n_obs']}、去瑞士 *n* = "
+        f"{es_wm_noch['n_lakes']}/{es_wm_noch['n_obs']}、去瑞士深湖 *n* = {es_wm_noch_d15['n_lakes']}/{es_wm_noch_d15['n_obs']}），"
+        f"并列标注 CR1 与 WCB *P* 值及联合暖减北极交互项。"
+        f"**d**，暖单次混合湖（*n* = {ec_wm['n_lakes']}、{ec_wm['n_obs']} 湖年）与温带–北方冰湖（*n* = {ec_ice['n_lakes']}、"
+        f"{ec_ice['n_obs']:,} 湖年）的春季向夏末底氧异常延续关系（共 {n_emp_co_2reg} 湖、{n_emp_co_2reg_ly:,} 湖年，选自 "
+        f"{n_emp_co} 湖配对档案）。浅点为逐湖年观测；实心圆点与误差棒为 −3 至 +3 mg L^-1^ 间 8 个等宽分箱的均值 ± 1.96 × "
+        f"普通湖年标准误（未聚类描述性离散度）；实线与阴影为空间网格聚类固定效应拟合 ± 95% 置信区间；插框给出空间聚类"
+        f"自助法暖/冰斜率比值。",
+        lang="zh",
+        width_in=6.55,
+    )
+
+    add_pub_table(
+        doc,
+        f"**表 1 | 跨观测网经验回归推断（{n_emp_sum} 湖）、温带高频剖面与饮用水库源水金属阈值汇总。**",
+        ["经验检验 / 数据集", "样本范围（湖数 / 观测数）", "效应估计与单位", "双侧 *P* 值（CR1 / WCB）"],
+        [
+            [f"__SUB__A. 去重夏末底层 DO 面板（{n_emp_sum} 湖；{n_emp_ly:,} 湖年；1° 网格 CR1 与 2,000 次 WCB）"],
+            ["暖单次混合湖（全部，8 国）", f"{es_wm['n_lakes']} 湖 / {es_wm['n_obs']} 湖年（{es_wm['n_clusters']} 网格）", f"β = {es_wm['beta']:+.4f} ± {es_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm['p_cr1'])} / {fmt_p(es_wm['p_wcb'])}"],
+            ["暖单次混合湖（剔除瑞士）", f"{es_wm_noch['n_lakes']} 湖 / {es_wm_noch['n_obs']} 湖年（{es_wm_noch['n_clusters']} 网格）", f"β = {es_wm_noch['beta']:+.4f} ± {es_wm_noch['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch['p_cr1'])} / {fmt_p(es_wm_noch['p_wcb'])}"],
+            ["暖单次混合深湖（*H* ≥ 15 m，去瑞士）", f"{es_wm_noch_d15['n_lakes']} 湖 / {es_wm_noch_d15['n_obs']} 湖年（{es_wm_noch_d15['n_clusters']} 网格）", f"β = {es_wm_noch_d15['beta']:+.4f} ± {es_wm_noch_d15['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(es_wm_noch_d15['p_cr1'])} / {fmt_p(es_wm_noch_d15['p_wcb'])}"],
+            ["北极–亚北极及联合暖减北极交互", f"{es_arc['n_lakes']} 北极湖（{es_arc['n_obs']:,} 湖年）", f"北极 {es_arc['beta']:+.4f}；联合 Δβ = {es_int_wa['diff_beta']:+.4f}", f"{fmt_p(es_int_wa['p_cr1'])} / {fmt_p(es_int_wa['p_wcb'])}"],
+            [f"__SUB__B. 春季通气响应与春–夏溶氧延续（{n_emp_spr} 个非瑞士湖；{n_emp_casts:,} 条剖面；{n_emp_co} 个配对湖）"],
+            ["暖单次混合春季底氧（去瑞士）", f"{esp_wm['n_lakes']} 湖 / {esp_wm['n_obs']} 湖年（{esp_wm['n_clusters']} 网格）", f"β = {esp_wm['beta']:+.4f} ± {esp_wm['se_cr1']:.4f} mg L^-1^ °C^-1^", f"{fmt_p(esp_wm['p_cr1'])} / {fmt_p(esp_wm['p_wcb'])}"],
+            ["季节性冰湖及联合交互项", f"{esp_ice['n_lakes']} 冰湖（{esp_ice['n_obs']:,} 湖年）", f"冰湖 {esp_ice['beta']:+.4f}；联合 Δβ = {esp_int_all['diff_beta']:+.4f}", f"{fmt_p(esp_int_all['p_cr1'])} / {fmt_p(esp_int_all['p_wcb'])}"],
+            ["剔除威斯康星州冰湖及联合交互", f"{esp_ice_nowi['n_lakes']} 冰湖（{esp_ice_nowi['n_obs']:,} 湖年）", f"去威州 {esp_ice_nowi['beta']:+.4f}；联合 Δβ = {esp_int_nowi['diff_beta']:+.4f}", f"{fmt_p(esp_int_nowi['p_cr1'])} / {fmt_p(esp_int_nowi['p_wcb'])}"],
+            ["春季向夏末底氧延续斜率", f"暖湖（{ec_wm['n_lakes']}）vs. 温北冰湖（{ec_ice['n_lakes']}）", f"{ec_wm['beta']:+.3f} vs. {ec_ice['beta']:+.3f}（{co_rat['ratio']:.2f}×，95% CI {co_rat['boot_ci95'][0]:.2f}–{co_rat['boot_ci95'][1]:.2f}）", f"类内 ≤ 0.001；斜率差 {fmt_p(ec_int['p_wcb'])}"],
+            [f"__SUB__C. 温带高频剖面（{V['p1PhysLakes']} 湖）与弗吉尼亚深水层（≥ 5 m）源水 Mn/Fe（{n_rdx_hyp:,} 份样本，{rdx_dmin}–{rdx_dmax}）"],
+            ["融冰提前 10 天 vs. 5 天热浪", f"{V['p1PhysLakes']} 湖（{V['p1CastsPrimary']} 剖面；262 融冰湖年）", f"春底氧 {V['p1SpDoSlope']}；热浪 *T*~surf~ {V['p1HwTsurfSlope']} °C d^-1^", f"融冰 *P* = {V['p1SpDoP']}；TOST 0.00077"],
+            ["深水源水可溶 Mn 与 Fe（50 号站）", f"2 座水库（{n_rdx_hyp:,} 深度配对样本；291 独立水库日；{n_rdx_bin_days} 分箱日）", f"Mn > 0.05 (EPA)：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；> 0.08 (WHO)：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%", f"Fe > 0.30：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% → {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+        ],
+        [1.90, 1.58, 1.87, 1.20],
+        lang="zh",
+        font_size=7.1,
+    )
+    add_table_footnote(
+        doc,
+        "注：291 独立水库日为 FCR 与 BVR 深水观测的总不重复采样日数，416 分箱日为四个 DO 区间内水库日之和（同一采样日"
+        "不同深度可落入多个 DO 区间，不视为独立水库重复）；CR1 为按 1° × 1° 空间网格聚类的 Huber–White 标准误；WCB 为 "
+        "2,000 次双侧 Rademacher 野生聚类自助法；TOST 为 ±0.05 mg L^-1^ d^-1^ 双单侧等价检验；EPA 为美国环保署二级饮用水"
+        "感官基准（Mn 0.05 mg L^-1^、Fe 0.30 mg L^-1^）；WHO 为世界卫生组织 2022 年总锰暂定健康参考值（0.08 mg L^-1^）。"
+        "完整子集与生态旁证见补充表 4。",
+        lang="zh",
+    )
+
+    # ================= 结果 3 =================
+    add_section_heading(doc, "跨四大洲零率定垂向验证、呼吸敏感性与水库重金属暴露", lang="zh")
+    add_body_para(
+        doc,
+        f"我们在跨越四大洲的 {M['ctd_15sites_summary']['n_sites']} 个站点（合计 1,139 条垂向剖面）上，采用统一无雪基准"
+        f"参数（*r*~w,20~ = 0.02 mg L^-1^ d^-1^、外部营养级 *F*~sed~ 先验与站点海拔气压校正）检验模型的零单湖率定精度"
+        f"（**图 4a** 与 **补充表 3**）。站点包括 7 个欧洲湖泊（4 个瑞士山前湖与 3 个芬兰冰湖）、3 座弗吉尼亚水库"
+        f"（未人工增氧的 Beaverdam [BVR] 与 Carvins Cove [CCR]，以及夏季运行深水增氧装置的 Falling Creek [FCR]）、"
+        f"4 个新西兰南半球火山湖（Taupo、Okareka、Rotoma 与 Rotoiti）以及日本琵琶湖表层（1 m）和近底层"
+        f"（*z*~max~ = 72–91.5 m）剖面。全部 15 站均距 1,014 个热力学训练湖 ≥ "
+        f"{M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km；其中 13 个水体亦见于 588 湖经验面板、6 个纳入 "
+        f"397 湖库模拟队列（**补充表 7**）。15 站零率定水温中位 RMSE 为 {M['ctd_15sites_summary']['median_T_rmse_C']:.2f} °C，"
+        f"全剖面 DO 中位 RMSE 为 {M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} mg L^-1^（设为 *r*~w,20~ = 0 时"
+        f"降至 {M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^；14 个非增氧站分别为 "
+        f"{M['ctd_15sites_summary']['median_O2_rmse_unmanaged14_mgL']:.2f} 与 "
+        f"{M['ctd_15sites_summary'].get('median_O2_rmse_unmanaged14_rw00_mgL', 2.16):.2f} mg L^-1^）。浅型强换水水库的"
+        f"水温误差高于深水天然湖（BVR {ctd15.loc['bvr_va','T_rmse_gg']:.2f} °C、CCR {ctd15.loc['ccr_va','T_rmse_gg']:.2f} °C，"
+        f"对比陶波湖 {ctd15.loc['taupo_nz','T_rmse_gg']:.2f} °C、琵琶湖 {ctd15.loc['biwa_jp','T_rmse_gg']:.2f} °C）；"
+        f"在 207.5 m 深的贫营养图恩湖中，统一 *r*~w,20~ = 0.02 会过度消耗深水氧（DO RMSE "
+        f"{ctd15.loc['thun','O2_rmse_gg_cont']:.2f} mg L^-1^、偏差 {ctd15.loc['thun','O2_bias_gg_cont']:+.2f} mg L^-1^，"
+        f"切换 *r*~w,20~ = 0 后降至 2.40 mg L^-1^，叠加冰面雪盖后为 {ctd15.loc['thun','O2_rmse_gg_rw00_snow']:.2f} mg L^-1^；"
+        f"**图 4a** 菱形）。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"在半球因果约束（南半球预测因子限定于生态年 *Y* − 1 的 7–11 月）与深度匹配插值基准上，我们对非欧洲未增氧站点"
+        f"对比四类模型（**图 4b**；含人工增氧的 FCR 不纳入封闭水体对比）。在 *r*~w,20~ = 0.02 下，零率定连续运行的 "
+        f"GeoGate-Oxy（M1）在 {B4_C2['n_unmanaged_sites_total']} 站中的 {B4_C2['n_sites_m1_beats_m2']} 站优于春季 100% "
+        f"饱和重置（M2）——琵琶湖（M1 {B4_SITE['biwa_jp']['M1_rmse']:.2f} 对比 M2 {B4_SITE['biwa_jp']['M2_rmse']:.2f} "
+        f"mg L^-1^；偏差 {B4_SITE['biwa_jp']['M1_bias']:+.2f} 对比 {B4_SITE['biwa_jp']['M2_bias']:+.2f}）、Rotoiti 湖"
+        f"（{B4_SITE['rotoiti_nz']['M1_rmse']:.2f} 对比 {B4_SITE['rotoiti_nz']['M2_rmse']:.2f}）与陶波湖"
+        f"（{B4_SITE['taupo_nz']['M1_rmse']:.2f} 对比 {B4_SITE['taupo_nz']['M2_rmse']:.2f}），并在 BVR 与 M2 持平"
+        f"（{B4_SITE['bvr_va']['M1_rmse']:.2f} 对比 {B4_SITE['bvr_va']['M2_rmse']:.2f}）。但在汇总均值上，M2 在全部配对"
+        f"样本（*n* = {B4_C2['M1_Continuous']['n_lakeyears']} 湖年、{B4_C2['M1_Continuous']['n_sites']} 站：M1 RMSE "
+        f"{B4_C2['M1_Continuous']['rmse_mgL']:.2f}、偏差 {B4_C2['M1_Continuous']['bias_mgL']:+.2f}，对比 M2 RMSE "
+        f"{B4_C2['M2_SpringReset']['rmse_mgL']:.2f}、偏差 {B4_C2['M2_SpringReset']['bias_mgL']:+.2f}；站点聚类自助法 "
+        f"M2 − M1 95% CI [{B4_C2['site_cluster_boot_95ci'][0]:+.2f}, {B4_C2['site_cluster_boot_95ci'][1]:+.2f}]）与"
+        f"四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、{B4_C4['M1_Continuous']['n_sites']} 站："
+        f"M1 {B4_C4['M1_Continuous']['rmse_mgL']:.2f}、M2 {B4_C4['M2_SpringReset']['rmse_mgL']:.2f}、实测春季初始化 M3 "
+        f"{B4_C4['M3_ObsSpringInit']['rmse_mgL']:.2f}、站内留一年法回归 M4 {B4_C4['M4_RetrospectiveLOYO']['rmse_mgL']:.2f} "
+        f"mg L^-1^）中 RMSE 更低。该汇总差异主要源自极清澈贫营养 Rotoma 湖（*k*~d~ = 0.137 m^-1^；M1 RMSE "
+        f"{B4_SITE['rotoma_nz']['M1_rmse']:.2f}、偏差 {B4_SITE['rotoma_nz']['M1_bias']:+.2f}）中的误差抵消——在此处 M2 "
+        f"人为注氧（{B4_SITE['rotoma_nz']['M2_rmse']:.2f}）甚至低于实测春季初始化 M3（{B4_SITE['rotoma_nz']['M3_rmse']:.2f}）。"
+        f"令 *r*~w,20~ = 0 消除了 M1 的汇总负偏差（偏差 {_rw00_c2.get('bias_mgL', 0):+.2f} mg L^-1^、RMSE "
+        f"{_rw00_c2.get('rmse_mgL', 0):.2f}），同时暴露 M2 的 {_rw00_r2.get('bias_mgL', 0):+.2f} mg L^-1^ 高估偏差"
+        f"（RMSE {_rw00_r2.get('rmse_mgL', 0):.2f}；共同样本 M1 {B4_RW00.get('common4_M1_rw00', {}).get('rmse_mgL', 0):.2f} "
+        f"对比 M2 {B4_RW00.get('common4_M2_rw00', {}).get('rmse_mgL', 0):.2f}），亦反映出 Rotoma 湖残余通气不足"
+        f"（{B4_SITE['rotoma_nz'].get('M1_rw00_rmse', 0):.2f} 对比 {B4_SITE['rotoma_nz'].get('M2_rw00_rmse', 0):.2f}）"
+        f"而中营养琵琶湖更适合 *r*~w,20~ = 0.02（{B4_SITE['biwa_jp']['M1_rmse']:.2f} 对比 "
+        f"{B4_SITE['biwa_jp'].get('M1_rw00_rmse', 0):.2f}）。在全 397 湖库析因试验中（**补充表 7**），切换 *r*~w,20~ ∈ "
+        f"{{0, 0.02}} 对变暖氧库变化的中位绝对偏移为 {rw_med_abs:.2f} g m^-2^（最大 {rw_max_abs:.2f} g m^-2^；"
+        f"{rw_n_flips}/794 组发生超 0.1 g m^-2^ 符号翻转），两种呼吸设定下春季重置的结构性畸变均稳健存在（*F*~sed~ = −15 "
+        f"高寒氧库反转分别为 {_rws_alp15_00.get('o2_strict_sign_rev_pct', 0):.1f}% 与 "
+        f"{_rws_alp15_02.get('o2_strict_sign_rev_pct', 0):.1f}%，暖单次混合 ΔAnoxia 由 "
+        f"{_rws_wm15_00.get('d_anox_cont_med', 0):+.1f} 与 {_rws_wm15_02.get('d_anox_cont_med', 0):+.1f} 降至 "
+        f"{_rws_wm15_00.get('d_anox_rst_med', 0):+.1f} 与 {_rws_wm15_02.get('d_anox_rst_med', 0):+.1f} d yr^-1^；"
+        f"*F*~sed~ = −40 时则分别由 {_rws_wm40_00.get('d_anox_cont_med', 0):+.1f} 与 "
+        f"{_rws_wm40_02.get('d_anox_cont_med', 0):+.1f} 抬升至 {_rws_wm40_00.get('d_anox_rst_med', 0):+.1f} 与 "
+        f"{_rws_wm40_02.get('d_anox_rst_med', 0):+.1f} d yr^-1^）。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"为定量刻画深水脱氧与饮用水源地重金属暴露的关系，我们分析了 Falling Creek 与 Beaverdam 两座水库坝前深水"
+        f"监测站（50 号站）{rdx_dmin}–{rdx_dmax} 年间 {n_rdx_hyp:,} 份同日、同深度深水层（水深 ≥ 5 m；覆盖 291 个独立"
+        f"水库日）DO 与可溶重金属配对水样（**图 4c** 与 **补充表 4**；Carvins Cove 缺乏重叠期金属记录，全水深 *n* = "
+        f"{n_rdx_all:,} 统计一并列于补充表）。在中等溶氧区间（2.0–4.0 mg L^-1^），可溶 Mn 即已处于较高水平（中位 "
+        f"{rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} mg L^-1^，{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}% "
+        f"> 0.05 mg L^-1^），并在缺氧态（< 1 mg L^-1^）达到峰值：缺氧水样中位可溶 Mn（"
+        f"{rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} mg L^-1^）较富氧态（DO ≥ 4 mg L^-1^："
+        f"{rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} mg L^-1^）高 {mn_fold:.0f} 倍，超过美国环保署二级饮用水感官基准"
+        f"（0.05 mg L^-1^）的比例由 {rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 "
+        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（未增氧 BVR 由 "
+        f"{rdx_bvr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 {rdx_bvr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%；"
+        f"增氧调控 FCR 由 {rdx_fcr['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% 升至 "
+        f"{rdx_fcr['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%），超过 WHO 2022 年总锰暂定健康参考值（0.08 mg L^-1^）"
+        f"的比例由 {rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}% 升至 "
+        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%；同期可溶 Fe 超过 0.30 mg L^-1^ 的比例由 "
+        f"{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% 升至 {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"
+        f"（中位浓度 {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f} 至 {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f} mg L^-1^）。"
+        f"若仅保留实验室质控标志为 0 的无标记样本（*n* = 931 份、282 个水库日），缺氧超标率几乎不变甚至略高（Mn > 0.05 "
+        f"与 > 0.08 均为 99.5%，Fe > 0.30 为 75.3%）。这些坝前深水监测样代表未处理的水库源水而非出厂自来水，反映的是"
+        f"水源氧化还原暴露负荷而非供水达标判定。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"结合多季节实测光合有效辐射（PAR）剖面（**图 4d** 与 **扩展数据图 7**），在 7 个 PAR 观测站点中（5 站具深浅"
+        f"两层成对 PAR，Rotoiti 与陶波湖缺乏深层 PAR），以季节性 *k*~d~(*t*) 或双层随深 *k*~d~(*z*) 替代恒定年均 *k*~d~，"
+        f"在浑浊水库微调了水温模拟（BVR 水温 RMSE {par_kdz.loc['bvr_va','T_rmse_const']:.2f} 至 "
+        f"{par_kdz.loc['bvr_va','T_rmse_vertical_kdz']:.2f} °C；CCR {par_kdz.loc['ccr_va','T_rmse_const']:.2f} 至 "
+        f"{par_kdz.loc['ccr_va','T_rmse_vertical_kdz']:.2f} °C），而对全剖面 DO RMSE 改变甚微。在全球 "
+        f"{C['n_with_obs_seasonality']} 个具多季节 Landsat-8/9 影像的湖库上，以按月天数加权等均值季节 *k*~d~(*t*) 替代"
+        f"恒定年均 *k*~d~ 对单湖 ΔAnoxia 的调节幅度为 ±2–7 d yr^-1^（10%–90% 分位），但 GeoGate-Oxy 全球 ΔO~2,min~ 符号"
+        f"保持率达 {seas_sign_all270:.1f}%，Simstrat 原生时变光学接口在 {SS_SEAS['n_basins']} 个分层湖库中同样达 "
+        f"{SS_SEAS['sign_preservation_pct']:.1f}%（**扩展数据图 7** 与 **补充表 5**）。",
+        lang="zh",
+    )
+
     add_figure_block(
         doc,
         os.path.join(FIG_MAIN, "Main_Fig4_Vertical_Validation_Benchmarks.png"),
-        f"**图 4 | 跨四大洲 15 站点盲测验证、因果预测基准、深水（≥ 5 m）水库锰铁释放与条件性 PAR 光学诊断。** "
-        f"**a**，全部 {M['ctd_15sites_summary']['n_sites']} 个零率定验证站点在精确无雪生产参数 *r*~w20~ = 0.02 下的全水深 DO RMSE（按大洲着色，含 −30%/+40%［0.7×–1.4×］ "
-        f"底泥耗氧灵敏度误差线；空心菱形标注欧洲七湖 *r*~w20~ = 0 叠加积雪灵敏度）与水温 RMSE（灰柱；距 1,014 拟合集均 ≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km；琵琶湖按 "
-        f"1 m 与逐次实测 *z*~max~ = 72–91.5 m 评估；† 标注 HOx 人工曝气水库 FCR）。**b**，严格共同四模型条件性回顾样本（*N* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、"
-        f"{B4_C4['M1_Continuous']['n_sites']} 个非人工增氧站点；实心柱，标注 RMSE 与均值偏差）与全量非人工增氧 M1/M2 配对样本"
-        f"（*N* = {B4_C2['M1_Continuous']['n_lakeyears']} 湖年、{B4_C2['M1_Continuous']['n_sites']} 站点；斜线柱），区分零率定物理回顾模拟（M1–M3）"
-        f"与回顾性站内留一年回归（M4）。**c**，Falling Creek 与 Beaverdam 水库深水代理层（固定深度 ≥ 5 m，{rdx_dmin}–{rdx_dmax}，*N* = {n_rdx_hyp:,}）"
-        f"原水溶解态 Mn 与 Fe 超出美国 EPA 二级标准（0.05 与 0.30 mg L^-1^）及 WHO 2022 总锰暂行参考值（0.08 mg L^-1^）的比例。"
-        f"**d**，条件性回顾 PAR 光学诊断（恒定 *k*~d~、等均值季节 *k*~d~(*t*) 与双层 *k*~d~(*z*)；缺测站点明确标为 N/A）。",
+        f"**图 4 | 跨四大洲零率定垂向验证、夏末底氧因果基准、水库重金属暴露与光学诊断。** "
+        f"**a**，{M['ctd_15sites_summary']['n_sites']} 个零率定站点（总计 1,139 条剖面，含 8 个非欧洲站点 25,354 对实测 "
+        f"DO 深度与 236 条欧洲月度剖面；全部距 1,014 训练湖 ≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km）"
+        f"在统一 *r*~w,20~ = 0.02 mg L^-1^ d^-1^ 下的溶解氧 RMSE（彩色柱按大洲区分，黑色须线覆盖基准以及 0.7× 与 1.4× "
+        f"*F*~sed~ 端点，空心菱形表示欧洲站点 *r*~w,20~ = 0 加雪盖敏感性）与水温 RMSE（灰色柱）；琵琶湖按 1 m 与 72–91.5 m "
+        f"评估，星号标注未增氧水库，† 标注实施深水增氧的 FCR。"
+        f"**b**，半球因果约束下的深度匹配夏末底氧四模型基准，对比连续 GeoGate-Oxy（M1）、春季 100% 饱和重置（M2）、实测"
+        f"春季剖面初始化（M3）与站内留一年法回归（M4）在四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} "
+        f"湖年、{B4_C4['M1_Continuous']['n_sites']} 站，实心柱）与全部配对 M1/M2 样本（*n* = "
+        f"{B4_C2['M1_Continuous']['n_lakeyears']} 湖年、{B4_C2['M1_Continuous']['n_sites']} 站，斜线柱）中的 RMSE 与平均偏差。"
+        f"**c**，Falling Creek 与 Beaverdam 水库 50 号站 {rdx_dmin}–{rdx_dmax} 年间深水层（≥ 5 m，*n* = {n_rdx_hyp:,} 份"
+        f"深度配对样本，291 个独立水库日）在四个 DO 区间内原水可溶 Mn 超过 EPA 感官基准（0.05 mg L^-1^）与 WHO 2022 暂定"
+        f"参考值（0.08 mg L^-1^）以及可溶 Fe 超过 EPA 基准（0.30 mg L^-1^）的比例。"
+        f"**d**，7 个 PAR 站点（PAR 剖面数：BVR 58、FCR 93、CCR 10、Rotoiti 141、Taupo 43、Okareka 51、Rotoma 49）采用"
+        f"恒定年均 *k*~d~、实测等均值季节 *k*~d~(*t*) 与双层随深 *k*~d~(*z*) 的 DO 剖面 RMSE（N/A 表示缺乏深层 PAR 观测）。",
         lang="zh",
         width_in=6.55,
     )
 
-    # ================= 第四节：全球 397 湖库三引擎分配 =================
-    add_section_heading(doc, f"全球 {C['n_total']} 湖库三引擎热力学–湖冰与耦合溶解氧分配", lang="zh")
+    # ================= 结果 4 =================
+    add_section_heading(doc, "天然湖泊与水库的全球多引擎响应格局", lang="zh")
     add_body_para(
         doc,
-        f"为彻底消除默认光学占位符并拓展南半球及调节水库代表性，我们构建了 **{C['n_total']} 湖库全溯源光学队列**"
-        f"（{C['n_natural_lakes']} 个天然湖泊与 {C['n_grand_reservoirs']} 座 GRanD 水库；北半球 {n_nh}、南半球 {n_sh}；"
-        f"{pct_non_useu:.1f}% 位于欧美之外；零 `default_0.55` 占位符；49 个光学质控剔除湖泊完整归档；**附表 S1**）。基于 "
-        f"{OPT['n_cal_lakes']} 个实测率定湖泊的五折随机交叉验证表明，30 m USGS Landsat-8/9 C2-L2 50/50 岭回归与梯度提升树"
-        f"（Ridge + GBR）集成反演模型取得对数 *k*~d~ 预测决定系数 *R*^2^~pred~ = {r2_pred_opt:.3f}（Pearson *r*^2^ = "
-        f"{OPT['pearson_r2_log']:.3f}，对数 RMSE = {OPT['rmse_log']:.3f}，Spearman ρ = {opt_rho:.3f}，偏差 {OPT['bias_log']:+.4f}），"
-        f"精确非对称 10–90% 残差分位预测界在折外实现 {cov_opt:.1f}% 实证覆盖率（**扩展数据图 6b**）。所有湖库均采用原生逐日 "
-        f"NASA POWER MERRA-2/CERES 气象（2014–2023，前 2 年预热）运行于三套独立一维引擎：**GeoGate-Oxy**（FP64 守恒闭合残差 "
-        f"≤ {GGM['max_enthalpy_closure_resid_mjm2']:.2e} MJ m^-2^ 与 ≤ {GGM['max_o2_closure_resid_gm2']:.2e} g m^-2^；397/397 完整；"
-        f"**扩展数据图 8d**）、**Simstrat v3.05 + AED2**（核心 *F*~sed~ = −15 对比中 {EC['Simstrat_AED2']['n_basins_complete_wint15']}/397 "
-        f"完整；{EC['Simstrat_AED2']['core_missing_lake_scenario_pairs']} 个失败湖–情景组合透明建档）与 **GLM v3.05**（第三独立热力学–"
-        f"湖冰引擎；{EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397 全情景完整，{EC['GLM_ThermalIce']['actual_rows']:,}/"
-        f"{EC['GLM_ThermalIce']['expected_rows']:,} 湖年，2 个失败作业建档）。由于三套引擎保留各自原生长波与海拔气压公式，跨引擎"
-        f"收敛体现的是社区标准模型结构的一致性。",
+        f"为在不采用默认透明度占位值的条件下拓展全球覆盖，我们模拟了 {C['n_total']} 个外流湖库（{C['n_natural_lakes']} 个"
+        f"天然湖泊与 {C['n_grand_reservoirs']} 座 GRanD 水库；北半球 {n_nh}、南半球 {n_sh}，{pct_non_useu:.1f}% 位于欧美"
+        f"之外；**补充表 1**），预先剔除 49 个未通过光学质控的候选水体。30 m Landsat-8/9 Collection 2 Level-2 光学集成"
+        f"模型（岭回归与梯度提升等权集成）在 {OPT['n_cal_lakes']} 个实测湖泊上的五折折外验证达到预测对数 *R*^2^~pred~ = "
+        f"{r2_pred_opt:.3f}（Pearson *r*^2^ = {OPT['pearson_r2_log']:.3f}，对数 RMSE = {OPT['rmse_log']:.3f}，Spearman ρ = "
+        f"{opt_rho:.3f}，双侧 *P* = {fmt_p(opt_p)}，对数平均偏差 = {OPT['bias_log']:+.4f}），残差 10%–90% 分位区间在校准集"
+        f"上的覆盖率为 {cov_opt:.1f}%（**扩展数据图 6b**）。全部湖库统一以逐日 NASA POWER MERRA-2/CERES 气象再分析驱动"
+        f"（2014–2023 年，2 年预热、8 年评估），并在三套独立引擎中运行：GeoGate-Oxy（10 年闭合误差 ≤ "
+        f"{fmt_sci_rich(GGM['max_enthalpy_closure_resid_mjm2'], 2)} MJ m^-2^ 热焓、≤ "
+        f"{fmt_sci_rich(GGM['max_o2_closure_resid_gm2'], 2)} g m^-2^ O~2~，397/397 完成；**扩展数据图 8d**）、Simstrat "
+        f"v3.05 + AED2（基准对比 +4 °C *F*~sed~ = −15 完成 {EC['Simstrat_AED2']['n_basins_complete_wint15']}/397，共 "
+        f"{EC['Simstrat_AED2']['core_missing_lake_scenario_pairs']} 组未收敛）与 GLM v3.05（热力学–湖冰全情景 "
+        f"{EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397，2 组未收敛）。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"在匹配完整湖库上，三套引擎对冰冻圈门控冬春热力学响应高度一致（**图 5**、**扩展数据图 2** 与 **附表 S2**）。+4 °C "
-        f"冬春增温显著缩短高寒（GeoGate、Simstrat、GLM 分别缩短 {g_w15_ice['High_Alpine_Long_Ice']['med']:.1f}、"
-        f"{s_w15_ice['High_Alpine_Long_Ice']['med']:.1f}、{l_w_ice['High_Alpine_Long_Ice']['med']:.1f} d）、温带–北方"
-        f"（{g_w15_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f}、{s_w15_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f}、"
-        f"{l_w_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f} d）与寒带–北极（{g_w15_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f}、"
-        f"{s_w15_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f}、{l_w_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f} d）湖冰期"
-        f"（GeoGate 与 GLM 冰期变化 Spearman ρ = {IE['geogate_vs_glm_ice_spearman_r']:.3f}，*n* = {IE['geogate_vs_glm_matched_n']}）。"
-        f"在耦合溶解氧方面（*n* = {IE['geogate_vs_simstrat_matched_n']} 匹配湖库），`GeoGate-Oxy` 与 `Simstrat + AED2` 在冰冻圈门控双极"
-        f"格局上稳健收敛（Spearman ρ = **{IE['geogate_vs_simstrat_o2_spearman_r']:.3f}**，非微弱变化符号一致率 "
-        f"**{IE['geogate_vs_simstrat_sign_agree_nonneg_pct']:.1f}%**）：暖单次混合夏末氧库分别净降 "
-        f"**{g_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f}** 与 **{s_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f} g m^-2^**；"
-        f"*F*~sed~ = −40 下暖单次混合年缺氧扩张 **{g_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} / "
-        f"{s_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} d yr^-1^**，而寒带–北极与高寒收缩 "
-        f"**{g_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} / {s_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f}** 与 "
-        f"**{g_w40_an['High_Alpine_Long_Ice']['med']:+.1f} / {s_w40_an['High_Alpine_Long_Ice']['med']:+.1f} d yr^-1^**（**扩展数据图 3–4**）。",
+        f"在配对完成的湖库中，三套引擎在冬春季冰冻圈响应上高度一致（**图 5**、**扩展数据图 2** 与 **补充表 2**）。"
+        f"+4 °C 冬春季增暖下，GeoGate-Oxy、Simstrat 与 GLM 模拟的年冰期中位缩减量在高寒湖库分别为 "
+        f"{g_w15_ice['High_Alpine_Long_Ice']['med']:.1f}、{s_w15_ice['High_Alpine_Long_Ice']['med']:.1f} 与 "
+        f"{l_w_ice['High_Alpine_Long_Ice']['med']:.1f} d yr^-1^，温带–北方分别为 "
+        f"{g_w15_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f}、{s_w15_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f} 与 "
+        f"{l_w_ice['Temperate_Boreal_Seasonal_Ice']['med']:.1f} d yr^-1^，寒带–北极分别为 "
+        f"{g_w15_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f}、{s_w15_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f} 与 "
+        f"{l_w_ice['Arctic_Subarctic_Short_Isolation']['med']:.1f} d yr^-1^（GeoGate 对比 GLM Spearman ρ = "
+        f"{r_gg_glm_ice:.3f}，双侧 *P* = {fmt_p(p_gg_glm_ice)}，*n* = {len(idx_ice)}）。在耦合溶氧上（*n* = {len(idx_o2)} "
+        f"湖库），GeoGate-Oxy 与 Simstrat + AED2 呈现出一致的双极空间格局（Spearman ρ = {r_gg_ss_o2:.3f}，双侧 *P* = "
+        f"{fmt_p(p_gg_ss_o2)}；*F*~sed~ = −15 且 |ΔO~2,min~| ≥ 0.1 g m^-2^ 湖库符号一致 {n_sa_o2}/{n_den_o2}，即 "
+        f"{100.0*n_sa_o2/n_den_o2:.1f}%）：暖单次混合夏末最低氧库中位下降 {g_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f} "
+        f"g m^-2^（GeoGate，失氧超 0.1 g m^-2^ 占 {g_w15_o2['Marginal_Ice_Warm_Monomictic']['pct_loss_lt_m0p1']:.1f}%）与 "
+        f"{s_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f} g m^-2^（Simstrat，占 "
+        f"{s_w15_o2['Marginal_Ice_Warm_Monomictic']['pct_loss_lt_m0p1']:.1f}%）。在富营养 *F*~sed~ = −40 下，暖单次混合年缺氧"
+        f"延长 {g_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f}（GeoGate）与 "
+        f"{s_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} d yr^-1^（Simstrat），而寒带–北极缩短 "
+        f"{g_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} 与 "
+        f"{s_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} d yr^-1^，高寒缩短 "
+        f"{g_w40_an['High_Alpine_Long_Ice']['med']:+.1f} 与 {s_w40_an['High_Alpine_Long_Ice']['med']:+.1f} d yr^-1^"
+        f"（**扩展数据图 3 与 4**）。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"该双极空间格局在四类物理不确定性测试下稳健成立（**扩展数据图 6 与 9** 及 **附表 S5–S6**）：（1）2×2 积雪×海拔递减率析因"
-        f"试验（*F*~sed~ = −40）保持全部气候区响应符号（暖单次混合 {F2['snow0_lapse0_fs-40']['Marginal_Ice_Warm_Monomictic']['d_anox_med']:+.1f} → "
+        f"该双极分异在物理不确定性试验中保持稳健（**扩展数据图 6 与 9** 及 **补充表 5 与 6**）。全 {C['n_total']} 湖库"
+        f"叠加再分析积雪与 −0.0065 °C m^-1^ 海拔递减率后（*F*~sed~ = −40），各分型中位 ΔAnoxia 方向不变（暖单次混合 "
+        f"{F2['snow0_lapse0_fs-40']['Marginal_Ice_Warm_Monomictic']['d_anox_med']:+.1f} 至 "
         f"{F2['snow1_lapse1_fs-40']['Marginal_Ice_Warm_Monomictic']['d_anox_med']:+.1f} d yr^-1^；寒带–北极 "
-        f"{F2['snow0_lapse0_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f} → "
+        f"{F2['snow0_lapse0_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f} 至 "
         f"{F2['snow1_lapse1_fs-40']['Arctic_Subarctic_Short_Isolation']['d_anox_med']:+.1f} d yr^-1^；高寒 "
-        f"{F2['snow0_lapse0_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} → "
-        f"{F2['snow1_lapse1_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} d yr^-1^）；（2）精确非对称 80% 光学区间（*k*~d,p10~ 至 *k*~d,p90~）"
-        f"与修正后随实验湖底水深一致提取的 HydroLAKES 水深比例敏感性（*H*~max~ = 1.8*H̄* 至 2.8*H̄*）均保持暖单次混合缺氧扩张"
-        f"（光学 {UNC['kd_p10_clear']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} 至 "
-        f"{UNC['kd_p90_turbid']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} d yr^-1^；地形 "
+        f"{F2['snow0_lapse0_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} 至 "
+        f"{F2['snow1_lapse1_fs-40']['High_Alpine_Long_Ice']['d_anox_med']:+.1f} d yr^-1^）。传播非对称光学上下界"
+        f"（*k*~d,p10~ 至 *k*~d,p90~）与 HydroLAKES 最大水深比（1.8*H̄* 至 2.8*H̄*，按各自试验底深提取底层指标）后，"
+        f"暖单次混合缺氧扩张（光学 {UNC['kd_p10_clear']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} 至 "
+        f"{UNC['kd_p90_turbid']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f}；地形 "
         f"{UNC['bathy_Hratio_1p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} 至 "
-        f"{UNC['bathy_Hratio_2p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} d yr^-1^）与冷区收缩对比；（3）5×5 光学褐变×"
-        f"底泥耗氧响应面（**扩展数据图 9d**）刻画了褐变与富营养化抵消冰消通风增益的翻转边界。",
+        f"{UNC['bathy_Hratio_2p8']['Marginal_Ice_Warm_Monomictic']['d_anox_fs40_med']:+.1f} d yr^-1^）与高寒/寒带收缩格局"
+        f"依然成立（**扩展数据图 6c,d**）。在 5 × 5 光衰减–底泥耗氧响应面上（*k*~d~ = 0.25–1.50 m^-1^，*F*~sed~ = "
+        f"−15 至 −80；**扩展数据图 9d**），浑浊化与高有机耗氧逐步削弱冰湖的春季复氧红利。",
         lang="zh",
-        first_indent=True,
     )
 
-    # Main Fig 5: Exact 6 panels (a-f)
     add_figure_block(
         doc,
         os.path.join(FIG_MAIN, "Main_Fig5_Global_Thermal_Allocation.png"),
-        f"**图 5 | 全球 {C['n_total']} 湖库三引擎热力学–湖冰与双引擎耦合溶解氧分配（+4 °C 冬春增温）。** "
-        f"**a–c**，GeoGate-Oxy 全球分布图（圆形 = {C['n_natural_lakes']} 个天然湖泊；三角形 = {C['n_grand_reservoirs']} 座 GRanD 水库）："
-        f"**a**，湖冰期变化（ΔIce，d yr^-1^）；**b**，夏末最低深水氧库变化（ΔO~2,min~，*F*~sed~ = −15）；**c**，年缺氧天数变化"
-        f"（DO < 1 mg L^-1^，*F*~sed~ = −40）。**d**，GeoGate-Oxy 与 Simstrat v3.05 + AED2 耦合氧库收敛散点（*n* = "
-        f"{IE['geogate_vs_simstrat_matched_n']} 匹配湖库；Spearman ρ = {IE['geogate_vs_simstrat_o2_spearman_r']:.3f}，非微弱变化符号"
-        f"一致率 {IE['geogate_vs_simstrat_sign_agree_nonneg_pct']:.1f}%）。**e**，三套引擎（GeoGate-Oxy、Simstrat v3.05 与热力学–湖冰引擎 "
-        f"GLM v3.05）分气候区湖冰缩短中位数及 IQR。**f**，*F*~sed~ = −40 下各气候区水安全指标变化：Δ低氧（DO < 2）、Δ缺氧（DO < 1）及"
-        f"深水最大氧亏缺存量变化（ΔHODE，g O~2~ m^-2^）。",
+        f"**图 5 | +4 °C 冬春季增暖下的全球多引擎热力学–湖冰与溶解氧响应格局。** "
+        f"**a–c**，GeoGate-Oxy 全球罗宾逊投影（*n* = {C['n_total']}：{C['n_natural_lakes']} 天然湖为圆点，"
+        f"{C['n_grand_reservoirs']} GRanD 水库为三角），展示 **a**，年冰期变化（ΔIce，d yr^-1^）、**b**，夏末最低深水"
+        f"氧库变化（ΔO~2,min~，g m^-2^，*F*~sed~ = −15）与 **c**，年缺氧天数变化（DO < 1 mg L^-1^，d yr^-1^，*F*~sed~ = −40）。"
+        f"**d**，GeoGate-Oxy 与 Simstrat v3.05 + AED2 的 ΔO~2,min~ 配对比较（*n* = {len(idx_o2)} 湖库；虚线为 1:1 线；"
+        f"Spearman ρ = {r_gg_ss_o2:.3f}，双侧 *P* = {fmt_p(p_gg_ss_o2)}；在两引擎均满足 |ΔO~2,min~| ≥ 0.1 g m^-2^ 的 "
+        f"{n_den_o2} 湖库中符号一致 {n_sa_o2}/{n_den_o2}，即 {100.0*n_sa_o2/n_den_o2:.1f}%）。"
+        f"**e**，三套引擎各分型 ΔIce 中位数与四分位距（25%–75% 分位误差棒；各分型样本量 *n* = 105、46、91、155）。"
+        f"**f**，GeoGate-Oxy 在 *F*~sed~ = −40 下各分型低氧（< 2 mg L^-1^）与缺氧（< 1 mg L^-1^）天数变化中位数（同上"
+        f"分型样本量），标注夏末峰值低氧赤字库变化中位数（ΔHODE~stock~，g O~2~ m^-2^）。",
         lang="zh",
         width_in=6.55,
     )
 
-    # ================= 第五节：春季重置偏差、不放回配对水库、反事实历史与 2090s =================
-    add_section_heading(doc, "春季重置结构偏差、不放回配对水库、反事实历史与 2090–2099 条件轨迹", lang="zh")
+    # ================= 结果 5 =================
+    add_section_heading(doc, "从历史归因到未来情景中的春季溶氧重置结构性偏差", lang="zh")
     add_body_para(
         doc,
-        f"采用跨越理想化、历史与未来情景完全统一的生态年分层起始判定规则，我们在严格固定热力学轨迹下量化了春季 100% 饱和重置的"
-        f"结构偏差（**图 6a**、**扩展数据图 9a,b** 与 **表 2**）。同强迫分段对照与生产运行保持零比特误差一致（max|Δ*T*| = "
-        f"{GGM['same_forcing_control_max_dT_C']:.2e} °C，max|ΔO~2~| = {GGM['same_forcing_control_max_dO2_mgL']:.2e} mg L^-1^），"
-        f"全部重置实验保持零温度扰动（max|Δ*T*| = {GGM['reset_max_thermal_diff_C']:.2e} °C）。在 `strict`、`blended` 与 `inclusive` "
-        f"三种跨界网格模式下均显现双重物理失真：",
+        f"在所有理想化、历史与未来运行中采用统一的生态年春季分层起始判据，我们在保持水温轨迹不变的条件下定量分离了"
+        f"春季 100% 饱和溶氧重置的偏差（**图 6a**、**扩展数据图 9a,b** 与 **表 2**）。分段同强迫对照积分与连续积分在"
+        f"数值精度内一致（max|Δ*T*| = {fmt_sci_rich(GGM['same_forcing_control_max_dT_C'])} °C，max|ΔO~2~| = "
+        f"{fmt_sci_rich(GGM['same_forcing_control_max_dO2_mgL'])} mg L^-1^），重置运行保持相同温度场（max|Δ*T*| = "
+        f"{fmt_sci_rich(GGM['reset_max_thermal_diff_C'])} °C）。围绕固定几何深水参考深 *z*~ref~ = 0.55*H* 的三种跨层"
+        f"离散方案（严格、按层厚占比加权混合与包容模式）均呈现明显的气候带与情景依赖型偏差。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"第一，在季节性封冰湖泊中，春季饱和重置抹除冰消复氧增益：*F*~sed~ = −15 下引发 **{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%** "
-        f"高寒湖泊与 **{RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%** 温带–北方湖泊的"
-        f"**溶解氧库存严格符号反转**（氧库三类分歧率分别为 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_any_3cat_disagree_pct']:.1f}% 与 "
-        f"{RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_any_3cat_disagree_pct']:.1f}%；高寒 ΔAnoxia 中位数由连续 "
-        f"{RST['fs-15']['High_Alpine_Long_Ice']['cont_anox_med']:+.1f} 转为重置 {RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med']:+.1f} d yr^-1^；"
-        f"缺氧天数严格反转率单独列于 **附表 S6**）。第二，在冬季不完全翻转的暖单次混合湖库中，重置每年人工注入非物理深水氧"
-        f"（*F*~sed~ = −15 中位 +{art15_wm_med:.2f}、−40 为 +{art40_wm_med:.2f}、−80 为 +{art80_wm_med:.2f} g m^-2^ yr^-1^），"
-        f"将 *F*~sed~ = −15 下暖单次混合缺氧扩张由连续模拟的 **{RST['fs-15']['Marginal_Ice_Warm_Monomictic']['cont_anox_med']:+.1f} d yr^-1^** "
-        f"低估至 **{RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med']:+.1f} d yr^-1^**。40 湖多年度联运 "
-        f"Simstrat + AED2 交叉核验在重置与联运安慰剂间保持严格零温差（max|Δ*T*| = {SSR['max_dT_rst_vs_placebo_C']:.2e} °C；同时透明"
-        f"报告联运重启相对不中断运行存在中位 {SSR['med_dT_placebo_vs_unint_C']:.2f} °C 的求解器重启漂移），并在重启协议内复现暖单次混合"
-        f"缺氧抑制（*F*~sed~ = −40：**{SSR['warm_mono_fs40_placebo_dAnox_med']:+.1f}** 对照降至 **{SSR['warm_mono_fs40_reset_dAnox_med']:+.1f} d yr^-1^**；"
+        f"在季节性冰湖中，春季重置抹除了提前融冰带来的复氧增量：*F*~sed~ = −15 下导致 "
+        f"{RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 的高寒湖泊发生氧库符号反转"
+        f"（三分类分歧率 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_any_3cat_disagree_pct']:.1f}%；中位 ΔAnoxia 由 "
+        f"{RST['fs-15']['High_Alpine_Long_Ice']['cont_anox_med']:+.1f} 移至 "
+        f"{RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med']:+.1f} d yr^-1^，三模式区间 "
+        f"{min(RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_strict_med'], RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med'], RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_incl_med']):+.1f} "
+        f"至 {max(RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_strict_med'], RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med'], RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_incl_med']):+.1f} d yr^-1^），"
+        f"并使 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 的温带–北方湖泊"
+        f"符号反转（三分类分歧率 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_any_3cat_disagree_pct']:.1f}%；"
+        f"**补充表 6**）。在经历冬季不完全混合的暖单次混合湖库中，重置每年人为注入氧气（*F*~sed~ = −15、−40 与 −80 "
+        f"中位注氧 +{art15_wm_med:.2f}、+{art40_wm_med:.2f} 与 +{art80_wm_med:.2f} g m^-2^ yr^-1^）。在尚未触及季节"
+        f"缺氧上限的 *F*~sed~ = −15 下，人为注氧将暖单次混合 ΔAnoxia 增幅由 {RST['fs-15']['Marginal_Ice_Warm_Monomictic']['cont_anox_med']:+.1f} "
+        f"压低至 {RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med']:+.1f} d yr^-1^（三模式区间 "
+        f"{min(RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_strict_med'], RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med'], RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_incl_med']):+.1f} "
+        f"至 {max(RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_strict_med'], RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med'], RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_incl_med']):+.1f} d yr^-1^）；"
+        f"而在富营养 *F*~sed~ = −40 下（连续基准本身已逼近季节缺氧上限），重置大幅压低基准缺氧天数，反而使相对增暖增量由 "
+        f"{RST['fs-40']['Marginal_Ice_Warm_Monomictic']['cont_anox_med']:+.1f} 放大至 "
+        f"{RST['fs-40']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med']:+.1f} d yr^-1^。独立的 40 湖库串联 Simstrat "
+        f"+ AED2 检验确认串联重置与串联不改氧对照温度一致（max|Δ*T*| = {fmt_sci_rich(SSR['max_dT_rst_vs_placebo_C'])} °C；"
+        f"串联重启因内部求解状态重置相对不间断运行存在 {SSR['med_dT_placebo_vs_unint_C']:.2f} °C 中位温差，因此比较严格限定"
+        f"在串联对照框架内），并在该框架内呈现暖单次混合缺氧扩张受抑（*F*~sed~ = −40：对照 "
+        f"{SSR['warm_mono_fs40_placebo_dAnox_med']:+.1f} 对比重置 {SSR['warm_mono_fs40_reset_dAnox_med']:+.1f} d yr^-1^；"
         f"**扩展数据图 9b**）。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"为在不混淆水深、气候且杜绝天然对照组重复使用的前提下比较 GRanD 水库与天然湖泊，我们采用**最优 1:1 不放回二分图匹配**"
-        f"（`linear_sum_assignment`，约束同气候区、|ln(*H*~res~/*H*~nat~)| ≤ 0.40 且 |Δ*T*~win~| ≤ 3.0 °C），得到 "
-        f"**{MP['n_matched_pairs']} 对严格唯一配对**（{MP['n_unique_reservoirs']} 座独立水库配对 {MP['n_unique_natural_controls']} 个独立"
-        f"天然湖泊；**图 6b**）。在暖单次混合区（*n* = {mp_wm.get('n', 0)} 唯一对），配对水库与天然湖泊表现出相当的缺氧扩张"
-        f"（*F*~sed~ = −40 下 {mp_wm.get('res_d_anox_med', 0):+.1f} 对 {mp_wm.get('nat_d_anox_med', 0):+.1f} d yr^-1^，配对 Wilcoxon "
-        f"*P* = {fmt_p(mp_wm.get('wilcoxon_p_anox'))}；全样本 {MP['n_matched_pairs']} 对合并 *P* = {fmt_p(mp_all.get('wilcoxon_p_anox'))}），"
-        f"且水库浊度系统性更高（中位 *k*~d~ = {mp_wm.get('res_kd_med', 0):.2f} 对 {mp_wm.get('nat_kd_med', 0):.2f} m^-1^）。尽管我们"
-        f"分层的 97 座 GRanD 水库样本并非按人口加权的全球市政饮用水普查，其中 77 座（79.4%）坐落于不完全冬季翻转主导的暖单次混合带，"
-        f"凸显受调控水库对跨季氧气记忆失衡的高度暴露。",
+        f"在同一气候分型、水深（|ln(*H*~res~/*H*~nat~)| ≤ 0.40）和基准冬温（|Δ*T*~win~| ≤ 3.0 °C）下实施最优 1:1 不放回"
+        f"二分匹配，配对得到 {MP['n_matched_pairs']} 座 GRanD 水库与 {MP['n_unique_natural_controls']} 个独立天然湖泊"
+        f"（**图 6b**）。在暖单次混合分型内（*n* = {mp_wm.get('n', 0)} 对），配对水库与天然湖在增暖下的 ΔAnoxia 未检出"
+        f"统计学差异（*F*~sed~ = −40 中位 {mp_wm.get('res_d_anox_med', 0):+.1f} 对比 {mp_wm.get('nat_d_anox_med', 0):+.1f} "
+        f"d yr^-1^，双侧配对 Wilcoxon *P* = {fmt_p(mp_wm.get('wilcoxon_p_anox'))}；全部 {MP['n_matched_pairs']} 对合并 "
+        f"*P* = {fmt_p(mp_all.get('wilcoxon_p_anox'))}；温带–北方 *n* = {mp_tb.get('n', 0)} 对，{mp_tb.get('res_d_anox_med', 0):+.1f} "
+        f"对比 {mp_tb.get('nat_d_anox_med', 0):+.1f} d yr^-1^，*P* = {fmt_p(mp_tb.get('wilcoxon_p_anox'))}），尽管水库更为浑浊"
+        f"（中位 *k*~d~ = {mp_wm.get('res_kd_med', 0):.2f} 对比 {mp_wm.get('nat_kd_med', 0):.2f} m^-1^）。虽然无显著差异并"
+        f"不等同于严格等价（受配对样本量约束），但在本分层队列内，水库高度集中于暖单次混合气候带（97 座中占 77 座、"
+        f"79.4%）很可能是其整体模拟缺氧暴露偏高的主要来源（需注意队列按气候与光学分层，并非按供水人口加权）。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"最后，我们评估了模型导出的 ISIMIP3a 反事实历史对比（20crv3-ERA5 `obsclim` 减去趋势 `counterclim`，1984–2021）以及"
-        f"严格日历对齐、无闰年漂移的条件性 5-GCM CMIP6 轨迹（完整 2015–2099 年跨度，2090–2099 为完整 10 年年代际均值，球面 "
-        f"Haversine 供体映射中位距离 {CMIP.get('donor_mapping', {}).get('median_dist_km', 0.0):.0f} km；**图 6c,d** 与 **表 2**）。"
-        f"在固定光学与 *F*~sed~ = −15 条件下，2012–2021 年模拟反事实增温对比在连续运行中为暖单次混合湖库新增 "
-        f"**{hist15_wm_c['attr_dAnox_med']:+.1f} d yr^-1^**（均值 {hist15_wm_c['attr_dAnox_mean']:+.1f}）缺氧，而春季重置仅给出 "
-        f"**{hist15_wm_r['attr_dAnox_med']:+.1f} d yr^-1^**（均值 {hist15_wm_r['attr_dAnox_mean']:+.1f}；**图 6c**）；在 *F*~sed~ = −40 下，"
-        f"春季重置还将温带–北方模拟反事实对比由负（{hist_tb_c['attr_dAnox_med']:+.1f}）翻转为正（{hist_tb_r['attr_dAnox_med']:+.1f} d yr^-1^）。"
-        f"在固定基线光学与 *F*~sed~ = −40 的条件性 5-GCM CMIP6 轨迹中（**图 6d**），暖单次混合连续缺氧由 2020–2029 年的 "
-        f"{cmip245_wm_c['anox_2020_mean']:.1f} d yr^-1^ 增至 2090–2099 年的 **{cmip245_wm_c['anox_2090_mean']:.1f} d yr^-1^**"
-        f"（SSP2-4.5，中位增幅 {cmip245_wm_c['dAnox_2090_vs_2020_med']:+.1f}）和 **{cmip585_wm_c['anox_2090_mean']:.1f} d yr^-1^**"
-        f"（SSP5-8.5，中位增幅 {cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f}；峰值深水氧亏缺存量 ΔHODE = "
-        f"+{cmip585_wm_c['dHODE_stock_2090_vs_2020_med']:.2f} 对重置 +{cmip585_wm_r['dHODE_stock_2090_vs_2020_med']:.2f} g O~2~ m^-2^）。"
-        f"春季重置在整个世纪系统性低估暖单次混合绝对缺氧暴露达 **{cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.1f}–"
-        f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.1f} d yr^-1^**（SSP5-8.5 下 2090–2099 年仅达 "
-        f"{cmip585_wm_r['anox_2090_mean']:.1f} d yr^-1^，仍低于 2020–2029 年条件连续基线），而寒带–北极连续缺氧呈收缩趋势"
-        f"（{cmip585_arc_c['dAnox_2090_vs_2020_med']:+.1f} 对重置 {cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^）。",
+        f"春季重置同样扭曲历史反事实增暖归因（ISIMIP3a 实况减去除趋势反事实，1984–2021 年）与日历对齐的 5 模式 CMIP6 "
+        f"21 世纪轨迹（完整十年时段，固定基准透明度与 *F*~sed~ = −40；球面供体中位距离 "
+        f"{CMIP.get('donor_mapping', {}).get('median_dist_km', 0.0):.0f} km、最大 "
+        f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km；**图 6c,d** 与 **表 2**）。2012–2021 年"
+        f"（*F*~sed~ = −15），历史增暖在连续模拟中使暖单次混合缺氧中位增加 {hist15_wm_c['attr_dAnox_med']:+.1f} d yr^-1^"
+        f"（均值 {hist15_wm_c['attr_dAnox_mean']:+.1f}），重置下仅 {hist15_wm_r['attr_dAnox_med']:+.1f} d yr^-1^（均值 "
+        f"{hist15_wm_r['attr_dAnox_mean']:+.1f}；**图 6c**）；*F*~sed~ = −40 下，连续模拟中寒带–北极"
+        f"（{hist_arc_c['attr_dAnox_med']:+.1f}）与温带–北方（{hist_tb_c['attr_dAnox_med']:+.1f} d yr^-1^）缺氧收缩，而"
+        f"重置反转了温带–北方方向（{hist_tb_r['attr_dAnox_med']:+.1f}）并放大了暖单次混合增幅（{hist_wm_c['attr_dAnox_med']:+.1f} "
+        f"至 {hist_wm_r['attr_dAnox_med']:+.1f} d yr^-1^）。条件性 5 模式 CMIP6 未来情景下（**图 6d**），连续模拟的暖单次混合"
+        f"年均缺氧在 SSP2-4.5 下由 2020–2029 年的 {cmip245_wm_c['anox_2020_mean']:.1f} d yr^-1^ 增至 2090–2099 年的 "
+        f"{cmip245_wm_c['anox_2090_mean']:.1f} d yr^-1^（中位增量 {cmip245_wm_c['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^），"
+        f"在 SSP5-8.5 下由 {cmip585_wm_c['anox_2020_mean']:.1f} d yr^-1^ 增至 {cmip585_wm_c['anox_2090_mean']:.1f} d yr^-1^"
+        f"（中位增量 {cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f} 对比重置 {cmip585_wm_r['dAnox_2090_vs_2020_med']:+.1f} "
+        f"d yr^-1^；ΔHODE~stock~ = +{cmip585_wm_c['dHODE_stock_2090_vs_2020_med']:.2f} 对比重置 "
+        f"+{cmip585_wm_r['dHODE_stock_2090_vs_2020_med']:.2f} g O~2~ m^-2^）。在 21 世纪每一个十年中，春季重置均将暖单次混合"
+        f"绝对缺氧暴露低估 {cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.1f}–"
+        f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.1f} d yr^-1^——连 2090–2099 年 SSP5-8.5 重置"
+        f"均值（{cmip585_wm_r['anox_2090_mean']:.1f} d yr^-1^）仍低于 2020–2029 年连续基准；同期连续模拟寒带–北极缺氧则"
+        f"呈下降（{cmip585_arc_c['dAnox_2090_vs_2020_med']:+.1f} 对比重置 {cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f} d yr^-1^）。",
         lang="zh",
-        first_indent=True,
     )
 
-    # Main Fig 6: Exact 4 panels (a-d)
     add_figure_block(
         doc,
         os.path.join(FIG_MAIN, "Main_Fig6_Global_Oxygen_SignFlip_Synthesis.png"),
-        f"**图 6 | 春季重置结构偏差、不放回 1:1 配对水库、反事实历史对比与 2090–2099 条件性轨迹。** "
-        f"**a**，全部 {C['n_total']} 湖库在 *F*~sed~ = −15 下的连续跨季模拟与春季 100% 重置对比（黑色竖线覆盖 `strict`、`blended`、"
-        f"`inclusive` 三种离散模式；标注展示严格氧库符号反转率与氧库三类分歧率，max|Δ*T*| = 0.000 °C）。**b**，最优 1:1 不放回匹配的 "
-        f"GRanD 水库与天然湖泊缺氧变化对比（*n* = {MP['n_matched_pairs']} 唯一对，*F*~sed~ = −40）。**c**，38 年 ISIMIP3a 反事实模拟对比"
-        f"（1984–2021 `obsclim` 减 `counterclim`，*F*~sed~ = −15，5 年滑动平均）对比连续（实线）与春季重置（虚线）轨迹。**d**，严格日历"
-        f"对齐的完整 10 年期（2020–2029 至 2090–2099）5-GCM CMIP6 条件性轨迹（SSP2-4.5 与 SSP5-8.5，固定基线光学与 *F*~sed~ = −40；"
-        f"阴影为 5-GCM 极值包络）。",
+        f"**图 6 | 春季溶氧重置结构性偏差、水库–天然湖配对暴露度、历史归因与 21 世纪轨迹。** "
+        f"**a**，{C['n_total']} 湖库在 *F*~sed~ = −15 下连续延续（蓝色）与强制春季 100% 饱和重置（朱红，层厚加权混合模式）"
+        f"的增暖 ΔAnoxia 中位数对比（水温轨迹相同，max|Δ*T*| = 0 °C）；黑色竖线覆盖严格、混合与包容三种跨层方案，"
+        f"标注氧库符号反转率与三分类分歧率。"
+        f"**b**，同气候分型、水深与冬温下的 1:1 不放回 GRanD 水库与天然湖配对（共 {MP['n_matched_pairs']} 对；图示 "
+        f"*F*~sed~ = −40 下 {mp_tb.get('n', 0)} 对温带–北方 [双侧配对 Wilcoxon *P* = {fmt_p(mp_tb.get('wilcoxon_p_anox'))}] "
+        f"与 {mp_wm.get('n', 0)} 对暖单次混合 [*P* = {fmt_p(mp_wm.get('wilcoxon_p_anox'))}]），标注中位 ΔAnoxia 与中位 *k*~d~。"
+        f"**c**，1984–2021 年历史人为增暖对年缺氧天数的影响（ISIMIP3a 实况减反事实，5 年平滑，*F*~sed~ = −15），对比连续"
+        f"（实线）与重置（虚线），浅色细线为逐年均值。"
+        f"**d**，条件性 5 模式 CMIP6 每十年平均缺氧天数（2020–2029 至 2090–2099 年完整十年，155 个暖单次混合湖库 × 5 GCM，"
+        f"固定基准透明度与 *F*~sed~ = −40），对比 SSP2-4.5（蓝）与 SSP5-8.5（朱红）下的连续（实心圆点及模式极值阴影）"
+        f"与重置（虚线方块）。",
         lang="zh",
         width_in=6.55,
     )
 
-    # Main Table 2
     add_pub_table(
         doc,
-        f"**表 2 | 全球 {C['n_total']} 湖库多引擎响应、三模式春季重置偏差、反事实 ISIMIP3a 与条件性 2090–2099 预估汇总。**",
-        ["气候区（总计 / 水库）", "双引擎 ΔO~2,min~ (−15) 与 ΔAnox (−40)", "春季重置（*F*~sed~=−15；氧库反转）", "ISIMIP3a (2012–21) 与 SSP5-8.5 (2090s)"],
+        f"**表 2 | 全球 {C['n_total']} 湖库多引擎溶氧响应、春季重置偏差、历史反事实归因与 2090–2099 年轨迹分型汇总。**",
+        ["气候分型（总湖数 / 水库数）", "双引擎 ΔO~2,min~ (−15) 与 ΔAnox (−40)", "春季重置（*F*~sed~ = −15；氧库反转）", "ISIMIP3a (2012–21) 与 SSP5-8.5 (2090s)"],
         [
             [
-                f"寒带–北极 ({C['by_regime']['Arctic_Subarctic_Short_Isolation']} / {int(coh[coh['regime']=='Arctic_Subarctic_Short_Isolation']['is_reservoir'].sum())})",
-                f"O~2~ {g_w15_o2['Arctic_Subarctic_Short_Isolation']['med']:+.2f} / {s_w15_o2['Arctic_Subarctic_Short_Isolation']['med']:+.2f}；Anox {g_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} / {s_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} d",
-                f"连续 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['rst_anox_blended_med']:+.1f} d；氧反转 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['o2_inv_strict_sign_reversal_pct']:.1f}%",
-                f"反事实 {hist_arc_c['attr_dAnox_med']:+.1f}（置 {hist_arc_r['attr_dAnox_med']:+.1f}）；2090s {cmip585_arc_c['dAnox_2090_vs_2020_med']:+.1f}（置 {cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f}）d",
+                f"寒带–北极（{C['by_regime']['Arctic_Subarctic_Short_Isolation']} / {int(coh[coh['regime']=='Arctic_Subarctic_Short_Isolation']['is_reservoir'].sum())}）",
+                f"O~2~ {g_w15_o2['Arctic_Subarctic_Short_Isolation']['med']:+.2f} / {s_w15_o2['Arctic_Subarctic_Short_Isolation']['med']:+.2f}；缺氧 {g_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} / {s_w40_an['Arctic_Subarctic_Short_Isolation']['med']:+.1f} d",
+                f"连续 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['rst_anox_blended_med']:+.1f} d；反转 {RST['fs-15']['Arctic_Subarctic_Short_Isolation']['o2_inv_strict_sign_reversal_pct']:.1f}%",
+                f"历史 {hist_arc_c['attr_dAnox_med']:+.1f}（重置 {hist_arc_r['attr_dAnox_med']:+.1f}）；2090s {cmip585_arc_c['dAnox_2090_vs_2020_med']:+.1f}（重置 {cmip585_arc_r['dAnox_2090_vs_2020_med']:+.1f}）d",
             ],
             [
-                f"高寒 ({C['by_regime']['High_Alpine_Long_Ice']} / {int(coh[coh['regime']=='High_Alpine_Long_Ice']['is_reservoir'].sum())})",
-                f"O~2~ {g_w15_o2['High_Alpine_Long_Ice']['med']:+.2f} / {s_w15_o2['High_Alpine_Long_Ice']['med']:+.2f}；Anox {g_w40_an['High_Alpine_Long_Ice']['med']:+.1f} / {s_w40_an['High_Alpine_Long_Ice']['med']:+.1f} d",
-                f"连续 {RST['fs-15']['High_Alpine_Long_Ice']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med']:+.1f} d；**氧反转 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%**",
-                f"反事实 {HIST['continuous']['High_Alpine_Long_Ice']['attr_dAnox_med']:+.1f}（置 {HIST['spring_reset']['High_Alpine_Long_Ice']['attr_dAnox_med']:+.1f}）；2090s {CMIP['ssp585']['continuous']['High_Alpine_Long_Ice']['dAnox_2090_vs_2020_med']:+.1f} d",
+                f"高寒长冰期（{C['by_regime']['High_Alpine_Long_Ice']} / {int(coh[coh['regime']=='High_Alpine_Long_Ice']['is_reservoir'].sum())}）",
+                f"O~2~ {g_w15_o2['High_Alpine_Long_Ice']['med']:+.2f} / {s_w15_o2['High_Alpine_Long_Ice']['med']:+.2f}；缺氧 {g_w40_an['High_Alpine_Long_Ice']['med']:+.1f} / {s_w40_an['High_Alpine_Long_Ice']['med']:+.1f} d",
+                f"连续 {RST['fs-15']['High_Alpine_Long_Ice']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['High_Alpine_Long_Ice']['rst_anox_blended_med']:+.1f} d；反转 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%",
+                f"历史 {HIST['fs-40']['continuous']['High_Alpine_Long_Ice']['attr_dAnox_med']:+.1f}（重置 {HIST['fs-40']['spring_reset']['High_Alpine_Long_Ice']['attr_dAnox_med']:+.1f}）；2090s {CMIP['ssp585']['continuous']['High_Alpine_Long_Ice']['dAnox_2090_vs_2020_med']:+.1f} d",
             ],
             [
-                f"温带–北方 ({C['by_regime']['Temperate_Boreal_Seasonal_Ice']} / {int(coh[coh['regime']=='Temperate_Boreal_Seasonal_Ice']['is_reservoir'].sum())})",
-                f"O~2~ {g_w15_o2['Temperate_Boreal_Seasonal_Ice']['med']:+.2f} / {s_w15_o2['Temperate_Boreal_Seasonal_Ice']['med']:+.2f}；Anox {g_w40_an['Temperate_Boreal_Seasonal_Ice']['med']:+.1f} / {s_w40_an['Temperate_Boreal_Seasonal_Ice']['med']:+.1f} d",
-                f"连续 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['rst_anox_blended_med']:+.1f} d；**氧反转 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%**",
-                f"反事实 {HIST['continuous']['Temperate_Boreal_Seasonal_Ice']['attr_dAnox_med']:+.1f}（置 {HIST['spring_reset']['Temperate_Boreal_Seasonal_Ice']['attr_dAnox_med']:+.1f}）；2090s {CMIP['ssp585']['continuous']['Temperate_Boreal_Seasonal_Ice']['dAnox_2090_vs_2020_med']:+.1f} d",
+                f"温带–北方（{C['by_regime']['Temperate_Boreal_Seasonal_Ice']} / {int(coh[coh['regime']=='Temperate_Boreal_Seasonal_Ice']['is_reservoir'].sum())}）",
+                f"O~2~ {g_w15_o2['Temperate_Boreal_Seasonal_Ice']['med']:+.2f} / {s_w15_o2['Temperate_Boreal_Seasonal_Ice']['med']:+.2f}；缺氧 {g_w40_an['Temperate_Boreal_Seasonal_Ice']['med']:+.1f} / {s_w40_an['Temperate_Boreal_Seasonal_Ice']['med']:+.1f} d",
+                f"连续 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['rst_anox_blended_med']:+.1f} d；反转 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}%",
+                f"历史 {HIST['fs-40']['continuous']['Temperate_Boreal_Seasonal_Ice']['attr_dAnox_med']:+.1f}（重置 {HIST['fs-40']['spring_reset']['Temperate_Boreal_Seasonal_Ice']['attr_dAnox_med']:+.1f}）；2090s {CMIP['ssp585']['continuous']['Temperate_Boreal_Seasonal_Ice']['dAnox_2090_vs_2020_med']:+.1f} d",
             ],
             [
-                f"暖单次混合 ({C['by_regime']['Marginal_Ice_Warm_Monomictic']} / {int(coh[coh['regime']=='Marginal_Ice_Warm_Monomictic']['is_reservoir'].sum())})",
-                f"O~2~ **{g_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f} / {s_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f}**；Anox **{g_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} / {s_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} d**",
-                f"连续 **{RST['fs-15']['Marginal_Ice_Warm_Monomictic']['cont_anox_med']:+.1f}** → 重置 **{RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med']:+.1f} d**（注氧 +{art15_wm_med:.2f}）",
-                f"反事实 **{hist_wm_c['attr_dAnox_med']:+.1f}**（置 {hist_wm_r['attr_dAnox_med']:+.1f}）；2090s **{cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f}**（置 {cmip585_wm_r['dAnox_2090_vs_2020_med']:+.1f}）d",
+                f"暖单次混合（{C['by_regime']['Marginal_Ice_Warm_Monomictic']} / {int(coh[coh['regime']=='Marginal_Ice_Warm_Monomictic']['is_reservoir'].sum())}）",
+                f"O~2~ {g_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f} / {s_w15_o2['Marginal_Ice_Warm_Monomictic']['med']:+.2f}；缺氧 {g_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} / {s_w40_an['Marginal_Ice_Warm_Monomictic']['med']:+.1f} d",
+                f"连续 {RST['fs-15']['Marginal_Ice_Warm_Monomictic']['cont_anox_med']:+.1f} → 重置 {RST['fs-15']['Marginal_Ice_Warm_Monomictic']['rst_anox_blended_med']:+.1f} d（+{art15_wm_med:.2f} g m^-2^ 注氧）",
+                f"历史 {hist_wm_c['attr_dAnox_med']:+.1f}（重置 {hist_wm_r['attr_dAnox_med']:+.1f}）；2090s {cmip585_wm_c['dAnox_2090_vs_2020_med']:+.1f}（重置 {cmip585_wm_r['dAnox_2090_vs_2020_med']:+.1f}）d",
             ],
         ],
         [1.45, 1.80, 1.75, 1.55],
         lang="zh",
-        font_size=7.2,
+        font_size=7.1,
+    )
+    add_table_footnote(
+        doc,
+        "注：双引擎列依次报告 +4 °C 冬春增暖下 GeoGate-Oxy / Simstrat + AED2 的分型中位数（ΔO~2,min~ 单位 g m^-2^，"
+        "*F*~sed~ = −15；ΔAnox 单位 d yr^-1^，*F*~sed~ = −40）。春季重置列对比 *F*~sed~ = −15 下连续与层厚混合模式春季 "
+        "100% 饱和重置的 ΔAnox 中位数、氧库符号反转比例及中位人为春季注氧量。末列（*F*~sed~ = −40）中，“历史”为 ISIMIP3a "
+        "2012–2021 年实况减去反事实的 ΔAnox 中位数，“2090s”为 5 模式 SSP5-8.5 2090–2099 年相对于 2020–2029 年的 ΔAnox 中位数。",
+        lang="zh",
     )
 
     # ================= 讨论 =================
-    add_section_heading(doc, "对供水安全管理与全球湖泊模拟的启示", lang="zh")
+    add_section_heading(doc, "对水资源管理与全球湖泊模拟的启示", lang="zh")
     add_body_para(
         doc,
-        f"本研究的全局去重实证与多引擎结构干预实验提出三项直接启示。第一，**冬末早春翻转监测有望为深水水库管理提供潜在的数月诊断"
-        f"预警窗口（尚待前瞻性业务预报验证）**：春季底氧异常显著传递至夏末，且深水缺氧（< 1 mg L^-1^）伴随 {rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}% "
-        f"溶解态 Mn（> 0.05 mg L^-1^ EPA 感官标准；> 0.08 mg L^-1^ WHO 参考值达 {rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）"
-        f"与 {rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}% 溶解态 Fe（> 0.30 mg L^-1^）原水超标，因此早春不完全翻转信号可提前"
-        f"指导深水人工增氧、分层取水口切换与氧化剂储备。",
+        f"冬季翻转、夏季耗氧与源水重金属浓度之间的耦合为饮用水库监测提供了提前数月的诊断线索。鉴于暖单次混合水域春季"
+        f"底氧异常会延续至夏末，且在弗吉尼亚两座水库实测缺氧水样中可溶 Mn 超过 EPA 感官基准（0.05 mg L^-1^）的比例达 "
+        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（超 WHO 0.08 mg L^-1^ 参考值占 "
+        f"{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）、可溶 Fe 超过 0.30 mg L^-1^ 的比例达 "
+        f"{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%，冬末春初的垂向剖面观测有望在盛夏分层高峰前提供早期风险"
+        f"识别。向业务化预报转化仍需结合具体水库的取水口水力学、取水高程及水厂工艺数据进行本地校验；在此基础上，早春捕捉"
+        f"冬季不完全翻转信号有助于供水管理部门提前统筹深水增氧与氧化除锰准备。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        f"第二，**全球湖泊生物地球化学评估亟需以全年连续跨季模拟取代年度春季饱和重置**。强制春季饱和不仅大幅放大非人工增氧"
-        f"验证站点上的乐观偏差（{B4_C2['M2_SpringReset']['bias_mgL']:+.2f} 对 {B4_C2['M1_Continuous']['bias_mgL']:+.2f} mg L^-1^），"
-        f"还反转 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 高寒与 "
-        f"{RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 温带–北方湖泊的氧库增温响应符号，"
-        f"并向不完全翻转的暖单次混合湖库每年注入 +{art15_wm_med:.2f} 至 +{art80_wm_med:.2f} g m^-2^ yr^-1^ 非物理氧气。"
-        f"第三，**在季节性封冰过渡带，流域营养盐与溶解性有机碳减排仍是守住深水氧韧性的决定性抓手**。",
+        f"对全球湖泊生物地球化学与地球系统建模而言，受控试验表明不宜在春季分层起始时将深水溶解氧强制重置为饱和值。"
+        f"即使水温演变完全相同，强制重置仍会向经历暖冬不完全混合的暖单次混合湖库每年人为注入 +{art15_wm_med:.2f} 至 "
+        f"+{art80_wm_med:.2f} g m^-2^ yr^-1^ 氧气，在整个 21 世纪将绝对缺氧暴露低估 "
+        f"{cmip585_wm_c['anox_2090_mean']-cmip585_wm_r['anox_2090_mean']:.0f}–"
+        f"{cmip245_wm_c['anox_2020_mean']-cmip245_wm_r['anox_2020_mean']:.0f} d yr^-1^（同时在高底泥耗氧情景下可能放大"
+        f"相对增暖增量），并使 {RST['fs-15']['High_Alpine_Long_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 的高寒湖泊"
+        f"和 {RST['fs-15']['Temperate_Boreal_Seasonal_Ice']['o2_inv_strict_sign_reversal_pct']:.1f}% 的温带–北方湖泊变暖"
+        f"方向反转。在提前融冰与分层延长竞争的过渡带季节冰湖中，流域营养盐与陆源溶解性有机碳输入管理"
+        f"{rm.cite('monteith2007','williamson2015')}仍具决定性作用：褐变与高底泥耗氧会迅速抵消短冰期带来的春季复氧增益。",
         lang="zh",
-        first_indent=True,
     )
     add_body_para(
         doc,
-        "本研究同时界定清晰边界：二十一世纪 5-GCM CMIP6 轨迹属于固定基线光学与底泥耗氧的**条件性物理气候预估**；在浅水或"
-        "短滞留时间水库（如 BVR 与 CCR）开展站点级供水预测，还需进一步耦合入出流水力调度与动态流域营养盐模型。此外，将深水"
-        "氧化还原与冬季翻转同步观测拓展至亚热带与全球南方饮用水库，是未来水安全监测体系建设的重要方向。",
+        f"若干边界条件限定了结论的外推范围。21 世纪 CMIP6 模拟在固定基准透明度与预设底泥耗氧下运行，代表的是条件性"
+        f"气候–物理轨迹而非全耦合流域生态预测；遥远南半球湖库距最近供体气候格点可达 "
+        f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.0f} km，零率定一维物理模型在 Beaverdam 与 Carvins "
+        f"Cove 等浅型强换水水库中因未刻画显式入流–出流水力学仍存在较大水温误差。在观测端，长期深水 DO 档案仍高度集中"
+        f"于北美与欧洲（占 {n_emp_sum} 湖经验面板的 {pct_emp_naeu:.1f}%），成对 Mn/Fe 数据仅来自两座弗吉尼亚水库，且零率定"
+        f"连续模拟在汇总 RMSE 上并未在所有站点一致优于重置（在极清澈贫营养湖存在呼吸误差抵消）。在亚热带、干旱区及全球"
+        f"南方水库加强冬季翻转与深水氧化还原同步监测，仍是未来关键工作。",
         lang="zh",
-        first_indent=True,
     )
 
-    # ================= 方法 =================
+    # ================= 方法（与求解器逐行对齐） =================
     add_section_heading(doc, "方法", lang="zh", page_break=True)
 
-    add_section_heading(doc, f"全局去重 {n_emp_sum} 湖实证档案与深水（≥ 5 m）水库锰铁观测", lang="zh", level=2)
+    add_section_heading(doc, "跨观测网经验数据统一与空间聚类推断", lang="zh", level=2)
     add_body_para(
         doc,
-        f"整合 NTL-LTER、US EPA/USGS/L1、芬兰 SYKE、瑞士 Eawag/Datalakes、新西兰 LERNZdb、日本琵琶湖 LTER、弗吉尼亚水库 EDI "
-        f"及 Lewis 等人^10^ 多年代际温氧剖面。通过全库两两身份与空间去重（< 1.0 km、30 km 内标准化湖名或 HydroLAKES 正 ID 一致，"
-        f"或 25 km 内 ≥ 5 年相同 DO 序列）剔除 {n_drop_nat} 个跨库重复（含多站点陶波湖）、{n_drop_lew} 个 Lewis 内部重复及 "
-        f"{n_drop_nat_int} 个原生网多站点重复，得到 {n_emp_sum} 个严格唯一湖泊（{n_emp_ly:,} 夏季湖年，最小间距 {min_emp_sep:.2f} km；"
-        f"`data/v6_global_dedup_empirical_summer_panel.csv`）及覆盖 {n_emp_spr} 个非瑞士湖泊的 {n_emp_casts:,} 条春季剖面"
-        f"（`data/v6_global_spring_ventilation_panel.csv`）。南半球 Lewis 记录按精确 6 个日历月回退（`DateOffset(months=6)`），"
-        f"确保南半球冬季（6–8 月 *Y*−1）与春季（9–11 月 *Y*−1）严格早于夏季（Lewis 12–2 月；北半球冬 12–2 月、春 3–5 月、夏 6–8 月；"
-        f"原生网移位第 196–273 天）；原生网夏末均值由原生逐次剖面直接重算（`data/v6_native_rawcast_summer_means.csv`）以与 Lewis 均值口径严格一致。固定效应模型"
-        f"按 1° × 1° 空间网格聚类，同步计算 CR1 标准误、2,000 次 Rademacher WCB *P* 值、联合聚类交互项、剔除瑞士与剔除威斯康星"
-        f"全州敏感性及跨季记忆比值聚类自助法 95% 置信区间（`data/v6_global_spring_to_summer_carryover_panel.csv`）。原水锰铁分析"
-        f"采用 Falling Creek（HOx）与 Beaverdam（非人工增氧）两座水库（EDI `edi.200`/`edi.454`/`edi.202`；{rdx_dmin}–{rdx_dmax}）"
-        f"同日 1 m 取整深度配对数据（主分析深水 ≥ 5 m，*N* = {n_rdx_hyp:,}；全水深 *N* = {n_rdx_all:,}），明确区分美国 EPA 二级感官"
-        f"阈值（Mn 0.05、Fe 0.30 mg L^-1^）与 WHO 2022 总锰暂行参考值（0.08 mg L^-1^）。",
+        f"多年垂向水温与溶解氧剖面汇集自 NTL-LTER、美国 EPA/USGS、芬兰 SYKE Hertta/Vesla、瑞士 Eawag/Datalakes、"
+        f"新西兰 LERNZdb、日本琵琶湖 LTER、弗吉尼亚水库 LTREB 及 Lewis 等{rm.cite('lewis2025')}。成对去重将间距 < 1.0 km、"
+        f"30 km 内共享标准化水体名或正值 HydroLAKES 编号，或 25 km 内存在 ≥ 5 个相同年际底氧记录的站点合并，共剔除 "
+        f"{n_drop_nat} 处跨库重叠（含陶波湖）、{n_drop_lew} 处 Lewis 内部重复与 {n_drop_nat_int} 处芬兰多站重复，保留 "
+        f"≥ 5 个生态湖年的 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小间距 {min_emp_sep:.2f} km）及 {n_emp_spr} 个"
+        f"非瑞士湖泊的 {n_emp_casts:,} 条春季剖面。对 Lewis 等数据库中前移 6 个月的南半球日期采用 6 个自然月偏移量还原，"
+        f"使前期南半球冬季（*Y* − 1 年 6–8 月）与春季（*Y* − 1 年 9–11 月；全部 294 条春季剖面）位于南半球夏季之前。"
+        f"Lewis 等按 12 月–次年 2 月汇总南半球夏季均值，而原生观测网直接由原始剖面在半球对齐第 196–273 日（北半球 7 月 "
+        f"15 日–9 月 30 日；南半球 1 月 15 日–3 月 31 日）重构季均值，两者存在约半个月的南半球日历窗口差异"
+        f"（**补充说明 2**）。湖内固定效应回归以 ERA5 前期冬春气温为自变量，按 1° × 1° 空间网格估计 CR1 标准误（置信区间 "
+        f"±1.96 × SE~CR1~），并以未做多重校正的 2,000 次双侧 Rademacher WCB *P* 值、联合交互模型及去瑞士/去威斯康星子集验证。",
         lang="zh",
-        first_indent=True,
     )
 
-    add_section_heading(doc, "GeoGate-Oxy 求解器、两阶段 1,014 实体溯源与 15 站点盲测验证", lang="zh", level=2)
+    add_section_heading(doc, "耦合水动力–湖冰–溶氧求解器与风混合闭合选择", lang="zh", level=2)
     add_body_para(
         doc,
-        f"`GeoGate-Oxy`（`scripts/ng85_core/symmix_oxy_core.py`）为 FP64 32 层有限体积一维水动力–湖冰–溶解氧求解器（48 子步/日，"
-        f"Hondzo–Stefan 深水扩散^20^，水柱呼吸 *r*~w20~ = 0.02 mg L^-1^ d^-1^，Arrhenius 底泥耗氧 *θ* = 1.08），十年守恒残差达机器"
-        f"精度（焓 {GGM['max_enthalpy_closure_resid_mjm2']:.2e} MJ m^-2^，O~2~ {GGM['max_o2_closure_resid_gm2']:.2e} g m^-2^）。"
-        f"符号风混合闭合 `GeoGate-η` 在全部溶解氧试验前基于精确 1,014 个训练实体（4,207 组；`data/v6_geogate_eta_exact_1014_fit_manifest.csv`、"
-        f"`data/v6_geogate_eta_5fold_provenance.json`）冻结，并严格区分两阶段：第一阶段各折无约束符号搜索最优模型平均外折损失为 "
-        f"{prov5['stage1_unconstrained_mean_outer_score']:.2f}；第二阶段配对 1-SE 交叉验证骨架选择在 0–3 折重拟合典范 4 号骨架"
-        f"`p2|_C*h_over_Leff + _C` 并在第 4 折回退至独立优化常数 *η*~0~（选择得分 {cv_by_rank[4]['score']:.2f} ± "
-        f"{cv_by_rank[4]['se']:.2f} 对 *η*~0~ {cv_by_rank[0]['score']:.2f} ± {cv_by_rank[0]['se']:.2f}；上游 ThermoMix-SR 完整归档"
-        f"各折实体划分、0–3 折重拟合前候选系数，以及第 1 折与全样本冻结模型的重拟合后系数）。因外折损失用于骨架选择，外部独立泛化能力在 "
-        f"15 站点零率定验证集（与 1,014 拟合集 0/15 重叠、距离 ≥ {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km；与实证面板存在 "
-        f"13/15 水体重叠并建档于 `data/v6_5stream_lake_identity_crosswalk.csv`；精确无雪生产 *r*~w20~ = 0.02 及配对 *r*~w20~ = 0.00 灵敏度；"
-        f"琵琶湖按 1 m 与实测 *z*~max~ = 72–91.5 m 评估，其一维模型水深 *H* = 90 m、最深体心节点 83.9 m，15/121 次 90.1–91.5 m "
-        f"超深实测通过 `np.interp` 边界映射至最深层节点）上检验。四模型条件性回顾基准（`data/v6_heldout_4model_predictive_benchmark.csv`）将模拟"
-        f"剖面插值至实测（日期、水深）点后取夏末最小值，并在共同样本上区分零率定物理回顾 M1–M3 与回顾性站内留一年回归 M4。",
+        "GeoGate-Oxy 在 32 层面积–水深有限体积网格上采用双精度（64 位）与每日 48 个子步（Δ*t* = 1,800 s）求解守恒的一维"
+        "热力学、湖冰与溶解氧方程。在体积 *V*~*i*~、底泥接触面积 *A*~b,*i*~、水平界面面积 *A*(*z*) 的第 *i* 层中，水温 *T* 与"
+        "溶解氧 *C* 满足：",
         lang="zh",
-        first_indent=True,
+    )
+    add_equation_block(
+        doc,
+        "∂(*A* *T*)/∂*t* = ∂/∂*z*[*A* *K*~*z*~ ∂*T*/∂*z*] − (1/*ρ*~w~*c*~p~) ∂(*A* *I*)/∂*z* ,     "
+        "∂(*A* *C*)/∂*t* = ∂/∂*z*[*A* *K*~*z*~ ∂*C*/∂*z*] − *A* *R*~w~(*T*,*C*) − *A* *S*~sed~(*z*,*T*,*C*)",
+        "1",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"式中 *ρ*~w~ = 1,000 kg m^-3^ 为水密度，*c*~p~ = 4,186 J kg^-1^ K^-1^ 为比热容，*I*(*z*,*t*) 为入水短波辐射"
+        f"（水面反照率 0.07；55% 可见光按 *k*~d~ 衰减，45% 近红外按 3.0 m^-1^ 衰减），*K*~*z*~ 为分子扩散（热 "
+        f"1.43 × 10^-7^ m^2^ s^-1^；O~2~ 2.0 × 10^-9^ m^2^ s^-1^）、面积标度 Hondzo–Stefan 深水涡动扩散"
+        f"{rm.cite('hondzo1993')} *K*~hyp~(*A*~0~) = clip(10^-6^ *A*~0,km^2^~^0.56^, 5 × 10^-7^, 3 × 10^-5^) m^2^ s^-1^ "
+        f"及对流翻转之和。风致卷夹效率 *η* ∈ (0, 1) 采用非线性逻辑斯蒂深宽比闭合式 GeoGate-*η*：",
+        lang="zh",
+    )
+    add_equation_block(
+        doc,
+        "*η* = [1 + exp(*c*~1~(*c*~0~ + *h*~mix~ / *L*~eff~))]^-1^,     *c*~0~ = 0.0134300177,   *c*~1~ = 508.8778699687",
+        "2",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        "其中 *h*~mix~ 为水体密度超过表层 Δ*ρ* = 0.05 kg m^-3^ 处的线性插值深度（未分层时取全水深 *H*），*L*~eff~ = "
+        "*A*~0~^1/2^ 为有效风程（常数参考闭合 *η*~0~ = [1 + exp(8.8891127777)]^-1^ = 1.38 × 10^-4^）。水体体积呼吸 "
+        "*R*~w~ 与各层底泥耗氧 *S*~sed~（单位均为 mg L^-1^ d^-1^ = g m^-3^ d^-1^）采用 Arrhenius 温度缩放与 Monod 限氧"
+        "（全部 CPU 与 GPU 运行均取 *K*~O2~ = 0.96 mg L^-1^）：",
+        lang="zh",
+    )
+    add_equation_block(
+        doc,
+        "*R*~w~ = *r*~w,20~ 1.07^(*T*−20)^ [*C*/(*C* + *K*~O2~)],     "
+        "*S*~sed,*i*~ = (*A*~b,*i*~/*V*~*i*~) (0.032 |*F*~sed,20~|) 1.08^(*T*−20)^ [*C*/(*C* + *K*~O2~)]",
+        "3",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"其中摩尔换算系数 0.032 g mmol^-1^ 将带符号底泥耗氧 *F*~sed,20~（mmol O~2~ m^-2^ d^-1^；全球模拟扫描 −15、−40 "
+        f"与 −80，站点验证取外部营养级先验）转为正值面耗氧通量（g O~2~ m^-2^ d^-1^），按各层底泥面积体积比 "
+        "*A*~b,*i*~/*V*~*i*~ 分配并在每个子步以二次方程精确隐式积分。基准水体呼吸 *r*~w,20~ = 0.02 mg L^-1^ d^-1^（配套 "
+        f"*r*~w,20~ = 0 敏感性）。10 年闭合残差保持在 ≤ {fmt_sci_rich(GGM['max_enthalpy_closure_resid_mjm2'], 2)} MJ m^-2^ "
+        f"与 ≤ {fmt_sci_rich(GGM['max_o2_closure_resid_gm2'], 2)} g m^-2^ O~2~。GeoGate-*η* 仅基于 1,014 个热力学训练湖"
+        f"（4,207 湖年组）的水温剖面在溶氧建模之前选定：无约束逐折优胜模型平均折外损失为 "
+        f"{prov5['stage1_unconstrained_mean_outer_score']:.2f}，成对 1-SE 优选在 0–3 折重拟合深宽比形式并在第 4 折回退至"
+        f"常数 *η*~0~（均值 {cv_by_rank[4]['score']:.2f} ± {cv_by_rank[4]['se']:.2f} 对比常数 *η*~0~ 的 "
+        f"{cv_by_rank[0]['score']:.2f} ± {cv_by_rank[0]['se']:.2f}；**扩展数据图 6a** 与 **补充说明 1**）。由于早期训练"
+        f"档案未保存第 0、2、3 折的重拟合后参数向量（仅留存第 1 折与全量 1,014 湖重拟合参数），仅凭留存参数文件无法独立"
+        f"复算五折交叉验证得分，因此模型样本外物理表现通过 15 个外部验证站点进行实证评估。",
+        lang="zh",
     )
 
-    add_section_heading(doc, f"397 湖库全溯源光学队列、集成反演模型与三引擎设计", lang="zh", level=2)
+    add_section_heading(doc, "跨四大洲垂向验证、因果基准与水库氧化还原观测", lang="zh", level=2)
     add_body_para(
         doc,
-        f"队列涵盖 {C['n_total']} 个外流湖库（{C['n_natural_lakes']} 个 HydroLAKES v1.0^29^ 天然湖泊与 {C['n_grand_reservoirs']} 座 "
-        f"GRanD v1.3 水库；{n_sh} 个南半球站点；与 1,014 拟合集 0/397 重叠，最小距离 3.84 km；49 个光学质控剔除湖泊建档）。基于 "
-        f"2017–2025 年无云 30 m USGS Landsat-8/9 C2-L2 反射率，采用经 {OPT['n_cal_lakes']} 湖五折随机交叉验证率定的 50/50 岭回归 + "
-        f"梯度提升树集成模型反演逐湖年均与按月天数加权的月均 *k*~d~(*t*)（`data/v6_landsat89_optical_oof_validation.csv`；"
-        f"预测 *R*^2^~pred~ = {r2_pred_opt:.3f}，Pearson *r*^2^ = {OPT['pearson_r2_log']:.3f}，对数 RMSE = {OPT['rmse_log']:.3f}，"
-        f"Spearman ρ = {opt_rho:.3f}；基于汇总折外残差经验分位 *q*~10~/*q*~90~ 的样本内标定覆盖率为 {cov_opt:.1f}%，队列 "
-        f"*k*~d,p10~/*k*~d,p90~ 物理截断至 [0.08, 4.5] m^-1^，影响两座高浊水体上界）。所有湖库以原生逐日 NASA POWER "
-        f"气象（2014–2023）运行于 `GeoGate-Oxy`（397/397 完整）、`Simstrat v3.05 + AED2`^21^（核心 *F*~sed~ = −15 完整 "
-        f"{EC['Simstrat_AED2']['n_basins_complete_wint15']}/397；含 {SS_SEAS['n_basins']} 湖原生 `Absorption.dat` 季节光学检查）与 "
-        f"`GLM v3.05`^22^（热力学–湖冰引擎，{EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397 完整；缺失作业建档于主汇总 JSON）。",
+        f"全部 {M['ctd_15sites_summary']['n_sites']} 个验证站距 1,014 个训练湖 ≥ "
+        f"{M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km（0/15 重叠），在统一海拔气压与无雪基准参数"
+        f"（*r*~w,20~ = 0.02 及成对 0）及外部营养级 *F*~sed,20~ 先验（−10 至 −40 mmol O~2~ m^-2^ d^-1^；验证前依据公开"
+        f"站点营养级文献与监测档案指派{rm.cite('muller2012','carey2022','gerling2014','hamilton2010','spigel2005','lernzdb','yamada2021','syke_vesla')}）"
+        f"下零单湖率定运行（**补充表 3** 与 **补充说明 3**）。"
+        f"琵琶湖按 1 m 与实测近底层深度（*z*~max~ = 72–91.5 m）评估；由于一维柱体水深 *H* = 90 m（最深节点 83.9 m），"
+        f"121 条剖面中 90.1–91.5 m 的 15 条观测映射至最底层边界节点。非欧洲未增氧站点四模型夏末底氧因果基准先将模拟"
+        f"剖面插值至实测日期与深度再提取年度极小值，在四模型共同样本（*n* = {B4_C4['M1_Continuous']['n_lakeyears']} 湖年、"
+        f"{B4_C4['M1_Continuous']['n_sites']} 站）与全部配对 M1–M2 样本（*n* = {B4_C2['M1_Continuous']['n_lakeyears']} "
+        f"湖年、{B4_C2['M1_Continuous']['n_sites']} 站）中评估。源水氧化还原分析配对 Falling Creek 与 Beaverdam 水库坝前"
+        f"深水站（50 号站）同日、四舍五入至 1 m 同深度的手持 DO{rm.cite('carey_edi_ysi')} 与可溶 Mn/Fe"
+        f"{rm.cite('schreiber_edi_metals','munger2016')} 监测记录（{rdx_dmin}–{rdx_dmax}；深水 ≥ 5 m 共 {n_rdx_hyp:,} 份"
+        f"样本、291 独立水库日；质控标志为 0 子集 *n* = 931 份、282 日；全水深 {n_rdx_all:,} 份），对照 US EPA 二级饮用水"
+        f"感官基准（0.05 mg L^-1^ Mn、0.30 mg L^-1^ Fe）{rm.cite('epa_smcl')}与 WHO 2022 总锰暂定健康参考值"
+        f"（0.08 mg L^-1^）{rm.cite('who2022')}。",
         lang="zh",
-        first_indent=True,
     )
 
-    add_section_heading(doc, "统一历法春季重置、不放回匹配、热浪事件窗口与条件性 CMIP6", lang="zh", level=2)
+    add_section_heading(doc, "全球模拟队列、卫星光学反演与多引擎并行模拟", lang="zh", level=2)
     add_body_para(
         doc,
-        f"一套统一的生态年分层起始判定规则（北半球第 60–200 天回退 135；南半球第 244–360 天回退 305，含末尾南半球春季）贯穿"
-        f"实验一（`strict`/`blended`/`inclusive` 三模式，max|Δ*T*| = {GGM['reset_max_thermal_diff_C']:.2e} °C）、ISIMIP3a 反事实模拟"
-        f"（1980–2021，评估 1984–2021）及条件性 5-GCM CMIP6 轨迹（完整 2015–2099 年，按月日严格对齐的基线气象循环消除闰年漂移，"
-        f"2020–2029 至 2090–2099 均为完整 10 年均值，球面 Haversine 供体映射归档于 `data/v6_cmip6_donor_mapping.csv`）。深水低氧"
-        f"亏缺存量（HODE~stock~，g O~2~ m^-2^）严格定义为低于 2.0 mg L^-1^ 低氧参考库存的深水氧亏缺存量，即 "
-        f"HODE~stock~ = max(0, 2.0 *V*~hyp~/*A*~0~ − *I*~夏末最低~)。水深比例敏感性（1.8*H̄* 对 2.8*H̄*）严格按实验几何湖底深度（`H_exp_m`）"
-        f"提取底层指标；实验二（2×2 积雪×递减率）采用与主生产模拟完全一致的共享基线初始水温；逐湖年热浪 19 天热浪及热浪后窗口（北半球第 "
-        f"206–224 天，南半球第 25–29 天起）轨迹归档于 `data/v6_hw5d_event_window_lakeyears.csv`；397 湖库水柱呼吸全析因敏感性"
-        f"（*r*~w20~ ∈ {{0.00, 0.02}}）归档于 `data/v6_rw20_respiration_sensitivity_400basins.csv`；"
-        f"不放回最优 1:1 水库–天然湖泊匹配由 `scipy.optimize.linear_sum_assignment` 求解（`data/v6_matched_reservoir_vs_natural_pairs.csv`）。",
+        f"全球选取 {C['n_total']} 个外流湖库（{C['n_natural_lakes']} 个 HydroLAKES v1.0{rm.cite('messager2016')} 湖泊与 "
+        f"{C['n_grand_reservoirs']} 座 GRanD v1.3{rm.cite('lehner2011')} 水库；{n_sh} 个南半球湖库，距 1,014 训练湖 ≥ "
+        f"3.84 km；预先剔除 49 个未通过光学质控的候选水体）。年均与按月天数加权季节 *k*~d~(*t*) 基于 2017–2025 年无云 "
+        f"30 m USGS Landsat-8/9 Collection 2 Level-2 反射率{rm.cite('crawford2023')}，采用 11 个对数反射率与波段比特征"
+        f"训练的岭回归（*α* = 2.0）+ 梯度提升等权集成模型反演（{OPT['n_cal_lakes']} 个实测湖泊，每湖一行多景中位反射率，"
+        f"五折折外 *R*^2^~pred~ = {r2_pred_opt:.3f}，对数 RMSE = {OPT['rmse_log']:.3f}，Spearman ρ = {opt_rho:.3f}，*P* = "
+        f"{fmt_p(opt_p)}；**补充说明 3**）。非对称 10% 与 90% 折外残差分位区间在校准集上覆盖率为 {cov_opt:.1f}%，并约束于 "
+        f"[0.08, 4.5] m^-1^。全部湖库由逐日 NASA POWER MERRA-2/CERES 气象{rm.cite('gelaro2017')}（2014–2023 年）驱动，"
+        f"运行于 GeoGate-Oxy（397/397）、Simstrat v3.05 + AED2{rm.cite('gaudard2019')}（v3.05 发行版；*F*~sed~ = −15 "
+        f"完成 {EC['Simstrat_AED2']['n_basins_complete_wint15']}/397、−40 完成 393/397；原生季节 *k*~d~(*t*) "
+        f"{SS_SEAS['n_basins']} 湖库）与 GLM v3.05{rm.cite('hipsey2019')}（v3.05 发行版；"
+        f"{EC['GLM_ThermalIce']['n_basins_complete_all_scens']}/397）。",
         lang="zh",
-        first_indent=True,
+    )
+
+    add_section_heading(doc, "春季溶氧重置、水库匹配、热浪评估与气候情景设计", lang="zh", level=2)
+    add_body_para(
+        doc,
+        f"统一的生态年春季分层起始检测规则（北半球第 60–200 日、兜底第 135 日；南半球第 244–360 日、兜底第 305 日）"
+        f"应用于固定几何参考深水层顶界 *z*~ref~ = round(0.55*H*, 3) m 下的全部春季重置试验（严格、层厚加权混合与包容三模式；"
+        f"max|Δ*T*| = {fmt_sci_rich(GGM['reset_max_thermal_diff_C'])} °C）、ISIMIP3a 实况与去趋势反事实历史模拟"
+        f"{rm.cite('lange2022')}（1980–2021 年，评估 1984–2021 年）及条件性 5 模式 CMIP6 轨迹（2015–2099 年，月日对齐基准"
+        f"气象循环，统计 2020–2029 至 2090–2099 完整十年均值；**补充说明 4**）。夏末峰值深水低氧赤字库（HODE~stock~，"
+        f"g O~2~ m^-2^）定义为相对于 2.0 mg L^-1^ 低氧参考氧库的缺口：",
+        lang="zh",
+    )
+    add_equation_block(
+        doc,
+        "HODE~stock~ = max(0,  2.0 (*V*~hyp~ / *A*~0~) − *I*~late-summer,min~)",
+        "4",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        "式中 *V*~hyp~/*A*~0~ 为 *z*~ref~ 以下按层厚加权的单位面积深水体积（m），*I*~late-summer,min~ 为年度夏末最低深水"
+        "氧库（g O~2~ m^-2^）。水深比敏感性（1.8*H̄* 对比 2.8*H̄*）按各试验底深一致提取底层指标；积雪 × 递减率试验共享基准"
+        "初始水温；5 天 +6 °C 热浪（北半球第 206–210 日、南半球第 25–29 日）同时评估 19 天窗口与夏末极小值；水体呼吸敏感性"
+        "覆盖 397 湖库 *r*~w,20~ ∈ {0.00, 0.02}；水库–天然湖 1:1 不放回匹配由最小代价二分指派求解。",
+        lang="zh",
     )
 
     # ================= 数据与代码可用性 =================
-    add_section_heading(doc, "数据可用性（Data availability）", lang="zh")
+    add_section_heading(doc, "数据可用性", lang="zh")
     add_body_para(
         doc,
-        f"全部同化 v6 数据集、1,014 实体拟合清单与两阶段 5 折 CV 溯源、{C['n_total']} 湖库队列与 49 湖质控剔除台账、Landsat-8/9 "
-        f"折外光学验证、全局去重 {n_emp_sum} 湖夏季 / {n_emp_spr} 湖春季 / {n_emp_co} 湖跨季记忆面板、15 站盲测汇总、因果四模型基准、"
-        f"深水及全水深 Mn/Fe 氧化还原表、条件性 PAR 诊断、v6 协议 8 湖代表剖面（`data/v6_focal_8basin_profiles.npz`）、三引擎输出、"
-        f"逐湖年热浪事件窗口表、不放回 1:1 匹配水库对、ISIMIP3a 反事实表、日历对齐 2015–2099 年 CMIP6 十年表及供体映射、实测紧裁"
-        f"字号审计（`data/v6_fig_typography_audit.jsonl`）、主汇总 JSON、数据字典（`DATA_DICTIONARY.md`）、图件溯源表"
-        f"（`FIGURE_SOURCE_MAP.md`）与涵盖数据及全部 Python 代码的 SHA-256 校验清单（`SHA256SUMS.txt`）均公开归档于 "
-        f"https://github.com/Quan05-TP/OxyStrata。",
+        f"原始观测与强迫数据均公开存于对应仓储：Lewis 等{rm.cite('lewis2025')}（Zenodo，doi:10.5281/zenodo.17343818）、"
+        f"弗吉尼亚水库 LTREB/EDI（手持剖面{rm.cite('carey_edi_ysi')}，数据包 edi.198.14，"
+        f"doi:10.6073/pasta/b20ba95d3667532e4dd8bede8a00ab52；金属数据集{rm.cite('schreiber_edi_metals')}，数据包 "
+        f"edi.455.7，doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004）、NTL-LTER、芬兰 SYKE "
+        f"Hertta/Vesla{rm.cite('syke_vesla')}（https://rajapinnat.ymparisto.fi/api/vesla/2.0/）、瑞士 Eawag/Datalakes、"
+        f"新西兰 LERNZdb{rm.cite('lernzdb')}（DOI 10.15466/LERNZdb-54 至 10.15466/LERNZdb-1030）、日本琵琶湖 LTER、HydroLAKES v1.0、GRanD v1.3、USGS "
+        f"Landsat Collection 2 Level-2、NASA POWER MERRA-2/CERES 及 ISIMIP3a/3b{rm.cite('lange2022')}"
+        f"（doi:10.48364/isimip.982724.1）。本研究整理后的观测面板、卫星光学反演表、15 站验证表、397 湖库多引擎汇总、代表性剖面及"
+        f"成图源数据连同 SHA-256 校验清单存档于 https://github.com/Quan05-TP/OxyStrata。",
         lang="zh",
-        first_indent=True,
     )
 
-    add_section_heading(doc, "代码可用性（Code availability）", lang="zh")
+    add_section_heading(doc, "代码可用性", lang="zh")
     add_body_para(
         doc,
-        "完整双精度 `GeoGate-Oxy` 求解器（`scripts/ng85_core/symmix_oxy_core.py`）、单元测试、全部 v6 实验与汇总脚本（`scripts/v6_nw/`）、"
-        "严格只读复核器（`scripts/v6_nw/09_verify_v6_complete.py`）、15 幅组图脚本（`scripts/fig_suite_v2/`）、双语 Word 构建器"
-        "（`scripts/word_builder/`）、依赖清单（`requirements.txt`）及图表与统计一键验证入口（`python reproduce.py --strict`，明确区分"
-        "于 `scripts/v6_nw/01..08` 全套 GPU/Simstrat/GLM 模拟重建）均以 MIT 协议发布于 https://github.com/Quan05-TP/OxyStrata。"
-        "对照模型 Simstrat v3.05 + AED2（Eawag）与 GLM v3.05（UWA）遵循 GPL-3.0 协议。",
+        "GeoGate-Oxy 求解器、数值守恒检验程序、统计分析流程、绘图脚本与可复现性核验脚本以 MIT 协议开源发布于 "
+        "https://github.com/Quan05-TP/OxyStrata。开源模型 Simstrat v3.05 + AED2（Eawag）与 GLM v3.05（西澳大学 "
+        "Aquatic Ecodynamics）以 GPL-3.0 协议公开发布。",
         lang="zh",
-        first_indent=True,
     )
 
-    # ================= 参考文献 =================
+    _c_gas = rm.cite("wanninkhof1992", "cole1998")
+
+    # ================= 参考文献（与英文版完全一致的首次引用顺排） =================
     add_section_heading(doc, "参考文献", lang="zh", page_break=True)
-    refs_zh = [
-        "1. Jane, S. F. et al. Widespread deoxygenation of temperate lakes. *Nature* **594**, 66–70 (2021).",
-        "2. Zhou, Y. et al. Widespread deoxygenation of freshwater ecosystems regularly reversed by nutrient management. *Nature Geoscience* **19**, 922–930 (2026).",
-        "3. Woolway, R. I. et al. Global lake responses to climate change. *Nature Reviews Earth & Environment* **1**, 388–403 (2020).",
-        "4. Woolway, R. I. et al. Lake heatwaves under climate change. *Nature* **589**, 402–407 (2021).",
-        "5. Woolway, R. I. et al. Subsurface heatwaves in lakes. *Nature Climate Change* **15**, 554–559 (2025).",
-        "6. Woolway, R. I., Shi, H., Tan, Z. & Jansen, J. Lake sediment heatwaves under global warming. *Nature Geoscience* **19**, 639–645 (2026).",
-        "7. Woolway, R. I. et al. Phenological shifts in lake stratification under climate change. *Nature Communications* **12**, 2318 (2021).",
-        "8. Jane, S. F. et al. Longer duration of seasonal stratification contributes to widespread increases in lake hypoxia and anoxia. *Global Change Biology* **29**, 1009–1023 (2023).",
-        "9. Nkwalale, L. G. T. et al. Global lake anoxia is projected to intensify under climate change. *Communications Sustainability* **1**, 86 (2026).",
-        "10. Lewis, A. S. L., Mercado-Bettín, D. & Carey, C. C. Ecological memory contributes to a spatial mismatch in water quality trends between the surface and bottom waters of 382 temperate lakes. *Ecology Letters* **28**, e70243 (2025).",
-        "11. Jansen, J. et al. Climate-driven deoxygenation of northern lakes. *Nature Climate Change* **14**, 832–838 (2024).",
-        "12. Jansen, J. et al. Divergent oxygen trends in ice-covered lakes driven by ice-cover decline and ecological memory. *Proc. Natl Acad. Sci. USA* **122**, e2426140122 (2025).",
-        "13. Kraemer, B. M. et al. Climate change drives widespread shifts in lake thermal habitat. *Nature Climate Change* **11**, 521–529 (2021).",
-        "14. Jane, S. F. et al. Concurrent warming and browning eliminate cold-water fish habitat in many temperate lakes. *Proc. Natl Acad. Sci. USA* **121**, e2306906120 (2024).",
-        "15. Woolway, R. I. & Merchant, C. J. Worldwide alteration of lake mixing regimes in response to climate change. *Nature Geoscience* **12**, 271–276 (2019).",
-        "16. Schwefel, R., Gaudard, A., Wüest, A. & Bouffard, D. Effects of climate change on deepwater oxygen and winter mixing in a deep lake (Lake Geneva). *Water Resources Research* **52**, 8811–8826 (2016).",
-        "17. Anderson, E. J. et al. Seasonal overturn and stratification changes drive deep-water warming in one of Earth's largest lakes. *Nature Communications* **12**, 1688 (2021).",
-        "18. Müller, B., Bryant, L. D., Matzinger, A. & Wüest, A. Hypolimnetic oxygen depletion in eutrophic lakes. *Environ. Sci. Technol.* **46**, 9964–9971 (2012).",
-        "19. Hobday, A. J. et al. A hierarchical approach to defining marine heatwaves. *Progress in Oceanography* **141**, 227–238 (2016).",
-        "20. Hondzo, M. & Stefan, H. G. Lake water temperature simulation model. *Journal of Hydraulic Engineering* **119**, 1251–1273 (1993).",
-        "21. Gaudard, A. et al. Toward an open access to high-frequency lake modeling and statistics data using Simstrat v2.1. *Geosci. Model Dev.* **12**, 3955–3974 (2019).",
-        "22. Hipsey, M. R. et al. A General Lake Model (GLM 3.0) for linking with high-frequency sensor data from GLEON. *Geosci. Model Dev.* **12**, 473–523 (2019).",
-        "23. Till, A., Rypel, A. L., Bray, A. & Fey, S. B. Fish die-offs are concurrent with thermal extremes in north temperate lakes. *Nature Climate Change* **9**, 637–641 (2019).",
-        "24. Tye, S. P. et al. Climate warming amplifies the frequency of fish mass mortality events across north temperate lakes. *Limnol. Oceanogr. Lett.* **7**, 510–519 (2022).",
-        "25. Monteith, D. T. et al. Dissolved organic carbon trends resulting from changes in atmospheric deposition chemistry. *Nature* **450**, 537–540 (2007).",
-        "26. Williamson, C. E. et al. Ecological consequences of long-term browning in lakes. *Scientific Reports* **5**, 18666 (2015).",
-        "27. Gelaro, R. et al. The Modern-Era Retrospective Analysis for Research and Applications, Version 2 (MERRA-2). *Journal of Climate* **30**, 5419–5454 (2017).",
-        "28. Lehner, B. et al. High-resolution mapping of the world's reservoirs and dams for sustainable river-flow management (GRanD). *Front. Ecol. Environ.* **9**, 494–502 (2011).",
-        "29. Messager, M. L. et al. Estimating the volume and age of water stored in global lakes using a geo-statistical approach. *Nature Communications* **7**, 13603 (2016).",
-        "30. Pilla, R. M. et al. Deeper waters are changing less consistently than surface waters in a global analysis of 102 lakes. *Scientific Reports* **10**, 20514 (2020).",
-        "31. Carey, C. C. et al. Time series of high-frequency profiles and metals for Beaverdam, Carvins Cove and Falling Creek Reservoirs (2013–2024). *Environmental Data Initiative* (doi:10.6073/pasta/edi.200; edi.454; edi.202).",
-        "32. Schreiber, M. E. et al. Hypolimnetic oxygenation effects on manganese and iron biogeochemistry in a drinking-water reservoir. *Water Research* **210**, 117987 (2022).",
-        "33. World Health Organization (WHO). *Guidelines for Drinking-Water Quality*, 4th edn incorporating 1st and 2nd addenda (WHO, 2022).",
-        "34. US Environmental Protection Agency (EPA). *Secondary Drinking Water Standards: Guidance for Nuisance Chemicals* (40 CFR Part 143, 2023).",
-        "35. Lange, S. et al. ISIMIP3a atmospheric climate input data (20crv3-ERA5 obsclim and counterclim). *ISIMIP Repository* (2022).",
-        "36. Crawford, C. J. et al. The 50-year Landsat collection 2 archive. *Science of Remote Sensing* **8**, 100103 (2023).",
-    ]
-    for ref in refs_zh:
+    for ref in rm.formatted_list():
         add_body_para(doc, ref, lang="zh", space_after=3.0)
 
-    # ================= 扩展数据图（100% 逐子图核验！） =================
-    add_section_heading(doc, "扩展数据图与补充附表", lang="zh", page_break=True)
+    add_section_heading(doc, "致谢", lang="zh")
+    add_body_para(
+        doc,
+        "感谢北美温带湖泊长期生态研究网（NTL-LTER）、弗吉尼亚水库 LTREB、芬兰环境研究所（SYKE）、瑞士 Eawag "
+        "Datalakes、新西兰 LERNZdb、日本琵琶湖环境科学研究中心、美国地质调查局（USGS）、NASA POWER 及跨部门影响模型"
+        "比较计划（ISIMIP）团队长期维护并公开共享现场观测与气象驱动资料。",
+        lang="zh",
+    )
+    add_section_heading(doc, "作者贡献", lang="zh")
+    add_body_para(
+        doc,
+        "全体作者共同参与研究构思、耦合模型研发、多引擎模拟、遥感光学反演、跨观测网整理、统计分析、图表绘制与论文撰写。",
+        lang="zh",
+    )
+    add_section_heading(doc, "利益冲突声明", lang="zh")
+    add_body_para(doc, "作者声明不存在任何利益冲突。", lang="zh")
+
+    # ================= 扩展数据图（100% 匹配图件内容） =================
+    add_section_heading(doc, "扩展数据", lang="zh", page_break=True)
 
     ed_figs_zh = [
         ("ED_Fig1_DepthTime_Atlas_Browning.png",
-         "**扩展数据图 1 | 互补四湖 v6 协议深度–时间图集、光学褐变温跃层抬升与弱分层边界。** "
-         "GeoGate-Oxy 32 层逐日剖面（*r*~w20~ = 0.02）展示西伯利亚北极 `HL_137999`、多混合型青藏高原鄂陵湖、深水温带 Trout 湖与"
-         "超深瑞士图恩湖（207.5 m）：**a–d**，基线水温 *T*(*z*,*t*)；**e–h**，光学褐变温差（*k*~d~ = 1.50 减 0.25 m^-1^）及清/褐"
-         "温跃层对比；**i–l**，褐化湖泊（*k*~d~ = 1.50，*F*~sed~ = −40）+4 °C 冬春 ΔDO(*z*,*t*)；**m–p**，2019 年底氧过程线（第 206–210 天"
-         "热浪以阴影标示），展示温跃层二极管仅在弱分层鄂陵湖失效。"),
+         "**扩展数据图 1 | 补充四类典型湖泊水深–时间图谱、水体褐变温跃层变浅与多次混合边界。** "
+         "GeoGate-Oxy 32 层逐日模拟（*r*~w,20~ = 0.02 mg L^-1^ d^-1^），依次为西伯利亚高北极 137999 湖（68.4° N，261 天"
+         "气候态结冰期）、青藏高原多次混合高寒鄂陵湖（海拔 4,267 m）、美国威斯康星温带深湖 Trout 湖（46.0° N）及瑞士超深"
+         "山前图恩湖（46.7° N，208 m）。"
+         "**a–d**，2016–2023 年 8 年气候态基准水温 *T*(*z*,*t*)（*F*~sed~ = −15 mmol O~2~ m^-2^ d^-1^），叠加基准温跃层"
+         "深度（白色虚线）与冰盖（表层浅蓝带）。"
+         "**e–h**，水体褐变热力重构（*k*~d~ = 1.50 减 0.25 m^-1^，*F*~sed~ = −40），叠加清澈（蓝色点线）与褐变（红色实线）"
+         "温跃层深度。"
+         "**i–l**，褐变湖泊（*k*~d~ = 1.50 m^-1^，*F*~sed~ = −40）+4 °C 冬春季增暖溶解氧异常 ΔDO(*z*,*t*)，叠加褐变"
+         "温跃层深度（黑色虚线）。"
+         "**m–p**，2019 年逐日底层 DO 轨迹对比基准（黑）、+4 °C 冬春增暖（红）与 5 天 +6 °C 夏季热浪（7 月 25–29 日阴影带，"
+         "青色虚线；*F*~sed~ = −15），凸显热浪仅在弱分层鄂陵湖（夏季 Δ*T*~strat~ = 0.5 °C）直接传至湖底，并标注 208 m 图恩湖"
+         "在统一 *r*~w,20~ = 0.02 下的近零基线 DO（~0.004 mg L^-1^；*r*~w,20~ = 0 时消除，见 **图 4a**）。"),
         ("ED_Fig2_3Model_Global_Intercomparison.png",
-         f"**扩展数据图 2 | 全球 {C['n_total']} 湖库多引擎热力学–湖冰与耦合溶解氧比对（+4 °C 冬春增温）。** "
-         f"**a–c**，全球分布图：**a**，GLM v3.05 热力学–湖冰 ΔIce；**b**，Simstrat + AED2 ΔO~2,min~（*F*~sed~ = −15）；**c**，"
-         f"Simstrat + AED2 ΔAnoxia（*F*~sed~ = −40）。**d–f**，配对跨引擎散点：**d**，GeoGate 与 GLM ΔIce（ρ = "
-         f"{IE['geogate_vs_glm_ice_spearman_r']:.3f}）；**e**，GeoGate 与 Simstrat 夏季 Δ*T*~bot~；**f**，GeoGate 与 Simstrat ΔAnoxia（*F*~sed~ = −40）。"),
+         f"**扩展数据图 2 | +4 °C 冬春季增暖下全球多引擎热力学–湖冰与溶解氧交叉比对。** "
+         f"**a–c**，全球罗宾逊投影（圆点 = 天然湖，三角 = GRanD 水库），分别展示 **a**，GLM v3.05 年冰期变化（ΔIce，"
+         f"d yr^-1^；*n* = {len(idx_ice)}）、**b**，Simstrat v3.05 + AED2 夏末最低深水氧库变化（ΔO~2,min~，g m^-2^，"
+         f"*F*~sed~ = −15；*n* = {len(idx_o2)}）与 **c**，Simstrat + AED2 年缺氧天数变化（ΔAnoxia，d yr^-1^，*F*~sed~ = −40；"
+         f"*n* = {len(idx_an)} 个收敛湖库）。"
+         f"**d–f**，按气候分型着色的引擎间成对散点（虚线为 1:1 线，标注全配对样本量 *n* 与 Spearman ρ）：**d**，GeoGate 对比 "
+         f"GLM ΔIce（*n* = {len(idx_ice)}，ρ = {r_gg_glm_ice:.3f}，双侧 *P* = {fmt_p(p_gg_glm_ice)}）；**e**，GeoGate 对比 "
+         f"Simstrat 夏末底层增温 Δ*T*~bot~（*n* = {len(idx_tb)}，ρ = {r_gg_ss_tb:.3f}，*P* = {fmt_p(p_gg_ss_tb)}）；**f**，"
+         f"GeoGate 对比 Simstrat ΔAnoxia（*F*~sed~ = −40，*n* = {len(idx_an)}，ρ = {r_gg_ss_an:.3f}，*P* = {fmt_p(p_gg_ss_an)}）。"
+         f"为保证可读性，**e** 与 **f** 坐标轴范围为 1%–99% 分位数（分别有 8 个与 2 个极端点位于图框外，但均纳入相关系数统计）。"),
         ("ED_Fig3_Global_Fsed_Browning_Allocation.png",
-         f"**扩展数据图 3 | 不同底泥耗氧（*F*~sed~ = −15/−40/−80）与光学褐变（*k*~d~ = 0.25 对 1.50 m^-1^）下的全球 ΔO~2,min~ 空间格局。** "
-         f"**a–c**，GeoGate-Oxy 在 *F*~sed~ = −15（**a**）、−40（**b**）与 −80（**c**）下的全球 ΔO~2,min~ 分布。**d,e**，*F*~sed~ = −40 "
-         f"下清澈（*k*~d~ = 0.25，**d**）与褐化（*k*~d~ = 1.50，**e**）空间格局。**f**，GeoGate-Oxy 与 Simstrat + AED2 中光学褐变对"
-         f"净增氧（> +0.10 g m^-2^）湖库占比的削弱对比。"),
+         f"**扩展数据图 3 | 全球 ΔO~2,min~ 格局对底泥耗氧通量与水体褐变的敏感性。** "
+         f"**a–c**，GeoGate-Oxy（*n* = {C['n_total']}）在 *F*~sed~ = −15（**a**）、−40（**b**）与 −80 mmol O~2~ m^-2^ d^-1^"
+         f"（**c**）下的 +4 °C 冬春增暖 ΔO~2,min~（g m^-2^）全球分布。"
+         f"**d,e**，GeoGate-Oxy（*n* = {C['n_total']}，*F*~sed~ = −40）清澈（*k*~d~ = 0.25 m^-1^，**d**）与褐变"
+         f"（*k*~d~ = 1.50 m^-1^，**e**）全球 ΔO~2,min~ 分布。"
+         f"**f**，*F*~sed~ = −40 下各气候分型实现深水净增氧（> +0.10 g m^-2^）的湖库比例，对比 GeoGate-Oxy（*n* = 397："
+         f"105/46/91/155）与 Simstrat + AED2（清澈 *n* = 397：105/46/91/155；褐变 *n* = 396：105/46/91/154）。"),
         ("ED_Fig4_Regional_Zooms_Replication.png",
-         f"**扩展数据图 4 | 全球四大重点区域 ΔAnoxia（*F*~sed~ = −40）放大图（天然湖泊与 GRanD 水库）。** "
-         f"圆形代表天然湖泊、三角形代表 GRanD 水库：**a**，北美；**b**，欧洲；**c**，高亚洲/青藏高原与东亚；**d**，南半球（*n* = {n_sh}：安第斯、新西兰与大洋洲）。"),
+         f"**扩展数据图 4 | 重点区域天然湖泊与 GRanD 水库增暖 ΔAnoxia 局地空间分布。** "
+         f"GeoGate-Oxy 在 +4 °C 冬春季增暖与 *F*~sed~ = −40 下的年缺氧天数变化（d yr^-1^；圆点 = 天然湖，三角 = GRanD 水库）"
+         f"区域放大图：**a**，北美（*n* = 120 湖库、含 43 座水库）；**b**，欧洲（*n* = 100、20 座水库）；**c**，高亚洲、青藏高原与"
+         f"东亚（*n* = 62、9 座水库）；**d**，南半球（*n* = {n_sh}、22 座水库：安第斯、新西兰、澳大利亚与南部非洲）。"),
         ("ED_Fig5_ZeroFloor_Heatwave_Pulse_Audit.png",
-         f"**扩展数据图 5 | 急性热浪与慢性增温对比及严格逐湖年无零底限 19 天事件窗口审计。** "
-         f"**a**，全队列 {C['n_total']} 湖库 5 天/15 天 +6 °C 热浪与 +4 °C 夏季/冬春/全年增温的夏末 ΔDO~bot~ 箱线对比。**b**，逐湖年"
-         f"无零底限强分层审计（每湖年均满足基线 DO ≥ 0.5 mg L^-1^ 且 Δ*T* ≥ 5 °C；GeoGate {hw_gg15['n_screened_lakeyears']:,} 湖年，"
-         f"Simstrat {hw_ss15['n_screened_lakeyears']:,} 湖年），对比 19 天热浪及热浪后窗口最小有符号逐日 ΔDO~bot~ 与全夏末 ΔDO~bot~。**c**，深水热传递（Δ*T*~bot~）对比。"
-         f"**d**，逐湖年无零底限子集中的 +4 °C 冬春双极 ΔO~2~ 氧库复核。"),
+         f"**扩展数据图 5 | 含氧强分层湖年中夏季急性热浪与慢性增暖的响应对比。** "
+         f"**a**，全部 {C['n_total']} 湖库（*F*~sed~ = −15）在 5 天与 15 天 +6 °C 热浪及 +4 °C 夏季、冬春与全年增暖下的夏末"
+         f"底层 ΔDO 分布（中位线 = 中位数，箱体 = 25%–75% 分位，须线 = 10%–90% 分位，隐藏离群点）。"
+         f"**b**，基准含氧强分层湖年（DO ≥ 0.5 mg L^-1^ 且 Δ*T* ≥ 5 °C；GeoGate-Oxy *n* = {hw_gg15['n_screened_lakeyears']:,} "
+         f"湖年 [寒北 631、高寒 110、温北 455、暖单 471] 展示 19 天极小 ΔDO 与夏末 ΔDO；Simstrat + AED2 *n* = "
+         f"{hw_ss15['n_screened_lakeyears']:,} 湖年 [476、282、603、674] 展示夏末 ΔDO）的 5 天 +6 °C 热浪底层 ΔDO 分型中位数。"
+         f"**c**，5 天热浪与 +4 °C 冬春增暖下的夏季底层增温 Δ*T*~bot~ 分型中位数（*n* = 397）。"
+         f"**d**，基准含氧湖年（DO ≥ 0.5 mg L^-1^）在 *F*~sed~ = −15（*n* = 1,893 湖年：718/150/474/551）与 *F*~sed~ = −40"
+         f"（*n* = 284 湖年：131/45/51/57）下的 +4 °C 冬春 ΔO~2,min~ 分型中位数。"),
         ("ED_Fig6_Phase2B_ThermalIce_CV_Twin3D.png",
-         f"**扩展数据图 6 | 1,014 实体 `GeoGate-η` 五折 CV 骨架选择、Landsat-8/9 集成反演验证与非对称光学/地形不确定性。** "
-         f"**a**，第二阶段五折 CV 骨架选择（常数 *η*~0~ 均值 {cv_by_rank[0]['score']:.2f} 对比典范 4 号骨架 {cv_by_rank[4]['score']:.2f}，"
-         f"0–3 折重拟合、第 4 折回退至 *η*~0~）。**b**，50/50 Ridge + GBR 30 m Landsat-8/9 反演模型在 {OPT['n_cal_lakes']} 率定湖上的"
-         f"五折折外验证（预测 *R*^2^ = {r2_pred_opt:.3f}，RMSE = {OPT['rmse_log']:.3f}，Spearman ρ = {opt_rho:.3f}，汇总折外残差样本内"
-         f"标定覆盖率 {cov_opt:.1f}%）。**c**，非对称光学界（*k*~d,p10~ 对比 *k*~d,p90~）传播。**d**，修正湖底水深提取的 HydroLAKES 地形敏感性（1.8*H̄* 对 2.8*H̄*）。"),
+         f"**扩展数据图 6 | 混合闭合交叉验证、卫星光学反演检验与物理不确定性传播。** "
+         f"**a**，1,014 个热力学训练湖五折折外目标损失（折外湖年多深度水温 RMSE 目标均值），对比常数 *η*~0~（灰色，均值 "
+         f"{cv_by_rank[0]['score']:.2f} ± {cv_by_rank[0]['se']:.2f} s.e.）与 GeoGate-*η*（蓝色，均值 "
+         f"{cv_by_rank[4]['score']:.2f} ± {cv_by_rank[4]['se']:.2f} s.e.；0–3 折重拟合，星号标注第 4 折常数 *η*~0~ 回退；"
+         f"与 397 队列及 15 验证站零重叠）。"
+         f"**b**，30 m Landsat-8/9 岭回归 + 梯度提升 *k*~d~ 集成模型对 {OPT['n_cal_lakes']} 个实测湖泊的五折折外验证（按光学"
+         f"水体类型着色，虚线 = 1:1 线，点线 = ×1.5 与 ÷1.5 乘性边界；预测 *R*^2^ = {r2_pred_opt:.3f}，对数 RMSE = "
+         f"{OPT['rmse_log']:.3f}，Spearman ρ = {opt_rho:.3f}，双侧 *P* = {fmt_p(opt_p)}，残差区间校准集覆盖率 {cov_opt:.1f}%）。"
+         f"**c**，清澈光学下界（*k*~d,p10~）与浑浊光学上界（*k*~d,p90~）下的各分型 ΔAnoxia 中位数（*F*~sed~ = −40，*n* = "
+         f"{C['n_total']}）。"
+         f"**d**，不同 HydroLAKES 最大水深比（*H*~max~ = 1.8*H̄* 对比 2.8*H̄*，按各试验底深提取底层指标）下的 ΔAnoxia 中位数。"),
         ("ED_Fig7_Repaired_Probe_139Lakes_Audit.png",
-         f"**扩展数据图 7 | 模块 B 按月天数加权等均值季节光学 *k*~d~(*t*) 消融（{C['n_with_obs_seasonality']} 湖库）与 Simstrat 核验。** "
-         f"**a**，各气候区实测 Landsat-8/9 夏/春 *k*~d~ 比值分布。**b**，等均值季节 *k*~d~(*t*) 减恒定 *k*~d~ 与 6 个月反相对照的 "
-         f"ΔAnoxia 偏移分布（箱体 IQR，须线 10–90%）。**c**，GeoGate-Oxy 全球 ΔO~2,min~ 符号保持率（{seas_sign_all270:.1f}%）。"
-         f"**d**，Simstrat 原生 `Absorption.dat` 独立验证（{SS_SEAS['n_basins']} 湖；符号保持率 {SS_SEAS['sign_preservation_pct']:.1f}%）。"),
+         f"**扩展数据图 7 | 跨 {C['n_with_obs_seasonality']} 个湖库与两套引擎的实测季节性光衰减物候影响评估。** "
+         f"**a**，各气候分型 Landsat-8/9 夏/春 *k*~d~ 比值分布（中位线 = 中位数，箱体 = 四分位距，须线 = 10%–90% 分位，"
+         f"隐藏离群点；虚线 1.0 表示无季节变化）。"
+         f"**b**，相对于恒定年均 *k*~d~，按月天数加权等均值季节 *k*~d~(*t*)（蓝色）与 6 个月反相对照（琥珀色）引起的 "
+         f"ΔAnoxia 偏移分布（*F*~sed~ = −40；箱体 = 四分位距，须线 = 10%–90% 分位）。"
+         f"**c**，GeoGate-Oxy 中恒定年均 *k*~d~ 与等均值季节 *k*~d~(*t*) 的 +4 °C 冬春 ΔO~2,min~ 逐湖比较（*n* = "
+         f"{C['n_with_obs_seasonality']}，符号保持率 {seas_sign_all270:.1f}%，虚线 = 1:1 线）。"
+         f"**d**，Simstrat + AED2 原生时变季节 *k*~d~(*t*) 在 {SS_SEAS['n_basins']} 个分层湖库中的独立核验（符号保持率 "
+         f"{SS_SEAS['sign_preservation_pct']:.1f}%）。"),
         ("ED_Fig8_PhasePlane_Convergence_Closure_Audit.png",
-         f"**扩展数据图 8 | 全球 0 °C 冰点双极相变、两阶段相平面、水深尺度与 FP64 守恒闭合审计（*N* = {C['n_total']}）。** "
-         f"**a**，夏末 ΔO~2,min~ 随基线冬季气温 *T*~win~ 跨越 0 °C 冰点门控的相变。**b**，阶段一 Δ春季最大氧库 vs. 阶段二 Δ夏季消耗相平面。"
-         f"**c**，最大水深（*H*）对双极响应幅度的放大作用。**d**，已归档 FP64 求解器守恒闭合与精确零偏差核验卡（焓 "
-         f"{GGM['max_enthalpy_closure_resid_mjm2']:.1e} MJ m^-2^、O~2~ {GGM['max_o2_closure_resid_gm2']:.1e} g m^-2^，对照与重置热偏差严格为 0.0）。"),
+         f"**扩展数据图 8 | 冰冻圈相变阈值、两阶段氧收支相平面、水深标度与数值守恒检验。** "
+         f"**a**，全部 {C['n_total']} 湖库夏末 ΔO~2,min~（*F*~sed~ = −15）随基准冬季气温 *T*~win~ 跨越 0 °C 结冰阈值的变化。"
+         f"**b**，两阶段季节氧收支相平面：横轴为春季最高氧库变化，纵轴为夏季耗氧消耗量变化，位于 1:1 虚线下方者实现夏末"
+         f"净增氧，上方者净失氧。"
+         f"**c**，双极 ΔO~2,min~ 响应振幅随对数最大水深 *H*（m）的变化关系。"
+         f"**d**，10 年双精度数值守恒与热力学一致精度检验（按各项原物理单位计算 −log~10~ |最大残差|；精确为零的残差在对数"
+         f"展示时截断于 10^-16^ 并绘于 16 处；菱形标示合格阈值：热焓 10^-6^ MJ m^-2^、氧质量 10^-7^ g m^-2^、对照与重置"
+         f"热偏差 10^-12^；实测热焓 ≤ {fmt_sci_rich(GGM['max_enthalpy_closure_resid_mjm2'], 1)} MJ m^-2^、氧质量 ≤ "
+         f"{fmt_sci_rich(GGM['max_o2_closure_resid_gm2'], 1)} g m^-2^，同强迫对照与重置热偏差均为 0 °C）。"),
         ("ED_Fig9_Reset_Flux_SnowLapse_Browning.png",
-         f"**扩展数据图 9 | 结构审计：三模式人工春季注氧、Simstrat 联运安慰剂重置、2×2 积雪×递减率与 5×5 光学褐变表面。** "
-         f"**a**，`strict`/`blended`/`inclusive` 三种跨界模式下的人工深水注氧量（增温减对照）。**b**，40 湖联运 Simstrat + AED2 安慰剂"
-         f"对照核验（重置−安慰剂温差 0.000 °C；暖单次混合 ΔAnoxia {SSR['warm_mono_fs40_placebo_dAnox_med']:+.1f} → "
-         f"{SSR['warm_mono_fs40_reset_dAnox_med']:+.1f} d yr^-1^）。**c**，实验二 2×2 积雪×海拔递减率（*N* = {C['n_total']}，*F*~sed~ = −40）。"
-         f"**d**，实验三 5×5 *k*~d~ × *F*~sed~ 寒带–北极净增氧（> +0.10 g m^-2^）占比响应面。"),
+         f"**扩展数据图 9 | 春季溶氧重置通量、气象强迫因子与光衰减–底泥耗氧交互的结构敏感性。** "
+         f"**a**，春季分层起始人为注入深水层氧气的增暖净变化分型中位数（增暖减基准，g m^-2^ yr^-1^，*F*~sed~ = −40；各分型 "
+         f"*n* = 105、46、91、155），对比严格、层厚加权混合与包容三种跨层离散方案。"
+         f"**b**，40 湖库（各分型 10 湖）多年度串联 Simstrat + AED2 对照匹配春季重置核验（*F*~sed~ = −40；热力学一致 "
+         f"max|Δ*T*| = {fmt_sci_rich(SSR['max_dT_rst_vs_placebo_C'])} °C；暖单次混合中位 ΔAnoxia 对照 "
+         f"{SSR['warm_mono_fs40_placebo_dAnox_med']:+.1f} 对比重置 {SSR['warm_mono_fs40_reset_dAnox_med']:+.1f} d yr^-1^）。"
+         f"**c**，2 × 2 冰面积雪 × 海拔气温递减率气象析因试验中的各分型 ΔAnoxia 中位数（*n* = {C['n_total']}，*F*~sed~ = −40）。"
+         f"**d**，5 × 5 光衰减（*k*~d~）× 底泥耗氧（*F*~sed~）响应面上寒带–北极湖库（*n* = "
+         f"{C['by_regime']['Arctic_Subarctic_Short_Isolation']}）实现净增氧（> +0.10 g m^-2^）的比例。"),
     ]
     for idx_e, (fn, cap) in enumerate(ed_figs_zh):
         if idx_e > 0:
             doc.add_page_break()
         add_figure_block(doc, os.path.join(FIG_ED, fn), cap, lang="zh", width_in=6.55)
 
-    # 附表 S1-S6
+    # ================= 补充材料（补充说明 1–4 + 补充表 1–7） =================
+    add_section_heading(doc, "补充材料", lang="zh", page_break=True)
+
+    # 补充说明 1
+    add_section_heading(doc, "补充说明 1 | 模型控制方程、气液交换、风混合闭合溯源与低氧赤字指标", lang="zh", level=2)
+    add_body_para(
+        doc,
+        f"GeoGate-Oxy 在 32 层面积–水深有限体积网格上采用双精度（64 位）与每日 48 个子步（Δ*t* = 1,800 s）耦合求解"
+        f"热力学、湖冰与溶解氧守恒方程。表层热交换包括双波段短波穿透（55% 可见光按 *k*~d~ 衰减、45% 近红外按 3.0 m^-1^ "
+        f"衰减、水面反照率 0.07）、下行大气长波辐射、Stefan–Boltzmann 表面长波发射（*ε* = 0.97）及经站点海拔气压 "
+        f"*p*(*z*~elev~) = 101.325 exp(−*z*~elev~/8,434.5) kPa 校正的空气动力学感热与潜热通量。结冰期（*h*~ice~ ≥ "
+        f"0.01 m）阻断水–气气体交换并按冰层与雪盖透光率衰减短波辐射；无冰期表层溶解氧按淡水（*S* = 0）海拔气压校正的 "
+        f"Benson–Krause 饱和浓度 *C*~sat~(*T*, *p*) = exp(ln *C*~sat,1atm~) × (*p*/101.325)（mg L^-1^，*T*~K~ = *T* + "
+        f"273.15 K），通过 Wanninkhof 施密特数与 Cole–Caraco 风速传输速率实现气液交换{_c_gas}：",
+        lang="zh",
+    )
+    add_equation_block(
+        doc,
+        "ln *C*~sat,1atm~ = −139.34411 + 1.575701×10^5^/*T*~K~ − 6.642308×10^7^/*T*~K~^2^ + 1.243800×10^10^/*T*~K~^3^ − 8.621949×10^11^/*T*~K~^4^",
+        "S1",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"其中 Sc(*T*) = max(100, 1800.6 − 120.1*T* + 3.7818*T*^2^ − 0.047608*T*^3^)，*k*~600~ = 2.07 + 0.215*U*~10~^1.7^"
+        f"（cm h^-1^），*k*~O2~ = [*k*~600~ / (3.6 × 10^5^)](600/Sc)^1/2^（m s^-1^）。逻辑斯蒂风混合闭合式 GeoGate-*η* = "
+        f"[1 + exp(*c*~1~(*c*~0~ + *h*~mix~/*L*~eff~))]^-1^（式 2）仅依据 1,014 个热力学训练湖（4,207 湖年组）的历史水温"
+        f"剖面经五折空间交叉验证选定，全过程未接触任何溶解氧数据。无约束逐折发现优胜模型的折外目标损失均值为 "
+        f"{prov5['stage1_unconstrained_mean_outer_score']:.2f}；成对 1-SE 复杂度优选在 0–3 折重拟合深宽比形式、第 4 折"
+        f"回退至常数 *η*~0~，平均折外损失 {cv_by_rank[4]['score']:.2f} ± {cv_by_rank[4]['se']:.2f}（对比常数 *η*~0~ "
+        f"{cv_by_rank[0]['score']:.2f} ± {cv_by_rank[0]['se']:.2f}；**扩展数据图 6a**）。早期训练档案留存了 1,014 湖分折"
+        f"清单、0–3 折重拟合前候选系数，以及第 1 折与全量 1,014 湖固定参数（*c*~0~ = 0.0134300177，*c*~1~ = "
+        f"508.8778699687），而第 0、2、3 折重拟合后向量未保存；因此仅靠留存参数文件无法独立复算五折交叉验证得分，样本外"
+        f"物理精度主要通过距所有训练湖 ≥ 25.1 km 的 15 个外部验证站实证检验。在水安全风险量化中，夏末峰值深水低氧赤字库 "
+        f"HODE~stock~ = max(0, 2.0 *V*~hyp~/*A*~0~ − *I*~late-summer,min~)（g O~2~ m^-2^）度量相对于 2.0 mg L^-1^ 生态"
+        f"低氧阈值的累积深水氧缺口，而非瞬时体积耗氧速率。",
+        lang="zh",
+    )
+
+    # 补充说明 2
+    add_section_heading(doc, "补充说明 2 | 跨观测网数据统一、统计推断与生态旁证方法", lang="zh", level=2)
+    add_body_para(
+        doc,
+        f"合并区域监测数据库与 Lewis 等{rm.cite('lewis2025')}需要消除水体重复、统一夏末聚合口径并对齐南半球日历。通过合并"
+        f"间距 < 1.0 km、30 km 内共享标准化名称或正值 HydroLAKES 编号、或 25 km 内共享 ≥ 5 个相同年际底氧记录的站点，"
+        f"剔除了 {n_drop_nat} 处跨库重叠（含陶波湖）、{n_drop_lew} 处 Lewis 内部重复及 {n_drop_nat_int} 处芬兰多站重复，"
+        f"得到具有 ≥ 5 个生态湖年的 {n_emp_sum} 个独立湖泊（{n_emp_ly:,} 个夏季湖年，最小湖间距 {min_emp_sep:.2f} km）。"
+        f"原生监测网夏末底氧直接由原始剖面在半球对齐第 196–273 日重构为季均值（139 湖、2,724 湖年，含 932 个多剖面湖年，"
+        f"季均值减极小值最高达 4.95 mg L^-1^；北半球 7 月 15 日–9 月 30 日，南半球 1 月 15 日–3 月 31 日），而 Lewis 等"
+        f"汇总南半球 12 月–次年 2 月季均值，两者均采用季均指标且存在约半个月的南半球日历窗口差异。以 6 个自然月逆向还原 "
+        f"Lewis 等的南半球 6 个月偏移后，全部 294 条保留春季剖面分布于 9 月（94）、10 月（92）与 11 月（108）。湖内固定"
+        f"效应回归按每个湖泊 *i* 跨生态湖年 *t* 去均值：",
+        lang="zh",
+    )
+    add_equation_block(
+        doc,
+        "DO~*i*,*t*~ − DŌ~*i*~ = *β* (*T*~win-spr,*i*,*t*~ − *T̄*~win-spr,*i*~) + *ε*~*i*,*t*~",
+        "S2",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"置信区间基于 1° × 1° 空间网格有限样本 CR1 标准误（±1.96 × SE~CR1~），假设检验则独立采用零假设下 2,000 次双侧 "
+        f"Rademacher 野生聚类自助法，各探索性子集报告未校正双侧 *P* 值（**表 1** 与 **图 3**）。**补充表 4** 所列旁证档案"
+        f"包括：（1）16 湖高频温带–北方剖面集（NTL-LTER、美国中西部与芬兰 SYKE，5,954 条剖面、262 个融冰湖年），按湖泊与"
+        f"年份聚类 CR1 回归评估融冰提前 10 天对春季底氧的效应，并对 5 天热浪底氧漂移实施 ±0.05 mg L^-1^ d^-1^ 双单侧等价"
+        f"检验；（2）5 个高频浮标湖 {storm_sum['n_events']} 次夏季强风混合加深事件，比较 GeoGate-*η*（3 天加深 MAE "
+        f"{storm_sum['models']['SymMix_eta_sub48']['mae_dh3_m']:.2f} m）、常数 *η*~0~（"
+        f"{storm_sum['models']['Const_eta0_sub48']['mae_dh3_m']:.2f} m；按湖自助法 95% CI "
+        f"{storm_sum['paired_comparisons']['sub48_SymMix_minus_Const_dh3']['lake_boot_ci95'][0]:.2f} 至 "
+        f"{storm_sum['paired_comparisons']['sub48_SymMix_minus_Const_dh3']['lake_boot_ci95'][1]:.2f} m）与 Simstrat（"
+        f"{storm_sum['models']['Simstrat_kEps']['mae_dh3_m']:.2f} m）；（3）美国五州 {int(k_pk_sp['n_events'])} 起盛夏（7–9 月）"
+        f"鱼类死亡事件（174 湖）按湖泊与日历日匹配的病例交叉条件逻辑回归（含 6 月与病原体阴性对照）"
+        f"{rm.cite('till2019','tye2022')}；（4）瑞典 NORS 跨 {V['swLk']} 湖 {V['swN']} 次刺网调查的冷水鱼类单位努力捕捞量"
+        f"固定效应回归。",
+        lang="zh",
+    )
+
+    # 补充说明 3
+    add_section_heading(doc, "补充说明 3 | 卫星光学反演、跨四大洲验证、质控标志与水体呼吸权衡", lang="zh", level=2)
+    add_body_para(
+        doc,
+        f"年均与逐月 *k*~d~ 由 2017–2025 年无云 30 m USGS Landsat-8/9 Collection 2 Level-2 敞水区质心地表反射率反演"
+        f"（定标公式 2.75 × 10^-5^ DN − 0.2；QA_PIXEL 水体位开启且云、云影、雪、卷云位清除；必要时 ±60 m 内移）。针对 "
+        f"{OPT['n_cal_lakes']} 个实测校准湖（距所有验证湖 ≥ 5 km，每湖至少 2 景有效影像并取单湖中位反射率），由蓝、绿、红"
+        f"与近红外波段（*R*~b~, *R*~g~, *R*~r~, *R*~NIR~）构造 11 项预测特征：4 项对数反射率、4 项对数波段差（ln *R*~r~ − "
+        f"ln *R*~b~、ln *R*~g~ − ln *R*~b~、ln *R*~r~ − ln *R*~g~、ln *R*~NIR~ − ln *R*~g~）及 3 项归一化指数（(*R*~r~ − "
+        f"*R*~b~)/(*R*~r~ + *R*~b~ + 10^-4^)、(*R*~g~ − *R*~b~)/(*R*~g~ + *R*~b~ + 10^-4^)、(*R*~r~ − *R*~g~)/(*R*~r~ + "
+        f"*R*~g~ + 10^-4^））。预测 ln *k*~d~ 的岭回归（*α* = 2.0）与梯度提升树（80 棵树、最大深度 3、学习率 0.05、子采样 "
+        f"0.8）50/50 集成模型在五折随机折外验证上达到对数 *R*^2^~pred~ = {r2_pred_opt:.3f}（Pearson *r*^2^ = "
+        f"{OPT['pearson_r2_log']:.3f}，对数 RMSE = {OPT['rmse_log']:.3f}，Spearman ρ = {opt_rho:.3f}，*P* = "
+        f"{fmt_p(opt_p)}）。依据汇总折外残差 90% 与 10% 分位构建非对称下界 *k*~d,p10~ 与上界 *k*~d,p90~（校准集覆盖率 "
+        f"{cov_opt:.1f}%），并截断于 [0.08, 4.5] m^-1^（2 处极浑浊上界被截断）；49 个未通过晴水像元质控的候选水体在模拟前"
+        f"剔除。对 {C['n_with_obs_seasonality']} 个多季节湖库，逐月 *k*~d~(*t*) 与 6 个月反相对照均按精确月天数归一化，保证"
+        f"年天数加权均值与恒定年均 *k*~d~ 严格一致。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"15 个零率定验证站的外部 *F*~sed,20~ 先验（−10 至 −40 mmol O~2~ m^-2^ d^-1^，逐站列于 **补充表 3**）均依据既有"
+        f"营养级分类于验证前预先指派，不针对验证 DO 调参，并辅以 0.7× 与 1.4× 敏感性区间：Beaverdam 水库（−40，富营养未增氧先验"
+        f"{rm.cite('carey2022')}）、Falling Creek 水库（−40，未增氧富营养先验{rm.cite('gerling2014')}）、Carvins Cove 水库"
+        f"（−25，中营养监测档案{rm.cite('carey_edi_ysi')}）、罗托伊蒂湖（−35，中–富营养火山湖先验{rm.cite('hamilton2010')}）、"
+        f"陶波湖（−10，极贫营养先验{rm.cite('spigel2005')}）、奥卡雷卡湖（−25，LERNZdb 序列 10.15466/LERNZdb-54 至 LERNZdb-1029）"
+        f"与罗托马湖（−15，LERNZdb 序列 10.15466/LERNZdb-165 至 LERNZdb-1030；中/贫营养火山湖分级{rm.cite('lernzdb')}）、"
+        f"琵琶湖北盆（−18，深水中营养先验{rm.cite('yamada2021')}）、瑞士穆尔滕（−40）、比尔（−25）、图恩（−15）与埃格里湖"
+        f"（−25，山前与高原湖泊营养分级{rm.cite('muller2012')}），以及芬兰帕拉斯湖（−15，VESLA 站号 37657）、派耶湖"
+        f"（−15，站号 2100）与拉帕湖（−20，站号 4996；SYKE 亚北极/北方湖泊营养分级{rm.cite('syke_vesla')}）。跨数据流映射表（**补充表 7**）"
+        f"确认 15 站与 1,014 训练湖零重叠（最小距离 {M['ctd_15sites_summary']['min_dist_1014_fit_km']:.1f} km），与 120 个"
+        f"光学校准湖在 1 km 内零重叠，同时标明 13 个水体与 588 湖经验面板共享、6 个纳入 397 模拟队列。琵琶湖柱体深 *H* = "
+        f"90 m（最深节点 83.9 m），故 121 条剖面中 90.1–91.5 m 的 15 条观测映射至最底层边界节点。弗吉尼亚水库 50 号站深水"
+        f"层（≥ 5 m，1,001 份样本、291 独立水库日）原始记录包含 17 份 Mn 标志 3、55 份 Fe 标志 3 与 2 份 Fe 标志 4 数据；"
+        f"严格过滤至无标记样本（标志 = 0；*n* = 931 份、282 日）后，缺氧超标率仍为 Mn 99.5%（> 0.05 及 > 0.08 mg L^-1^）"
+        f"与 Fe 75.3%（> 0.30 mg L^-1^），表明标记数据并未主导结论。成对 *r*~w,20~ = 0.00 对比 0.02 评估量化了极清澈贫营养"
+        f"湖（15 站中位 RMSE 由 {M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} 降至 "
+        f"{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^）与中营养琵琶湖（1.76 对比 "
+        f"2.23 mg L^-1^）之间的零率定权衡（**补充表 7**）。",
+        lang="zh",
+    )
+
+    # 补充说明 4
+    add_section_heading(doc, "补充说明 4 | 春季溶氧重置协议、水库匹配与气候情景边界", lang="zh", level=2)
+    add_body_para(
+        doc,
+        "春季分层起始判据统一为北半球第 60–200 日（兜底第 135 日）或南半球第 244–360 日（兜底第 305 日）内首个无冰且"
+        "表底温差 Δ*T* ≥ 1.0 °C 连续维持 ≥ 5 天的日期；兜底日期仅在窗口内未触发 5 天判据时启用。深水氧库与春季重置均相对"
+        "于固定几何参考深度 *z*~ref~ = round(0.55*H*, 3) m（非动态诊断温跃层）定义。对跨越 *z*~ref~ 的第 *i* 层，向局地饱和"
+        "度 *C*~sat~(*T*, *p*) 重置设置三种方案：严格模式（仅重置 *z*~top,*i*~ ≥ *z*~ref~ 整层）、混合模式（按层厚占比 "
+        "(*z*~bot,*i*~ − max(*z*~top,*i*~, *z*~ref~))/(*z*~bot,*i*~ − *z*~top,*i*~) 乘以整层体积 *V*~*i*~/*A*~0~ 加权重置"
+        "与提取氧库；在 397 湖库变截面积边界层上，该层厚占比与精确子层体积积分的中位绝对差为 0.0115、最大 0.0545）及包容"
+        "模式（重置所有 *z*~bot,*i*~ > *z*~ref~ 层）。在 40 湖库 Simstrat + AED2 核验（每分型 10 湖）中，年度串联重置与"
+        "同等分段但不改氧的串联对照比较（串联框架内 max|Δ*T*| = 0 °C）。",
+        lang="zh",
+    )
+    add_body_para(
+        doc,
+        f"GRanD 水库与天然湖在同气候分型内通过最小化 |ln(*H*~nat~/*H*~res~)| + 0.15 |*T*~win,nat~ − *T*~win,res~| 并施加"
+        f"卡尺 |ln(*H*~nat~/*H*~res~)| ≤ 0.40、|*T*~win,nat~ − *T*~win,res~| ≤ 3.0 °C 实现 1:1 不放回匹配（"
+        f"{MP['n_matched_pairs']} 对）。理想化基准采用 2014–2023 年逐日 NASA POWER MERRA-2/CERES 气象（2014–2015 预热，"
+        f"2016–2023 评估），气温施以加性增量 Δ*T* 并伴随 Stefan–Boltzmann 一致的下行长波辐射调整，风速、短波、湿度与"
+        f"透明度保持基准。历史归因（ISIMIP3a，1980–2021）与 21 世纪轨迹（GFDL-ESM4、IPSL-CM6A-LR、MPI-ESM1-2-HR、"
+        f"MRI-ESM2-0 与 UKESM1-0-LL，SSP2-4.5 与 SSP5-8.5，2015–2099）按无海拔筛选的球面最近邻供体格点映射月异常（中位"
+        f"距离 {CMIP.get('donor_mapping', {}).get('median_dist_km', 0.0):.1f} km，90% 分位 "
+        f"{CMIP.get('donor_mapping', {}).get('p90_dist_km', 0.0):,.1f} km，最大 "
+        f"{CMIP.get('donor_mapping', {}).get('max_dist_km', 0.0):,.1f} km），叠加至月日对齐的基准气象上并保持透明度与底泥"
+        f"耗氧恒定。",
+        lang="zh",
+    )
+
+    # 补充表 1–7
     doc.add_page_break()
     add_pub_table(
         doc,
-        f"**补充附表 S1 | 全球 {C['n_total']} 个全溯源光学审计湖库的宏区域、水库、季节光学与气候区清单。**",
-        ["宏区域", "*n*（水库）", "寒/高/温/暖", "中位 *H* (m)", "中位 *k*~d~（季）", "中位 *T*~win~", "中位冰期"],
+        f"**补充表 1 | 全球 {C['n_total']} 湖库模拟队列的地理分区、形态学、光学及冬季气候分型统计。**",
+        ["地理分区", "总湖数 (水库)", "寒北/高寒/温北/暖单", "中位 *H* (m)", "中位 *k*~d~ (季节数)", "中位 *T*~win~ (°C)", "中位冰期 (d)"],
         s1_zh,
-        [1.85, 0.72, 1.08, 0.68, 0.92, 0.70, 0.60],
+        [1.80, 0.78, 1.08, 0.68, 0.92, 0.69, 0.60],
         lang="zh",
-        font_size=7.4,
+        font_size=7.3,
+    )
+    add_table_footnote(
+        doc,
+        "注：括号内为 GRanD v1.3 水库数；分型数依次对应寒带–北极 / 高寒长冰期 / 温带–北方 / 暖单次混合；中位 *H* 为"
+        "最大水深中位数；中位 *k*~d~（季节数）为年均光衰减中位数（m^-1^）及具备实测 Landsat-8/9 多季节物候的湖库数；"
+        "中位 *T*~win~ 为基准冬季气温中位数；中位冰期为 GeoGate-Oxy 基准年均结冰天数中位数。",
+        lang="zh",
     )
 
     add_pub_table(
         doc,
-        f"**补充附表 S2 | 匹配完整湖库上的多引擎成对 Spearman 秩相关（ρ）与符号一致率（+4 °C 冬春增温；区分 3 热力学–湖冰与 2 耦合氧引擎）。**",
-        ["物理 / 生物地球化学指标", "GeoGate vs. Simstrat", "GeoGate vs. GLM v3.05", "Simstrat vs. GLM v3.05"],
+        "**补充表 2 | 配对完成湖库上三套引擎两两 Spearman 秩相关系数（ρ）与符号一致率（+4 °C 冬春季增暖）。**",
+        ["热力学或溶氧响应指标", "GeoGate vs. Simstrat", "GeoGate vs. GLM v3.05", "Simstrat vs. GLM v3.05"],
         s2_zh,
-        [2.20, 1.50, 1.43, 1.42],
+        [2.15, 1.55, 1.43, 1.42],
         lang="zh",
-        font_size=7.6,
+        font_size=7.3,
+    )
+    add_table_footnote(
+        doc,
+        "注：各格依次报告 Spearman 秩相关 ρ、总配对相关样本量 *n*（*F*~sed~ = −15 及热力学指标为 397，*F*~sed~ = −40 为 "
+        "393）及阈值过滤后的符号一致湖数与百分比（|ΔO~2,min~| ≥ 0.1 g m^-2^；|ΔAnox| 或 |ΔHypox| ≥ 0.5 d yr^-1^）。"
+        "GLM v3.05 作为第三套独立热力学–湖冰引擎，未耦合溶解氧模块。",
+        lang="zh",
     )
 
     doc.add_page_break()
     add_pub_table(
         doc,
-        f"**补充附表 S3 | 跨四大洲 {M['ctd_15sites_summary']['n_sites']} 站点盲测验证完整台账（生产 *r*~w20~ = 0.02；0/15 拟合重叠；琵琶湖 1 m 与实测近底层 72–91.5 m；标注 HOx 水库 FCR）。**",
-        ["站点（大洲，水体类型）", "*H*；*k*~d~；剖面（年份）", "距拟合集", "*T* RMSE (°C)", "连续 DO [Fsed]", "重置 DO（偏差）"],
+        f"**补充表 3 | 跨四大洲 {M['ctd_15sites_summary']['n_sites']} 站点零率定垂向验证汇总（基准 *r*~w,20~ = 0.02 与成对 *r*~w,20~ = 0 敏感性）。**",
+        ["站点（大洲，类型）", "*H*；*k*~d~；*F*~sed~；剖面 (年份)", "距训练湖", "*T* RMSE (°C)", "连续 DO RMSE（*r*~w,20~=0.02 与 0）", "春季重置 DO RMSE (偏差)"],
         s3_zh,
-        [1.75, 1.15, 0.68, 0.68, 1.15, 1.14],
+        [1.58, 1.25, 0.62, 0.58, 1.44, 1.08],
         lang="zh",
-        font_size=6.8,
+        font_size=6.2,
+    )
+    add_table_footnote(
+        doc,
+        f"注：距训练湖为至 1,014 个热力学训练湖的最小球面距离（0/15 重叠）。*F*~sed~ 为外部营养级底泥耗氧先验（mmol O~2~ "
+        f"m^-2^ d^-1^，不针对验证 DO 调参；逐站来源：BVR{rm.cite('carey2022')}、FCR{rm.cite('gerling2014')}、CCR"
+        f"{rm.cite('carey_edi_ysi')}、罗托伊蒂湖{rm.cite('hamilton2010')}、陶波湖{rm.cite('spigel2005')}、奥卡雷卡与罗托马湖 "
+        f"LERNZdb{rm.cite('lernzdb')}、琵琶湖{rm.cite('yamada2021')}、瑞士四湖{rm.cite('muller2012')}、芬兰三湖 SYKE VESLA"
+        f"{rm.cite('syke_vesla')}（站号 37657、2100、4996）；详见 **补充说明 3**）。"
+        f"连续 DO 列括注非欧洲站点 0.7× 与 1.4× *F*~sed~ 端点 RMSE 以及欧洲站点成对 *r*~w,20~ = 0 与 *r*~w,20~ = 0 加雪盖的 "
+        f"DO RMSE。末列春季重置中位数基于具备重置对比的 *n* = 8 个非欧洲验证站（含人工增氧 FCR）。琵琶湖按 1 m 与实测近底层"
+        f"（72–91.5 m，15/121 条 > 90 m 剖面映射至 83.9 m 底层节点）评估。",
+        lang="zh",
     )
 
     add_pub_table(
         doc,
-        f"**补充附表 S4 | 弗吉尼亚水库深水（≥ 5 m；*N* = {n_rdx_hyp:,}）与全水深（*N* = {n_rdx_all:,}）原水锰铁实测（{rdx_dmin}–{rdx_dmax}）、逐湖年热浪审计与生态档案。**",
-        ["观测档案 / 阈值区间", "范围与样本量", "核心发现", "统计界 / 准则值"],
+        f"**补充表 4 | 水库深水层（≥ 5 m，*n* = {n_rdx_hyp:,}）与全水深（*n* = {n_rdx_all:,}）源水 Mn/Fe 暴露（{rdx_dmin}–{rdx_dmax}）、热浪筛查与旁证档案。**",
+        ["数据集 / 阈值分箱", "范围与样本量", "核心定量结果", "基准或统计界限"],
         [
-            [f"__SUB__A. 弗吉尼亚饮用水库深水层（≥ 5 m）原水锰铁（FCR 与 BVR，{rdx_dmin}–{rdx_dmax}；EPA 二级 0.05/0.30 与 WHO 暂行 0.08）"],
-            ["DO ≥ 4.0 mg L^-1^（富氧）", f"*N* = {rdx_hyp['DO_ge_4']['n_paired_samples']}（{rdx_hyp['DO_ge_4']['n_unique_res_days']} 库日）", f"中位 Mn {rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["2.0 ≤ DO < 4.0 mg L^-1^", f"*N* = {rdx_hyp['DO_2_to_4']['n_paired_samples']}（{rdx_hyp['DO_2_to_4']['n_unique_res_days']} 库日）", f"中位 Mn {rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_2_to_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_2_to_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_2_to_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["1.0 ≤ DO < 2.0 mg L^-1^", f"*N* = {rdx_hyp['DO_1_to_2']['n_paired_samples']}（{rdx_hyp['DO_1_to_2']['n_unique_res_days']} 库日）", f"中位 Mn {rdx_hyp['DO_1_to_2']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_1_to_2']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_1_to_2']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_1_to_2']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_1_to_2']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["**DO < 1.0 mg L^-1^（缺氧）**", f"**N = {rdx_hyp['DO_lt_1']['n_paired_samples']}（{rdx_hyp['DO_lt_1']['n_unique_res_days']} 库日）**", f"**中位 Mn {rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f}**", f"**Mn>0.05：{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%**"],
-            ["全水深对照（DO < 1 对 ≥ 4）", f"*N* = {n_rdx_all:,}（含 ≤ 2 m 表水层）", f"Mn>0.05：{rdx_all['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}% → {rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%", f"Fe>0.30：{rdx_all['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}% → {rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
-            ["__SUB__B. 逐湖年无零底限 5 天 +6 °C 热浪事件窗口审计与大洲级生态档案"],
-            ["逐湖年 19 d 热浪（GeoGate）", f"DO≥0.5, Δ*T*≥5 °C（{hw_gg15['n_screened_lakeyears']:,} 湖年，{hw_gg15['n_screened_unique_basins']} 湖）", f"19 d 最小 ΔDO 中位：{hw_gg15['d_do_p14_min_mgL']['med']:+.3f}；夏末：{hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤0.05；{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤0.10 mg L^-1^"],
-            ["逐湖年夏末热浪（Simstrat）", f"DO≥0.5, Δ*T*≥5 °C（{hw_ss15['n_screened_lakeyears']:,} 湖年，{hw_ss15['n_screened_unique_basins']} 湖）", f"中位 ΔDO~bot~：{hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 位于 ±0.10 mg L^-1^ 以内"],
-            ["美国盛夏鱼类死亡（7–9 月）", f"{int(k_pk_sp['n_events'])} 起事件，174 湖", f"春季提前 OR {k_pk_sp['or_val']:.2f}（*P*={fmt_p(float(k_pk_sp['p']))}）", f"累积热浪 OR {k_pk_cm['or_val']:.2f}；5 天热浪 {k_pk_hw['or_val']:.2f}"],
-            ["美国鱼死全季与病原对照", f"{int(k_all_sp['n_events'])} 全季 / 73 六月 / {int(k_pat_sp['n_events'])} 病原", f"全季春季 OR {k_all_sp['or_val']:.2f}；5 天热浪 {k_all_hw['or_val']:.2f}", f"病原对照：春季 {k_pat_sp['or_val']:.2f}，热浪 {k_pat_hw['or_val']:.2f}"],
-            ["瑞典 NORS 刺网生态调查", f"{V['swN']} 次调查，{V['swLk']} 湖", f"慢性增温 β = {V['swSilP3B']}（−13%，*P*={V['swSilP3P']}）", f"急性热浪超额 β = {V['swHwP3B']}（*P*={V['swHwP3P']}）"],
+            [f"__SUB__A. 弗吉尼亚饮用水库深水层（≥ 5 m，50 号站）源水可溶 Mn 与 Fe（FCR 与 BVR，{rdx_dmin}–{rdx_dmax}）"],
+            ["DO ≥ 4.0 mg L^-1^（富氧）", f"*n* = {rdx_hyp['DO_ge_4']['n_paired_samples']}（{rdx_hyp['DO_ge_4']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_ge_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_ge_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_ge_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_ge_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_ge_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["2.0 ≤ DO < 4.0 mg L^-1^", f"*n* = {rdx_hyp['DO_2_to_4']['n_paired_samples']}（{rdx_hyp['DO_2_to_4']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_2_to_4']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_2_to_4']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_2_to_4']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_2_to_4']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_2_to_4']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["1.0 ≤ DO < 2.0 mg L^-1^", f"*n* = {rdx_hyp['DO_1_to_2']['n_paired_samples']}（{rdx_hyp['DO_1_to_2']['n_unique_res_days']} 分箱日）", f"中位 Mn {rdx_hyp['DO_1_to_2']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_1_to_2']['median_SFe_mgL']:.3f}", f"Mn>0.05：{rdx_hyp['DO_1_to_2']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_1_to_2']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_1_to_2']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["**DO < 1.0 mg L^-1^（缺氧）**", f"***n* = {rdx_hyp['DO_lt_1']['n_paired_samples']}（{rdx_hyp['DO_lt_1']['n_unique_res_days']} 分箱日）**", f"**中位 Mn {rdx_hyp['DO_lt_1']['median_SMn_mgL']:.3f} / Fe {rdx_hyp['DO_lt_1']['median_SFe_mgL']:.3f}**", f"**Mn>0.05：{rdx_hyp['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%（>0.08：{rdx_hyp['DO_lt_1']['exceed_WHO_SMn_008_pct']:.1f}%）| Fe：{rdx_hyp['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%**"],
+            ["标志=0 清洁子集与全水深参考", f"标志=0 *n* = 931（282 日）；全水深 {n_rdx_all:,}", f"标志=0 缺氧：Mn>0.05 99.5%，Fe>0.30 75.3%", f"全水深缺氧：Mn>0.05 {rdx_all['DO_lt_1']['exceed_EPA_SMn_005_pct']:.1f}%，Fe>0.30 {rdx_all['DO_lt_1']['exceed_EPA_SFe_030_pct']:.1f}%"],
+            ["__SUB__B. 逐湖年 5 天 +6 °C 热浪筛查、高频浮标强风事件与洲际生态观测旁证"],
+            ["逐湖年 19 天热浪（GeoGate）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_gg15['n_screened_lakeyears']:,} 湖年、{hw_gg15['n_screened_unique_basins']} 湖库）", f"19 天极小 ΔDO 中位 {hw_gg15['d_do_p14_min_mgL']['med']:+.3f}；夏末 {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤ 0.05；{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤ 0.10 mg L^-1^"],
+            ["逐湖年夏末热浪（Simstrat）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_ss15['n_screened_lakeyears']:,} 湖年、{hw_ss15['n_screened_unique_basins']} 湖库）", f"底层 ΔDO 中位 {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 落在 ±0.10 mg L^-1^ 以内"],
+            ["高频浮标夏季强风事件", f"{storm_sum['n_events']} 次强风，覆盖 {storm_sum['n_lakes']} 个浮标湖", f"3 天加深 MAE：GeoGate {storm_sum['models']['SymMix_eta_sub48']['mae_dh3_m']:.2f} vs. 常数 {storm_sum['models']['Const_eta0_sub48']['mae_dh3_m']:.2f} m", f"差 −0.62 m（按湖自助法 95% CI −1.11 至 −0.17）；Simstrat {storm_sum['models']['Simstrat_kEps']['mae_dh3_m']:.2f} m"],
+            ["美国盛夏鱼类死亡（7–9 月）", f"{int(k_pk_sp['n_events'])} 起夏季死鱼，174 湖", f"早春提前 OR {k_pk_sp['or_val']:.2f}（*P* = {fmt_p(float(k_pk_sp['p']))}）", f"累积热浪 OR {k_pk_cm['or_val']:.2f}（*P* = 0.009）；5 天热浪 {k_pk_hw['or_val']:.2f}（*P* = 0.130）"],
+            ["美国全季死鱼与病原体阴性对照", f"全季 {int(k_all_sp['n_events'])} / 6 月 73 / 病原 {int(k_pat_sp['n_events'])}", f"全季早春 OR {k_all_sp['or_val']:.2f}；5 天热浪 {k_all_hw['or_val']:.2f}（6 月 {k_jun_hw['or_val']:.2f}）", f"病原体对照：早春 OR {k_pat_sp['or_val']:.2f}，5 天热浪 {k_pat_hw['or_val']:.2f}"],
+            ["瑞典 NORS 刺网鱼类调查", f"{V['swN']} 次调查，覆盖 {V['swLk']} 湖", f"慢性变暖 β = {V['swSilP3B']}（−13%，*P* = {V['swSilP3P']}）", f"急性热浪超额效应 β = {V['swHwP3B']}（*P* = {V['swHwP3P']}）"],
         ],
         [1.55, 1.50, 1.70, 1.80],
         lang="zh",
-        font_size=7.0,
+        font_size=6.8,
+    )
+    add_table_footnote(
+        doc,
+        "注：分箱日为各 DO 区间内不重复水库采样日数（四区间合计 416，对应总计 291 个独立水库日，因同一采样日不同深度可"
+        "落入多个区间）；中位 Mn/Fe 为源水可溶态浓度中位数（mg L^-1^）；OR 为病例交叉条件逻辑回归中自变量每增加 1 个标准差"
+        "对应的比值比。各旁证数据集详细方法见补充说明 2。",
+        lang="zh",
     )
 
     doc.add_page_break()
     add_pub_table(
         doc,
-        "**补充附表 S5 | 模块 B 季节光学消融（等均值 *k*~d~(*t*) 对 6 个月反相对照、Simstrat `Absorption.dat`）与非对称光学/地形不确定性。**",
-        ["气候区 / 核验项", "光学比 / 清澈下界", "季节偏移 / 浑浊上界", "反相偏移 / 地形界"],
+        "**补充表 5 | 季节性光衰减物候（*k*~d~(*t*)）、反相对照与光学/水深比不确定性传播。**",
+        ["气候分型 / 检验项目", "季节比 / 清澈下界", "季节偏移 / 浑浊上界", "反相对照 / 地形水深比区间"],
         s5_zh,
         [1.45, 1.50, 1.85, 1.75],
         lang="zh",
-        font_size=7.1,
+        font_size=7.0,
+    )
+    add_table_footnote(
+        doc,
+        "注：A 部分在 270 个具备多季节 Landsat-8/9 影像的湖库上（含 Simstrat 89 个分层湖库核验），对比按月天数加权等均值"
+        "季节 *k*~d~(*t*) 及 6 个月反相 *k*~d~(*t*) 相对于恒定年均 *k*~d~ 的差异（*F*~sed~ = −40）。B 部分在全部 397 湖库上"
+        "传播非对称 10%–90% 光学不确定性上下界（*k*~d,p10~–*k*~d,p90~）及 HydroLAKES 最大水深比（1.8*H̄* 对比 2.8*H̄*）。",
+        lang="zh",
     )
 
     add_pub_table(
         doc,
-        f"**补充附表 S6 | 结构敏感性审计：三模式春季重置（`strict`–`inclusive`）、Simstrat 40 湖安慰剂核验、2×2 积雪×递减率、反事实 ISIMIP3a 与 2090–2099 SSP5-8.5。**",
-        ["气候区 (*n*)", "连续对三模式重置 / 2×2", "氧库三类对严格反转 / ISIMIP3a", "Simstrat 对照 / 2090s SSP5-8.5"],
+        "**补充表 6 | 春季溶氧重置跨层离散敏感性、2×2 气象强迫、历史反事实与条件性 2090–2099 年轨迹。**",
+        ["气候分型（*n*）", "连续 vs. 三模式重置 / 2×2 强迫", "氧库三类分歧与反转 / ISIMIP3a", "Simstrat 对照 / 2090s SSP5-8.5"],
         s6_zh,
         [1.28, 1.85, 1.65, 1.77],
         lang="zh",
+        font_size=6.8,
+    )
+    add_table_footnote(
+        doc,
+        "注：方括号区间涵盖围绕 *z*~ref~ = 0.55*H* 的严格、层厚加权混合与包容三种跨层离散方案（max|Δ*T*| = 0 °C）。"
+        "氧库三类分歧指增氧（> +0.1 g m^-2^）、中性与失氧（< −0.1）分类不一致比例；氧库严格反转指直接由增氧翻转为失氧或"
+        "相反的比例。Simstrat 列对比 40 湖库（各分型 10 湖）串联不改氧对照与串联春季重置。",
+        lang="zh",
+    )
+
+    # 补充表 7
+    s7_rows_zh = [
+        ["__SUB__A. 397 湖库水体呼吸（*r*~w,20~ = 0.00 对比 0.02 mg L^-1^ d^-1^）× +4 °C 增暖 × 春季重置全析因"],
+    ]
+    for rk, rlbl in [
+        ("Arctic_Subarctic_Short_Isolation", "寒带–北极 (105)"),
+        ("High_Alpine_Long_Ice", "高寒长冰期 (46)"),
+        ("Temperate_Boreal_Seasonal_Ice", "温带–北方 (91)"),
+        ("Marginal_Ice_Warm_Monomictic", "暖单次混合 (155)"),
+    ]:
+        a0 = RW_SENS["rw0.00_fs-15"][rk]; a2 = RW_SENS["rw0.02_fs-15"][rk]
+        b0 = RW_SENS["rw0.00_fs-40"][rk]; b2 = RW_SENS["rw0.02_fs-40"][rk]
+        s7_rows_zh.append([
+            rlbl,
+            f"*F*~sed~=−15：{a0['d_anox_cont_med']:+.1f} → {a0['d_anox_rst_med']:+.1f} d（反转 {a0['o2_strict_sign_rev_pct']:.1f}%）",
+            f"*F*~sed~=−15：{a2['d_anox_cont_med']:+.1f} → {a2['d_anox_rst_med']:+.1f} d（反转 {a2['o2_strict_sign_rev_pct']:.1f}%）",
+            f"*F*~sed~=−40：{b0['d_anox_cont_med']:+.1f}→{b0['d_anox_rst_med']:+.1f} (0) vs. {b2['d_anox_cont_med']:+.1f}→{b2['d_anox_rst_med']:+.1f} d (0.02)",
+        ])
+    s7_rows_zh.append(["__SUB__B. 15 个垂向验证湖泊与其他研究数据流的站点及水体实体交叉映射"])
+    n_emp_ov = int(xw5["in_empirical_panel_identity"].sum())
+    n_emp_1km = int((xw5["empirical_match_dist_km"] < 1.0).sum())
+    n_coh_ov = int(xw5["in_397_sim_cohort_identity"].sum())
+    n_opt_ov = int(xw5["in_120_optical_cal_1km"].sum()) if "in_120_optical_cal_1km" in xw5.columns else 0
+    min_opt_km = float(xw5["min_dist_120_optical_cal_km"].min()) if "in_120_optical_cal_1km" in xw5.columns else np.nan
+    s7_rows_zh.extend([
+        ["1,014 个热力学混合训练湖", "0 / 15 水体", f"最小距离 {float(xw5['min_dist_1014_fit_km'].min()):.1f} km", "与混合闭合参数拟合隔离"],
+        ["120 个光学反演校准湖", f"{n_opt_ov} / 15（< 1 km）", f"最小距离 {min_opt_km:.1f} km" if np.isfinite(min_opt_km) else "0 重叠", "独立于 Landsat-8/9 *k*~d~ 训练集"],
+        ["588 湖跨观测网经验面板", f"{n_emp_ov} / 15 水体", f"{n_emp_1km} 站 < 1 km", "共享水体（全部欧洲、新西兰、琵琶湖与 BVR），重叠 3–9 年"],
+        ["397 湖库全球模拟队列", f"{n_coh_ov} / 15 水体", "Taupo、Rotoma、琵琶、图恩、Ägeri、Lappajärvi", "纳入全球多气候带基准模拟湖库"],
+    ])
+
+    doc.add_page_break()
+    add_pub_table(
+        doc,
+        "**补充表 7 | 397 湖库水体呼吸敏感性（*r*~w,20~ = 0.00 对比 0.02 mg L^-1^ d^-1^）及 15 个验证站跨数据流实体交叉映射。**",
+        ["气候分型 / 数据流", "*r*~w,20~ = 0.00（连续→重置）/ 重叠", "*r*~w,20~ = 0.02（连续→重置）/ 距离", "富营养（*F*~sed~ = −40）/ 说明"],
+        s7_rows_zh,
+        [1.55, 1.65, 1.65, 1.70],
+        lang="zh",
         font_size=6.9,
+    )
+    add_table_footnote(
+        doc,
+        f"注：A 部分全部 794 组湖泊 × *F*~sed~ 配对中，在 0 与 0.02 之间切换 *r*~w,20~ 使连续增暖 ΔO~2,min~ 的中位绝对"
+        f"偏移为 {rw_med_abs:.2f} g m^-2^（最大 {rw_max_abs:.2f} g m^-2^，仅 {rw_n_flips} 组出现双侧均超 0.1 g m^-2^ 的"
+        f"符号翻转）。B 部分汇总 15 个验证站点在所有分析数据流中的水体与站点对应关系（并不主张经验面板与验证站点彼此独立）。",
+        lang="zh",
     )
 
     out_path = os.path.join(ROOT, "温氧中文.docx")
-    try:
-        doc.save(out_path)
-        print(f"[DONE] Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB)", flush=True)
-    except PermissionError:
-        alt_path = os.path.join(ROOT, "温氧中文_v6.docx")
-        doc.save(alt_path)
-        print(f"[DONE-ALT] 温氧中文.docx locked by user; saved {alt_path} ({os.path.getsize(alt_path)/1e6:.2f} MB)", flush=True)
+    doc.save(out_path)
+    print(f"[DONE] Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB) | Total refs: {len(rm.order)}", flush=True)
 
 
 if __name__ == "__main__":

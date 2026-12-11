@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Upgraded Main Figure 1:
-  - Top (a-c): Nature Reviews Earth & Environment style 3D isometric cutaway schematic
-    with crisp BORDERLESS black sans-serif labels (zero boxes, minimal essential text only).
-  - Bottom (d-f): Global 261-Lake Audited Benchmark Robinson Map, Latitudinal Profile,
-    Macro-Regional Regime Allocation & Climate-Morphometry Coverage.
-Also exports standalone borderless 3D schematic (Schematic_3D_NatureReviews_Clean.{png,pdf}).
+"""Main Figure 1:
+  - Top (a-c): Three-dimensional isometric cutaway schematic of the seasonal oxygen gate,
+    acute summer heatwave shielding, and optical browning across climate regimes.
+  - Bottom (d-f): Global 397-basin lake and reservoir simulation cohort Robinson map,
+    latitudinal profile, macro-regional regime allocation, and climate-optics parameter space.
 """
 import os, sys
 import numpy as np
@@ -195,7 +194,7 @@ def build_combined_main_fig1(im_a, im_b, im_c):
     style_robinson_ax(ax_d, show_labels=False)
     panel_tag(ax_d, "d", x=-0.03, y=1.05)
     n_tot = len(coh); n_res = int(coh["is_reservoir"].sum()); n_nat = n_tot - n_res; n_sh = int((coh["hemisphere"] == "SH").sum())
-    ax_d.set_title(f"Global traceable-optics cohort (N = {n_tot}; {n_res} reservoirs; {n_sh} SH)",
+    ax_d.set_title(f"Global lake and reservoir cohort (n = {n_tot}; {n_res} reservoirs; {n_sh} SH)",
                    loc="left", pad=8)
 
     # Natural lakes = circles; GRanD drinking-water/multi-use reservoirs = triangles!
@@ -266,7 +265,7 @@ def build_combined_main_fig1(im_a, im_b, im_c):
         "Africa_SH": "Southern Africa",
     }
     coh["mr_clean"] = coh["macro_region"].map(lambda x: mr_map.get(x, x.replace("_", " ")))
-    top_mr = coh["mr_clean"].value_counts().head(7).index.tolist()[::-1]
+    top_mr = coh["mr_clean"].value_counts().head(8).index.tolist()[::-1]
     y_pos = np.arange(len(top_mr))
     left_v = np.zeros(len(top_mr))
     for reg in REGIME_ORDER:
@@ -292,8 +291,8 @@ def build_combined_main_fig1(im_a, im_b, im_c):
     ax_f.set_yscale("log")
     ax_f.axvline(0.0, color="#555555", lw=0.85, ls="--")
     ax_f.set_xlabel("Winter air T ($T_{win}$, °C)")
-    ax_f.set_ylabel("Landsat-8/9 $k_d$ (m$^{-1}$)")
-    ax_f.set_title("Climate–optics space (0 defaults)", loc="left", pad=4)
+    ax_f.set_ylabel("Light attenuation $k_d$ (m$^{-1}$)")
+    ax_f.set_title("Climate–optics parameter space", loc="left", pad=4)
     ax_f.set_ylim(0.08, 4.5)
 
     save_pub_fig(fig, os.path.join(OUT_MAIN, "Main_Fig1_Global_Mechanism_Cohort"), dpi=350, min_print_pt=5.8)

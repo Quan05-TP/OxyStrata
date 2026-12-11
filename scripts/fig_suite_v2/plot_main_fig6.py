@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Main Figure 6: Structural Spring-Reset Bias, Drinking-Water Reservoir Vulnerability,
-38-Year Historical Anthropogenic Attribution (ISIMIP3a), and Conditional 21st-Century 5-GCM Bridge!
-
-Panels:
-  a: 3-Mode Spring-Reset Sensitivity Range (strict / blended / inclusive) vs. Continuous + Simstrat 40-basin cross-check
-  b: Matched Drinking-Water Reservoirs vs. Natural Lakes (strictly paired within overlapping climate & morphology)
-  c: 38-Year Historical Anthropogenic Attribution (1984-2021 ISIMIP3a 20crv3-era5 obsclim minus counterclim, Cont vs Reset)
-  d: Conditional 21st-Century 5-GCM CMIP6 Transient Trajectories (2020s-2090s, SSP2-4.5 & SSP5-8.5, Cont vs Reset)
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Main Figure 6: Spring oxygen re-initialization bias, matched reservoir vulnerability,
+historical counterfactual attribution (ISIMIP3a, 1984-2021), and conditional 5-GCM CMIP6 trajectories.
 """
 from __future__ import annotations
 import os, sys
@@ -52,7 +44,7 @@ def main():
     st_m = [float(r15.loc[r15["regime"] == r, "d_anox_rst_strict"].median()) for r in REGIME_ORDER]
     in_m = [float(r15.loc[r15["regime"] == r, "d_anox_rst_inclusive"].median()) for r in REGIME_ORDER]
 
-    ax_a.bar(x_r - w / 2, cont_m, width=w, color="#0072B2", edgecolor="#111111", lw=0.7, label="Continuous (true seasonal memory)")
+    ax_a.bar(x_r - w / 2, cont_m, width=w, color="#0072B2", edgecolor="#111111", lw=0.7, label="Continuous (seasonal memory)")
     ax_a.bar(x_r + w / 2, bl_m, width=w, color="#D55E00", alpha=0.85, edgecolor="#111111", lw=0.7, label="Spring 100% reset (blended)")
     # Show 3-mode sensitivity range [strict .. inclusive] as black vertical range bars!
     for xi in range(len(REGIME_ORDER)):
@@ -67,7 +59,7 @@ def main():
         rev_p = 100.0 * float(np.mean((c1 * c2) == -1))
         dis_p = 100.0 * float(np.mean(c1 != c2))
         y_ann = max(cont_m[xi], hi_m, 0) + 2.2
-        ax_a.text(xi, y_ann, f"O$_2$ Rev:{rev_p:.0f}%\n3-cat:{dis_p:.0f}%", ha="center", va="bottom", fontweight="bold", color="#8B2500")
+        ax_a.text(xi, y_ann, f"Sign rev.:{rev_p:.0f}%\n3-cat:{dis_p:.0f}%", ha="center", va="bottom", fontweight="bold", color="#8B2500")
 
     ax_a.axhline(0, color="#333333", lw=0.9)
     ax_a.set_xticks(x_r); ax_a.set_xticklabels([REGIME_TINY[r] for r in REGIME_ORDER])
@@ -94,9 +86,9 @@ def main():
     ax_b.bar(x_p + w_p / 2, res_an, width=w_p, color="#D55E00", edgecolor="#111111", lw=0.7, label="GRanD reservoirs (ΔAnoxia)")
     for xi, r in enumerate(reg_avail):
         g = mp[mp["regime"] == r]
-        ax_b.text(xi - w_p / 2, nat_an[xi] + (0.8 if nat_an[xi] >= 0 else -1.2), f"{nat_an[xi]:+.1f} d\n(kd={g['nat_kd'].median():.2f})",
+        ax_b.text(xi - w_p / 2, nat_an[xi] + (0.8 if nat_an[xi] >= 0 else -1.2), f"{nat_an[xi]:+.1f} d\n($k_d$={g['nat_kd'].median():.2f})",
                   ha="center", va="bottom" if nat_an[xi] >= 0 else "top", color="#004477", fontweight="bold")
-        ax_b.text(xi + w_p / 2, res_an[xi] + (0.8 if res_an[xi] >= 0 else -1.2), f"{res_an[xi]:+.1f} d\n(kd={g['res_kd'].median():.2f})",
+        ax_b.text(xi + w_p / 2, res_an[xi] + (0.8 if res_an[xi] >= 0 else -1.2), f"{res_an[xi]:+.1f} d\n($k_d$={g['res_kd'].median():.2f})",
                   ha="center", va="bottom" if res_an[xi] >= 0 else "top", color="#8B2500", fontweight="bold")
     ax_b.axhline(0, color="#333333", lw=0.9)
     ax_b.set_xticks(x_p)
@@ -130,7 +122,7 @@ def main():
         ax_c.plot(sc["year"], sc["attr"].rolling(5, min_periods=1, center=True).mean(), color=col, lw=2.4, label=f"{lbl} (Cont.)")
         ax_c.plot(sr["year"], sr["attr"].rolling(5, min_periods=1, center=True).mean(), color=col, lw=1.8, ls="--", label=f"{lbl} (Reset)")
     ax_c.axhline(0, color="#444444", lw=0.9, ls=":")
-    ax_c.set_xlabel("Year (5-yr smoothed ISIMIP3a obsclim − counterclim)")
+    ax_c.set_xlabel("Year (5-yr smoothed ISIMIP3a factual − counterfactual)")
     ax_c.set_ylabel("Anthropogenic ΔAnoxia (d yr$^{-1}$)")
     ax_c.set_ylim(-5, 34)
     ax_c.grid(ls=":", color="#CCCCCC", alpha=0.8)

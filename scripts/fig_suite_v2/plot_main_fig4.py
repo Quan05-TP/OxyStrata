@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Main Figure 4: 15-Site Blind Global CTD Validation (4 Continents, r_w20=0.02 parity),
-Strict Common-Support 4-Model Held-Out Benchmark, Hypolimnetic (>=5 m) Reservoir Mn/Fe Redox Thresholds
-(FCR & BVR 2015-2022, US EPA 0.05/0.30 & WHO 0.08 total-Mn ref.), and Measured-PAR Vertical Kd(z) Diagnostic.
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
+"""Main Figure 4: 15-site four-continent zero-calibrated profile validation (r_w,20 = 0.02),
+four-model causal late-summer DO benchmark, hypolimnetic (>= 5 m) reservoir Mn/Fe thresholds
+(FCR and BVR 2015-2022, US EPA 0.05/0.30 and WHO 0.08 total-Mn reference), and in-situ PAR
+vertical k_d(z) and seasonal k_d(t) diagnostics.
 """
 from __future__ import annotations
 import os, sys
@@ -32,12 +31,12 @@ def main():
                            hspace=0.42, wspace=0.35, left=0.14, right=0.98, top=0.93, bottom=0.08)
 
     # ------------------------------------------------------------------
-    # Panel a: 15-Site Blind Zero-Calibration CTD Validation (all >=25.1 km, production r_w20=0.02)
+    # Panel a: 15-Site Zero-Calibrated Profile Validation (all >=25.1 km, baseline r_w,20 = 0.02)
     # ------------------------------------------------------------------
     ax_a = fig.add_subplot(gs[0, 0])
     panel_tag(ax_a, "a", x=-0.26, y=1.05)
     min_d_km = float(ctd15["min_dist_1014_fit_km"].min())
-    ax_a.set_title(f"15-site blind CTD validation (≥{min_d_km:.1f} km from fit; r_w20=0.02)", loc="left", pad=8)
+    ax_a.set_title(f"15-site blind CTD validation (≥{min_d_km:.1f} km from fit; $r_{{\\mathrm{{w}},20}}=0.02$)", loc="left", pad=8)
 
     cont_col = {
         "Europe": "#0072B2",
@@ -77,7 +76,7 @@ def main():
     med_o2 = float(c_df["O2_rmse_gg_cont"].median())
     med_t = float(c_df["T_rmse_gg"].median())
     ax_a.axvline(med_o2, color="#D55E00", lw=1.0, ls="--", alpha=0.8)
-    ax_a.text(0.98, 0.56, f"15-site median (r_w20=0.02):\nDO = {med_o2:.2f} mg L$^{{-1}}$ | T = {med_t:.2f} °C\n$\\diamond$ EU r_w20=0+snow sens.\n*Unman. res.  †HOx res.",
+    ax_a.text(0.98, 0.56, f"15-site median ($r_{{\\mathrm{{w}},20}}=0.02$):\nDO = {med_o2:.2f} mg L$^{{-1}}$ | T = {med_t:.2f} °C\n$\\diamond$ EU $r_{{\\mathrm{{w}},20}}=0$ + snow\n*Unman. res.  †HOx res.",
               transform=ax_a.transAxes, ha="right", va="center",
               bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#666666", lw=0.8, alpha=0.95))
 
@@ -93,7 +92,7 @@ def main():
         ("cont_err_mgL", "M1:\nContinuous", "#0072B2"),
         ("reset_err_mgL", "M2:\n100% Reset", "#D55E00"),
         ("obsspr_err_mgL", "M3:\nObs-Spring", "#56B4E9"),
-        ("empmem_err_mgL", "M4: LOYO\n(retrosp.)", "#CC79A7"),
+        ("empmem_err_mgL", "M4: LOYO\n(within-site)", "#CC79A7"),
     ]
     c4_unm = b_unm.dropna(subset=[m[0] for m in models])
     c2_unm = b_unm.dropna(subset=["cont_err_mgL", "reset_err_mgL"])
@@ -156,11 +155,18 @@ def main():
     ax_c.bar(xr + w3, r_hyp["exceed_EPA_SFe_030_pct"], width=w3, color="#0072B2", edgecolor="#111111", lw=0.65,
              label="Soluble Fe > 0.30 mg L$^{-1}$ (US EPA Sec.)")
     for i, row in r_hyp.iterrows():
-        ax_c.text(i - w3, row["exceed_EPA_SMn_005_pct"] + 1.8, f"{row['exceed_EPA_SMn_005_pct']:.0f}%",
+        v_epa = float(row["exceed_EPA_SMn_005_pct"])
+        v_who = float(row["exceed_WHO_SMn_008_pct"])
+        v_fe = float(row["exceed_EPA_SFe_030_pct"])
+        # Stagger adjacent Mn labels vertically when bars are near-equal to guarantee zero text collision
+        who_dy = 11.5 if abs(v_epa - v_who) < 8.0 else 2.2
+        ax_c.text(i - w3 - 0.03, v_epa + 2.0, f"{v_epa:.0f}%",
                   ha="center", va="bottom", color="#8B2500", fontweight="bold")
-        ax_c.text(i, row["exceed_WHO_SMn_008_pct"] + 1.8, f"{row['exceed_WHO_SMn_008_pct']:.0f}%",
+        ax_c.text(i, v_who + who_dy, f"{v_who:.0f}%",
                   ha="center", va="bottom", color="#9A6300", fontweight="bold")
-        ax_c.text(i + w3, row["exceed_EPA_SFe_030_pct"] + 1.8, f"{row['exceed_EPA_SFe_030_pct']:.0f}%",
+        if who_dy > 5.0:
+            ax_c.plot([i, i], [v_who + 1.0, v_who + who_dy - 1.0], color="#9A6300", lw=0.75)
+        ax_c.text(i + w3 + 0.03, v_fe + 2.0, f"{v_fe:.0f}%",
                   ha="center", va="bottom", color="#004477", fontweight="bold")
     ax_c.set_xticks(xr)
     ax_c.set_xticklabels([f"{l}\n(n={int(n)})" for l, n in zip(bin_lbl, r_hyp["n_paired_samples"])])

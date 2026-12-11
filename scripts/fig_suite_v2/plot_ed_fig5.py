@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 5: Acute Summer Heatwave Thermocline Diode (HW_5D_6C & HW_15D_6C)
-vs. Chronic Seasonal Warming (WINT_WARM_4C, SUM_WARM_4C, ANNUAL_WARM_4C) &
-Strict Individual Lake-Year Zero-Floor-Free Event-Window (19-d event+post-HW) Audit (N=397).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt true tight-crop print typography!
+"""Extended Data Figure 5: Acute summer heatwave shielding (5-d and 15-d +6 C)
+versus chronic seasonal warming and individual lake-year oxygenated stratified screening (n = 397).
 """
 from __future__ import annotations
 import os, sys
@@ -42,7 +39,7 @@ def main():
     # Panel a: Acute Heatwaves (HW_5D_6C, HW_15D_6C) vs Chronic Seasonal Warming (WINT, SUM, ANNUAL +4C) on ΔDO_bot
     ax_a = fig.add_subplot(gs[0, 0])
     panel_tag(ax_a, "a", x=-0.14, y=1.06)
-    ax_a.set_title("Acute summer heatwave diode vs. chronic warming (N = 397)", loc="left", pad=8)
+    ax_a.set_title("Acute summer heatwave diode vs. chronic warming (n = 397)", loc="left", pad=8)
 
     scens = [
         ("HW_5D_6C", "5-d +6 °C\nHeatwave", "#56B4E9"),
@@ -53,7 +50,7 @@ def main():
     ]
     xs = np.arange(len(scens))
     data_s = [lake_delta(gg, s[0], "CTRL", -15.0, "ls_o2_bot_min")["delta"].to_numpy(float) for s in scens]
-    bp = ax_a.boxplot(data_s, positions=xs, widths=0.52, patch_artist=True, showfliers=False,
+    bp = ax_a.boxplot(data_s, positions=xs, widths=0.52, whis=(10, 90), patch_artist=True, showfliers=False,
                       medianprops=dict(color="#111111", lw=2.0))
     for p, (_, _, col) in zip(bp["boxes"], scens):
         p.set_facecolor(col); p.set_alpha(0.78); p.set_edgecolor("#111111")
@@ -66,7 +63,7 @@ def main():
     # Every included lake-year satisfies: ctrl_do_p14_min >= 0.5, ctrl_do_ls_min >= 0.5, and ctrl_dT_ev5 >= 5.0 C!
     ax_b = fig.add_subplot(gs[0, 1])
     panel_tag(ax_b, "b", x=-0.14, y=1.06)
-    ax_b.set_title("Lake-year zero-floor-free event-window audit (DO ≥ 0.5, ΔT ≥ 5 °C)", loc="left", pad=8)
+    ax_b.set_title("Oxic stratified lake-year event window (DO ≥ 0.5 mg L$^{-1}$, ΔT ≥ 5 °C)", loc="left", pad=8)
 
     ev15 = hw_ev[hw_ev["fsed_mmol"] == -15.0] if "fsed_mmol" in hw_ev.columns else hw_ev
     ev_ok = ev15[(ev15["ctrl_do_p14_min"] >= 0.5) & (ev15["ctrl_do_ls_min"] >= 0.5) & (ev15["ctrl_dT_ev5_C"] >= 5.0)]

@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 8: Phase-Plane Bipolar Transition (Winter Air T vs. ΔO2 & ΔAnoxia),
-Spring-vs-Summer Inventory Budget Balance, and Machine-Precision FP64 Conservation & Parity Closure Audit (N=397).
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 8: Winter freeze-threshold transition, two-stage seasonal oxygen phase plane,
+basin-depth scaling, and double-precision conservation and thermal-parity verification (n = 397).
 """
 from __future__ import annotations
 import os, sys, json
@@ -89,7 +87,7 @@ def main():
     # Panel d: FP64 Machine-Precision Conservation & Zero-Parity Audit Card
     ax_d = fig.add_subplot(gs[1, 1])
     panel_tag(ax_d, "d", x=-0.14, y=1.06)
-    ax_d.set_title("FP64 numerical conservation & zero-parity audit", loc="left", pad=8)
+    ax_d.set_title("Numerical conservation & thermal-parity verification", loc="left", pad=8)
 
     checks = [
         ("Enthalpy closure\n(MJ m$^{-2}$)", gm["max_enthalpy_closure_resid_mjm2"], 1e-6),
@@ -103,13 +101,19 @@ def main():
     thrs_log = [-np.log10(c[2]) for c in checks]
     ax_d.barh(yc, vals_log, height=0.52, color="#0072B2", edgecolor="#111111", lw=0.7, label="Achieved (−log$_{10}$ residual)")
     ax_d.scatter(thrs_log, yc, s=64, marker="D", c="#D55E00", edgecolors="#111111", lw=0.7, zorder=6, label="Strict pass threshold")
+    def _fmt_sci(v):
+        if v == 0.0:
+            return "0 (exact; shown at 16)"
+        s = f"{v:.1e}"
+        m_s, e_s = s.split("e")
+        return f"${m_s} \\times 10^{{{int(e_s)}}}$"
+
     for i, (lbl, rv, _) in enumerate(checks):
-        txt = "0.0 (exact)" if rv == 0.0 else f"{rv:.1e}"
-        ax_d.text(vals_log[i] + 0.3, i, txt, va="center", ha="left", fontweight="bold")
+        ax_d.text(vals_log[i] + 0.3, i, _fmt_sci(rv), va="center", ha="left", fontweight="bold")
     ax_d.set_yticks(yc); ax_d.set_yticklabels([c[0] for c in checks])
     ax_d.invert_yaxis()
-    ax_d.set_xlim(0, 21.5)
-    ax_d.set_xlabel("Numerical precision (−log$_{10}$ |max residual|; higher = stricter)")
+    ax_d.set_xlim(0, 23.8)
+    ax_d.set_xlabel("−log$_{10}$ |max residual| (zero residuals plotted at 16)")
     ax_d.grid(axis="x", ls=":", color="#CCCCCC", alpha=0.8)
     ax_d.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#BBBBBB")
 

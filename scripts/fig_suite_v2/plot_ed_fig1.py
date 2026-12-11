@@ -36,7 +36,7 @@ def main():
     sib_ice_d = int(np.sum(I_clim[i_c15, lake_ids.index("HL_137999")] >= 0.01))
 
     chosen = [
-        ("HL_137999",  f"High-Arctic ({sib_ice_d}-d Ice)\nSiberia HL_137999 (68.4°N)", "#1B7898"),
+        ("HL_137999",  f"High-Arctic ({sib_ice_d}-d Ice)\nSiberian Lake 137999 (68.4°N)", "#1B7898"),
         ("L13K_3064",  "Polymictic Alpine (4,267 m)\nLake Ngoring (QTP, China)", "#735399"),
         ("NTL:TR",     "Temperate–Boreal Deep\nTrout Lake (USA, 46.0°N)", "#D97724"),
         ("CH_1336",    "Ultra-Deep Sub-Alpine (208 m)\nLake Thun (CH, 46.7°N)", "#B8332A"),
@@ -77,7 +77,7 @@ def main():
         ax0.set_title(title, fontsize=7.4, fontweight="bold", color=reg_col, pad=7)
         panel_tag(ax0, letters[0][col], x=-0.12, y=1.10, fontsize=9.5)
         if col == 0:
-            ax0.set_ylabel("CTRL Temp.\nDepth (m)", fontsize=7.2, fontweight="bold")
+            ax0.set_ylabel("Baseline temp.\nDepth (m)", fontsize=7.2, fontweight="bold")
 
         # Row 1: Optical browning thermal restructuring (CTRL kd=1.50 minus kd=0.25)
         ax1 = fig.add_subplot(gs[1, col])
@@ -105,14 +105,14 @@ def main():
         ax2.set_xticks(m_doys); ax2.set_xticklabels([])
         panel_tag(ax2, letters[2][col], x=-0.10, y=1.04, fontsize=9.5)
         if col == 0:
-            ax2.set_ylabel("Brown +4 °C\n$\\Delta$DO (m)", fontsize=7.1, fontweight="bold")
+            ax2.set_ylabel("Brown +4 °C ΔDO\nDepth (m)", fontsize=7.1, fontweight="bold")
 
         # Row 3: 365-day 2019 bottom DO time series (CTRL vs +4C Wint-Spr vs +6C 5-d HW, Fsed=-15)
         ax3 = fig.add_subplot(gs[3, col])
         do_c = O_19[i_c15, j][:, bot_m].mean(axis=1)
         do_w = O_19[i_w15, j][:, bot_m].mean(axis=1)
         do_h = O_19[i_hw15, j][:, bot_m].mean(axis=1)
-        ax3.plot(doy, do_c, color="#222222", lw=1.25, label="CTRL")
+        ax3.plot(doy, do_c, color="#222222", lw=1.25, label="Baseline")
         ax3.plot(doy, do_w, color="#C02920", lw=1.25, label="+4 °C Wint–Spr")
         ax3.plot(doy, do_h, color="#1B7898", lw=1.1, ls="--", label="+6 °C 5-d HW")
         ax3.axvspan(206, 210, color="#D55E00", alpha=0.18)
@@ -130,12 +130,12 @@ def main():
                      transform=ax3.transAxes, ha="center", va="bottom", fontsize=5.3, fontweight="bold",
                      color="#735399", bbox=dict(boxstyle="round,pad=0.14", fc="#F7F3FB", ec="#735399", lw=0.4))
         elif lid == "CH_1336":
-            ax3.text(0.50, 0.48, f"Uniform $r_{{w20}}=0.02$:\nDO $\\approx$ {float(np.max(do_c)):.3f} mg L$^{{-1}}$\n(near-zero; see $r_{{w20}}=0$)",
+            ax3.text(0.50, 0.48, f"Uniform $r_{{\\mathrm{{w}},20}}=0.02$:\nDO $\\approx$ {float(np.max(do_c)):.3f} mg L$^{{-1}}$\n(near-zero; see $r_{{\\mathrm{{w}},20}}=0$)",
                      transform=ax3.transAxes, ha="center", va="center", fontsize=5.3, fontweight="bold",
                      color="#B8332A", bbox=dict(boxstyle="round,pad=0.18", fc="#FDF2F2", ec="#B8332A", lw=0.5))
 
     cb_info = [
-        (0, "CTRL Temp.\n$T$ (°C)", [0, 8, 16, 24]),
+        (0, "Baseline temp.\n$T$ (°C)", [0, 8, 16, 24]),
         (1, "Browning $\\Delta T$\n(°C)", [-4, -2, 0, 2, 4]),
         (2, "Brown +4 °C\n$\\Delta$DO (mg L$^{-1}$)", [-2.5, -1.25, 0, 1.25, 2.5]),
     ]
@@ -145,8 +145,6 @@ def main():
         cb.set_label(lbl, fontsize=6.8, fontweight="bold")
         cb.set_ticks(tks); cb.ax.tick_params(labelsize=6.2)
 
-    fig.suptitle("Extended Data Fig. 1 | Complementary Depth–Time Basins, Optical Browning Shoaling & Weak-Stratification Boundary",
-                 fontsize=9.1, fontweight="bold", y=0.985)
     save_pub_fig(fig, os.path.join(OUT_ED, "ED_Fig1_DepthTime_Atlas_Browning"))
 
 

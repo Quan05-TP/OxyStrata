@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 6: GeoGate-eta Exact 1,014-Entity 5-Fold CV Provenance,
-Landsat-8/9 C2-L2 30 m Optical Retrieval OOF Validation, and Optical (kd_p10/p90) & Bathymetry (1.8x/2.8x) Uncertainty!
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 6: Five-fold thermal-closure cross-validation across 1,014 lakes,
+Landsat-8/9 Collection 2 Level-2 optical retrieval validation, and optical/bathymetry uncertainty propagation.
 """
 from __future__ import annotations
 import os, sys, json
@@ -35,7 +33,7 @@ def main():
     # Panel a: GeoGate-eta 5-fold CV provenance (paired Constant eta0 vs Selected GeoGate-eta across Folds 0-4)
     ax_a = fig.add_subplot(gs[0, 0])
     panel_tag(ax_a, "a", x=-0.14, y=1.06)
-    ax_a.set_title("GeoGate-η 5-fold CV skeleton selection (1,014 exact entities)", loc="left", pad=8)
+    ax_a.set_title("GeoGate-$\\eta$ 5-fold CV selection (n = 1,014)", loc="left", pad=8)
 
     from scipy.stats import spearmanr
     cv_s = {item["rank"]: item for item in prov5["cv_summary"]}
@@ -46,14 +44,14 @@ def main():
     ax_a.bar(x_f - w_f / 2, f_eta0, width=w_f, color="#B0BEC5", edgecolor="#111111", lw=0.7, label=f"Constant $\\eta_0$ (mean {cv_s[0]['score']:.2f})")
     ax_a.bar(x_f + w_f / 2, f_geo, width=w_f, color="#0072B2", edgecolor="#111111", lw=0.7, label=f"Frozen GeoGate-$\\eta$ (mean {cv_s[4]['score']:.2f})")
     for xi in range(5):
-        tag = " (fb)" if f"fold{xi}" in fb_folds else ""
+        tag = "*" if f"fold{xi}" in fb_folds else ""
         ax_a.text(xi + w_f / 2, f_geo[xi] + 0.6, f"{f_geo[xi]:.1f}{tag}", ha="center", va="bottom", fontweight="bold", color="#004477")
     ax_a.set_xticks(x_f); ax_a.set_xticklabels([f"Fold {i}" for i in range(5)])
-    ax_a.set_ylim(0, 64)
+    ax_a.set_ylim(0, 66)
     ax_a.set_ylabel("5-fold outer CV objective loss (lower = better)")
     ax_a.grid(axis="y", ls=":", color="#CCCCCC", alpha=0.8)
     ax_a.legend(loc="upper center", frameon=True, facecolor="white", edgecolor="#BBBBBB", ncol=2, columnspacing=0.8)
-    ax_a.text(0.50, 0.80, "Exact N=1,014 manifest | 4/5 folds (fold4=fb) | 0/397 & 0/15 overlap",
+    ax_a.text(0.50, 0.81, "n = 1,014 thermal-fit lakes (*fold 4: $\\eta_0$ fallback)\nZero overlap with global cohort or CTD sites",
               transform=ax_a.transAxes, ha="center", va="top",
               bbox=dict(boxstyle="round,pad=0.25", fc="#F4F8FC", ec="#0072B2", lw=0.8))
 

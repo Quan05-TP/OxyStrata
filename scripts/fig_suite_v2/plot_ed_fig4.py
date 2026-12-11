@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""v6 Nature Water Extended Data Figure 4: Four Regional Zooms Across North America, Europe,
-High-Asia / QTP, and Southern Hemisphere (Andes / New Zealand / Australia) — Showing All 397 Traceable-Optics
-Lakes (circles) & 97 GRanD Reservoirs (triangles)!
-
-Colorblind-safe Okabe-Ito palette + guaranteed >= 5.8 pt embedded print typography!
+"""Extended Data Figure 4: Regional enlargements of warming-driven Delta-Anoxia across
+North America, Europe, High Asia / East Asia, and the Southern Hemisphere (natural lakes and GRanD reservoirs).
 """
 from __future__ import annotations
 import os, sys
