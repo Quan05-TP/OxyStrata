@@ -4,14 +4,14 @@ ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,DO >= 
 ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,2.0 <= DO < 4.0,3.0,12,1,False,2000.0,2007.0,0.13,0.0338,0.1525,0.13,66.7,58.3,66.7,25.0,12,0.22,0.125,0.2425,16.7,16.7
 ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,1.0 <= DO < 2.0,1.5,9,1,False,2000.0,2004.0,0.07,0.03,0.27,0.07,55.6,44.4,55.6,0.0,9,0.14,0.11,0.18,22.2,22.2
 ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,DO < 1.0 (Anoxia),0.5,8,1,False,2000.0,2002.0,0.4,0.0712,0.5525,0.4,75.0,75.0,75.0,25.0,8,1.095,0.2,1.9825,62.5,62.5
-ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,DO < 0.5 (Severe Anoxia),0.25,4,1,False,2000.0,2001.0,0.545,0.2438,0.78,0.545,75.0,75.0,75.0,25.0,4,1.48,0.5975,2.3,75.0,75.0
+ARG00008_San_Roque_Dam,Total_Unfiltered,Argentina,South America,Reservoir,DO < 0.5 (Severe Anoxia),0.25,4,1,False,2000.0,2001.0,0.545,,,0.545,75.0,75.0,75.0,25.0,4,1.48,,,75.0,75.0
 MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,DO >= 4.0,6.5,36,1,False,1985.0,2012.0,0.065,0.0375,0.115,0.065,55.6,38.9,55.6,8.3,36,0.255,0.1425,0.5075,44.4,44.4
 MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,2.0 <= DO < 4.0,3.0,13,1,False,1989.0,2011.0,0.21,0.04,0.57,0.21,69.2,61.5,69.2,15.4,12,0.165,0.0875,0.24,16.7,16.7
 MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,1.0 <= DO < 2.0,1.5,9,1,False,1991.0,2011.0,0.18,0.14,0.2,0.18,88.9,77.8,88.9,11.1,9,0.22,0.1,0.56,33.3,33.3
 MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,DO < 1.0 (Anoxia),0.5,39,1,False,1985.0,2010.0,0.36,0.17,0.515,0.36,82.1,79.5,82.1,2.6,38,0.12,0.0725,0.2275,18.4,18.4
 MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,DO < 0.5 (Severe Anoxia),0.25,14,1,False,1985.0,2010.0,0.47,0.055,0.6875,0.47,71.4,64.3,71.4,7.1,14,0.135,0.055,0.2575,21.4,21.4
 MAR00003_Al_Massira_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,DO >= 4.0,6.5,45,1,False,1985.0,2012.0,0.02,0.01,0.05,0.02,20.0,13.3,20.0,17.8,45,0.09,0.05,0.17,13.3,13.3
-MAR00003_Al_Massira_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,2.0 <= DO < 4.0,3.0,5,1,False,1993.0,2009.0,0.03,0.02,0.04,0.03,20.0,20.0,20.0,0.0,5,0.11,0.1,0.15,0.0,0.0
+MAR00003_Al_Massira_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,2.0 <= DO < 4.0,3.0,5,1,False,1993.0,2009.0,0.03,,,0.03,20.0,20.0,20.0,0.0,5,0.11,,,0.0,0.0
 MAR00003_Al_Massira_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,1.0 <= DO < 2.0,1.5,6,1,False,1985.0,2003.0,0.045,0.0175,0.05,0.045,16.7,0.0,16.7,16.7,6,0.085,0.045,0.1775,16.7,16.7
 MAR00003_Al_Massira_Dam,Total_Unfiltered,Morocco,Africa,Reservoir,DO < 1.0 (Anoxia),0.5,1,1,True,,,,,,,,,,,1,,,,,
 POOLED_SA_AFRICA_2_MULTIANOX_RESERVOIRS,Total_Unfiltered,Argentina;Morocco,South America;Africa,Reservoir,DO >= 4.0,6.5,147,2,False,1985.0,2012.0,0.03,0.015,0.06,0.03,25.9,16.3,25.9,33.3,146,0.18,0.13,0.27,20.5,20.5

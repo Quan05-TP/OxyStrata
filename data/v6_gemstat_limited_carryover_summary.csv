@@ -1,0 +1,20 @@
+spec_key,label,tier,n_lakes,cluster_unit,n_clusters,n_fe_groups,n_obs,beta,se_cr1,ci95_lo,ci95_hi,p_cr1,p_wcb,p_wcb_exact,spearman_rho,spearman_p,note
+OPEN_WARM_MONOMICTIC,Open panel: Warm-monomictic (NA/EU/NZ),Open_Panel_Benchmark,29,1deg_tile,20,29,473,0.2832,0.074,0.1283,0.4381,0.00114,0.0005,,,,Main Fig. 3d open-archive benchmark (0 South American lakes in full 588-lake panel).
+OPEN_TEMP_BOREAL,Open panel: Temperate–boreal (NA/EU),Open_Panel_Benchmark,146,1deg_tile,44,146,2446,0.1413,0.0309,0.079,0.2036,4e-05,0.0005,,,,Main Fig. 3d open-archive benchmark (0 South American lakes in full 588-lake panel).
+CHL_F5_JFM_1CAN_LAKE,"Chile 14 lakes: 1-canon (≥5yr-first), Fair ≤5 pp (JFM)",GEMStat_Limited_Primary,14,lake,14,14,69,0.2776,0.0786,0.1078,0.4474,0.003677,0.01999,,0.313,0.00886,"LOLO beta [0.235, 0.316], all P_CR1 <= 0.0240 (CR1, not WCB)"
+CHL_F5_JFM_1CAN_TILE,"Chile 14 lakes: 1-canon, 1°×1° tile cluster",GEMStat_Limited_Sens,14,1deg_tile,8,14,69,0.2776,0.1025,0.0353,0.52,0.03024,0.04148,0.03906,0.313,0.00886,Includes exact 2^8 = 256 Rademacher sign enumeration (p_wcb_exact).
+CHL_F5_JFM_PUREDEEP_LAKE,"Chile 14 lakes: strictly deepest ≥3yr, ≤5 pp (JFM)",GEMStat_Limited_Sens,14,lake,14,14,60,0.2731,0.0746,0.1119,0.4342,0.002875,0.02849,,0.274,0.03389,"No >=5-yr preference (shifts La Paloma, Lanalhue, Maihue & Villarrica deeper)."
+CHL_F5_JFM_PUREDEEP_TILE,"Chile 14 lakes: strictly deepest ≥3yr, tile cluster",GEMStat_Limited_Sens,14,1deg_tile,8,14,60,0.2731,0.0832,0.0763,0.4698,0.01346,0.04148,0.03906,0.274,0.03389,
+CHL_F10_JFM_1CAN_LAKE,"Chile 14 lakes: 1-canon, Fair ≤10 pp (JFM)",GEMStat_Limited_Sens,14,lake,14,14,74,0.3306,0.0934,0.1287,0.5324,0.003638,0.002999,,0.402,0.0003779,
+CHL_F5_DJF_1CAN_LAKE,"Chile 14 lakes: 1-canon, Fair ≤5 pp (DJF)",GEMStat_Limited_Sens,14,lake,14,14,63,0.3048,0.073,0.1471,0.4624,0.001088,0.003498,,0.331,0.007984,
+CHL_F10_DJF_1CAN_LAKE,"Chile 14 lakes: 1-canon, Fair ≤10 pp (DJF)",GEMStat_Limited_Sens,14,lake,14,14,66,0.4141,0.0778,0.2461,0.5821,0.0001376,0.007496,,0.453,0.0001322,
+CHL_PR5_JFM_1CAN_LAKE,"Chile 14 lakes: 1-canon, Fair+PR>100% ≤5 pp",GEMStat_Limited_Sens,14,lake,14,14,71,0.2906,0.0811,0.1154,0.4657,0.003332,0.01699,,0.319,0.006711,
+CHL_PR10_JFM_1CAN_LAKE,"Chile 14 lakes: 1-canon, Fair+PR>100% ≤10 pp",GEMStat_Limited_Sens,14,lake,14,14,78,0.2964,0.1065,0.0664,0.5265,0.01551,0.002999,,0.37,0.0008428,
+CHL_F5_JFM_1CAN_TCTRL,"Chile 14 lakes: 1-canon | T_spr, T_sum",GEMStat_Limited_Sens,14,lake,14,14,69,0.3365,0.1701,-0.031,0.704,0.06948,0.08296,,0.313,0.00886,Partial carryover controlling for spring & summer temperature (marginal under N=69).
+CHL_F5_JFM_1CAN_SAT,"Chile 14 lakes: 1-canon, O2 sat. % (sol.-free)",GEMStat_Limited_Sens,14,lake,14,14,69,0.3122,0.1249,0.0424,0.5819,0.02659,0.07396,,0.268,0.02578,Solubility-free % saturation carryover (marginal WCB under N=69).
+CHL_F10_JFM_1CAN_SAT,"Chile 14 lakes: 1-canon ≤10 pp, O2 sat. %",GEMStat_Limited_Sens,14,lake,14,14,74,0.3812,0.1316,0.097,0.6654,0.01247,0.02799,,0.385,0.0006999,
+CHL_F5_JFM_ALLSZ_LAKE,"Chile 14 lakes: all fixed (stn,z), cl=lake",GEMStat_Limited_Sens,14,lake,14,59,290,0.3303,0.1017,0.1105,0.5501,0.006371,0.005997,,0.378,2.653e-11,
+CHL_F5_JFM_ALLSZ_TCTRL,"Chile 14 lakes: all fixed (stn,z) | T_spr, T_sum",GEMStat_Limited_Sens,14,lake,14,59,290,0.3569,0.0916,0.1591,0.5547,0.001832,0.004998,,0.378,2.653e-11,
+CHL_F5_JFM_ALLSZ_SAT,"Chile 14 lakes: all fixed (stn,z), O2 sat. %",GEMStat_Limited_Sens,14,lake,14,59,290,0.3794,0.0985,0.1667,0.5921,0.001994,0.005997,,0.371,6.994e-11,
+SAAF_17_1CAN_LAKE,Chile 14 1-canon + AR/MA 3 deepest-of-date,GEMStat_Limited_Sens,17,lake,17,17,104,0.1311,0.1014,-0.0839,0.346,0.2146,0.01599,,0.306,0.001574,AR/MA use deepest-of-date sampling (not fixed depth); MAR00002 chronically anoxic bottom flattens OLS.
+SAAF_17_ALLSZ_LAKE,Chile 14 fixed + AR/MA 3 deepest-of-date,GEMStat_Limited_Sens,17,lake,17,62,325,0.2127,0.1101,-0.0208,0.4461,0.07134,0.002999,,0.368,7.158e-12,AR/MA use deepest-of-date sampling (not fixed depth); symmetric CR1 CI slightly crosses 0 while WCB P=0.003.

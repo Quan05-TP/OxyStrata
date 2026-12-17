@@ -1,0 +1,18 @@
+basin_name,canonical_station_id,country,continent,waterbody_type,lat,lon,depth_m_ref,depth_mode,n_paired_years,year_min,year_max,role
+Sidi Mohamed Ben Abdellah Dam,MAR00002,Morocco,Africa,Reservoir,33.9333,-6.75,30.0,deepest_of_date_median_z,18,1985,2011,Auxiliary_SA_Africa_reservoir_sensitivity
+Al Massira Dam,MAR00003,Morocco,Africa,Reservoir,32.4742,-7.6325,30.0,deepest_of_date_median_z,10,1985,2007,Auxiliary_SA_Africa_reservoir_sensitivity
+San Roque Dam,ARG00008,Argentina,South America,Reservoir,-31.3738,-64.439,15.0,deepest_of_date_median_z,7,2001,2007,Auxiliary_SA_Africa_reservoir_sensitivity
+Embalse La Paloma,CHL01156,Chile,South America,Reservoir,-30.7066,-71.0349,15.0,fixed_depth,5,1998,2008,Primary_Chile_14lake_carryover
+Embalse Rapel,CHL02117,Chile,South America,Reservoir,-34.0372,-71.5855,30.0,fixed_depth,5,2001,2009,Primary_Chile_14lake_carryover
+Laguna Grande De San Pedro,CHL01765,Chile,South America,Lake,-36.8688,-73.1161,15.0,fixed_depth,4,2000,2003,Primary_Chile_14lake_carryover
+Lago Lanalhue,CHL01784,Chile,South America,Lake,-37.8934,-73.3787,10.0,fixed_depth,6,1998,2010,Primary_Chile_14lake_carryover
+Lago Caburga,CHL01861,Chile,South America,Lake,-39.1668,-71.7835,80.0,fixed_depth,4,2002,2010,Primary_Chile_14lake_carryover
+Lago Villarrica,CHL01864,Chile,South America,Lake,-39.2932,-72.0863,80.0,fixed_depth,7,2001,2010,Primary_Chile_14lake_carryover
+Lago Calafquen,CHL01892,Chile,South America,Lake,-39.5641,-72.036,30.0,fixed_depth,4,2003,2022,Primary_Chile_14lake_carryover
+Lago Panguipulli,CHL01903,Chile,South America,Lake,-39.7489,-72.1778,30.0,fixed_depth,3,2000,2006,Primary_Chile_14lake_carryover
+Lago Rinihue,CHL01912,Chile,South America,Lake,-39.8199,-72.4231,80.0,fixed_depth,4,2004,2008,Primary_Chile_14lake_carryover
+Lago Maihue,CHL01941,Chile,South America,Lake,-40.2879,-72.0164,30.0,fixed_depth,5,2004,2022,Primary_Chile_14lake_carryover
+Lago Ranco,CHL01950,Chile,South America,Lake,-40.3074,-72.3078,80.0,fixed_depth,5,1997,2008,Primary_Chile_14lake_carryover
+Lago Todos Los Santos,CHL02067,Chile,South America,Lake,-41.1072,-72.1166,30.0,fixed_depth,5,2003,2008,Primary_Chile_14lake_carryover
+Lago Llanquihue,CHL02027,Chile,South America,Lake,-41.1966,-72.5939,80.0,fixed_depth,7,1996,2009,Primary_Chile_14lake_carryover
+Lago Chapo,CHL02059,Chile,South America,Lake,-41.4671,-72.4793,30.0,fixed_depth,5,2002,2008,Primary_Chile_14lake_carryover

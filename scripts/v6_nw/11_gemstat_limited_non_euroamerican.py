@@ -5,11 +5,16 @@ DATA-POLICY & ANTI-REDISTRIBUTION CONTRACT (UNEP GEMStat Declaration of the Data
   - Controlled-access GEMS/Water observations (`GEMS-Water_data_request.zip`, extracted locally under
     gitignored `.v11_work/gemstat_received/`) are NEVER copied, redistributed, or exported at
     observation/sample level into tracked repository directories (`data/`).
-  - Tracked outputs under `data/v6_gemstat_limited_*` contain EXCLUSIVELY aggregated summary
-    statistics (screening counts, DO-bin medians/IQRs/exceedance rates, year ranges, and
-    basin-level median hydrochemistry) with strict small-cell suppression (`n < 3` yields `null`/NaN
-    for all summary values, exceedances, IQRs, and month distributions, and singleton bins are
-    excluded from pooled anoxic summaries to prevent subtraction-based reconstruction).
+  - Tracked outputs under `data/v6_gemstat_limited_*` contain EXCLUSIVELY author-derived aggregate
+    summary statistics (screening counts, DO-bin medians/exceedance rates, year ranges, and
+    basin-level median hydrochemistry) with conservative author-chosen small-cell suppression
+    (`n < 3` yields `null`/NaN for all summary values, exceedances, IQRs, and month distributions;
+    `n < 6` suppresses quartiles `p25`/`p75` so quartiles cannot directly equal single order
+    statistics at `n = 4–5`; singleton bins are excluded from pooled anoxic summaries). Note that
+    the GEMStat Declaration does not specify a numeric safe-harbour threshold; unlinked order
+    statistics (such as the median of an odd-sized bin) remain standard summary statistics rather
+    than observation-level records, and final public release of derived tables remains subject to
+    written confirmation from the GEMS/Water Data Centre if required.
   - Because raw GEMStat Limited rows cannot be redistributed, the primary public, zero-download
     observation-level pure-dissolved cohort (`data/v6_multiregion_redox_observations.csv`,
     39 North American & European basins, N = 2,467) remains strictly separate and untouched.
@@ -33,8 +38,8 @@ SCIENTIFIC & PHASE-SEPARATION CONTRACT:
       * AUS00006 (Mount Bold Reservoir, AU): narrative specifies a 5 m integrated sample.
       * IDN00016 (Jatiluhur Reservoir, ID): suspected stage-elevation datum anomaly (warm, well-
         oxygenated waters indistinguishable from 0 m surface readings at nominal 96-98 m).
-      * CHL00997 / CHL00998 (Lago Chungara, CL): paired O2-Dis rows equal zero across all sampled
-        depths and are flagged `Data Quality = Suspect` (suspected sensor/recording artifact).
+      * CHL00997 / CHL00998 (Lago Chungara, CL): paired O2-Dis rows across sampled depths are
+        flagged `Data Quality = Suspect` (unconfirmed by provider).
       * CHL02062 / CHL02070 (Lagos Chapo / Todos los Santos, CL): conservative whole-station
         exclusion because unflagged percent-saturation values are co-reported under `O2-Dis` with
         unit `mg/l` alongside undefined metal method code `0` (2 oxic pairs each would otherwise
@@ -44,17 +49,40 @@ SCIENTIFIC & PHASE-SEPARATION CONTRACT:
         station counts with all summary values suppressed.
   - Within-reservoir association tests report BOTH row-level and sampling-date-averaged
     (collapsing repeated depths per date) exploratory Spearman/Mann-Whitney statistics plus
-    1,000-draw year-block bootstrap 95% CIs on the anoxic-minus-oxic median Mn difference.
+    2,000-draw year-block bootstrap 95% CIs on the anoxic-minus-oxic median Mn difference.
+  - INDEPENDENT GLOBAL SOUTH SPRING-TO-SUMMER CARRYOVER REPLICATION (aggregate-only):
+    * Evaluates deep (`z >= 10 m`) warm-monomictic spring-to-summer bottom-DO carryover across
+      Chilean DGA lakes/reservoirs (1996–2022, zero overlap with the 588-lake open panel) plus
+      San Roque (AR), Sidi Mohamed Ben Abdellah (MA) and Al Massira (MA) reservoirs.
+    * Because Chilean `O2-Dis` exports co-report unflagged percent saturation alongside `mg L^-1`
+      under nominal unit `mg/l` (method code 0), the primary Chilean carryover tier retains ONLY
+      exact `n = 2` `Fair`-only `(station, date, depth)` pairs with concurrent temperature where
+      the larger entry matches sea-level Benson–Krause `100 * v_min / O2*(T, 0)` within `<= 5.0`
+      absolute saturation percentage points (pp; and `<= 10.0 pp` sensitivity; plus `Fair + Pending
+      review (>100% sat)` sensitivity), taking `v_min <= 20 mg L^-1` as `O2-Dis`.
+    * Holds depth strictly constant per Chilean `(station, z)` (`>= 3` paired ecological years;
+      subsurface `z >= 10 m`, not strictly benthic in every deep lake), enforces one canonical fixed
+      `(station, z)` per unique lake prioritizing the deepest series with `>= 5` paired years
+      (falling back to `>= 3` years; plus a strictly-deepest `>= 3`-year sensitivity), and reports
+      lake-clustered and `1 deg x 1 deg` tile-clustered CR1 SEs, 2,000-draw restricted Rademacher
+      WCB P-values (plus exact 256-pattern Rademacher enumeration for the 8-tile clustering),
+      temperature-controlled partial slopes, solubility-free `% O2 saturation` slopes, and
+      leave-one-lake-out (LOLO) ranges (reporting `P_CR1`). Auxiliary AR/MA reservoirs use
+      deepest-of-date QA-clean sampling (not fixed depth).
+    * Outputs contain ONLY aggregate regression statistics and per-basin count metadata (`n_years`,
+      `depth_m_ref`, `depth_mode`, `year_min`, `year_max`, coordinates) — no raw DO or T records.
 """
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
+import re
 import zipfile
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from scipy.stats import mannwhitneyu, spearmanr
+from scipy.stats import mannwhitneyu, spearmanr, t as tdist
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -63,7 +91,8 @@ GEM_DIR = WORK / "gemstat_received"
 RAW_OBS = WORK / "v6_raw_obs"
 
 BAD_DQ = {"suspect", "pending review", "poor", "bad", "contamination", "estimated"}
-MIN_CELL_N = 3  # Strict small-cell suppression threshold for Clause 1 compliance
+MIN_CELL_N = 3  # Author-chosen small-cell suppression threshold for all bin summary metrics
+MIN_IQR_N = 6   # Author-chosen threshold suppressing p25/p75 quartiles for n < 6 (avoids exact order stats at n=4-5)
 
 
 def _clean_json(obj):
@@ -194,6 +223,8 @@ def _summarize_bins(
         n_fe = int(len(fe))
         mn_ok = n_g >= MIN_CELL_N
         fe_ok = n_fe >= MIN_CELL_N
+        mn_iqr_ok = n_g >= MIN_IQR_N
+        fe_iqr_ok = n_fe >= MIN_IQR_N
         out.append(dict(
             scope=scope,
             chemical_phase=phase,
@@ -208,8 +239,8 @@ def _summarize_bins(
             year_min=int(min(d.year for d in g["date"])) if mn_ok else np.nan,
             year_max=int(max(d.year for d in g["date"])) if mn_ok else np.nan,
             median_Mn_mgL=round(float(g["Mn_mgL"].median()), 4) if mn_ok else np.nan,
-            iqr_Mn_p25=round(float(g["Mn_mgL"].quantile(0.25)), 4) if mn_ok else np.nan,
-            iqr_Mn_p75=round(float(g["Mn_mgL"].quantile(0.75)), 4) if mn_ok else np.nan,
+            iqr_Mn_p25=round(float(g["Mn_mgL"].quantile(0.25)), 4) if mn_iqr_ok else np.nan,
+            iqr_Mn_p75=round(float(g["Mn_mgL"].quantile(0.75)), 4) if mn_iqr_ok else np.nan,
             median_Mn_zero_mgL=round(float(g["Mn_zero_mgL"].median()), 4) if mn_ok else np.nan,
             exceed_EPA_Mn_005_pct=round(100.0 * float((g["Mn_mgL"] > 0.05).mean()), 1) if mn_ok else np.nan,
             exceed_WHO_Mn_008_pct=round(100.0 * float((g["Mn_mgL"] > 0.08).mean()), 1) if mn_ok else np.nan,
@@ -217,8 +248,8 @@ def _summarize_bins(
             mn_cens_pct=round(100.0 * float(g["mn_cens"].mean()), 1) if mn_ok else np.nan,
             n_fe_samples=n_fe,
             median_Fe_mgL=round(float(fe.median()), 4) if fe_ok else np.nan,
-            iqr_Fe_p25=round(float(fe.quantile(0.25)), 4) if fe_ok else np.nan,
-            iqr_Fe_p75=round(float(fe.quantile(0.75)), 4) if fe_ok else np.nan,
+            iqr_Fe_p25=round(float(fe.quantile(0.25)), 4) if fe_iqr_ok else np.nan,
+            iqr_Fe_p75=round(float(fe.quantile(0.75)), 4) if fe_iqr_ok else np.nan,
             exceed_EPA_Fe_030_pct=round(100.0 * float((fe > 0.30).mean()), 1) if fe_ok else np.nan,
             exceed_EPA_Fe_030_zero_pct=round(100.0 * float((fe0 > 0.30).mean()), 1) if fe_ok else np.nan,
         ))
@@ -247,6 +278,407 @@ def _year_block_boot_diff(dfp: pd.DataFrame, col: str = "Mn_mgL", n_boot: int = 
     return [round(float(np.quantile(diffs, 0.025)), 4), round(float(np.quantile(diffs, 0.975)), 4)]
 
 
+def _benson_krause_o2_sat_mgL(temp_c: np.ndarray | pd.Series, elev_m: float = 0.0) -> np.ndarray:
+    """Benson & Krause (1984) freshwater equilibrium O2 saturation (mg L^-1)."""
+    tk = np.asarray(temp_c, dtype=float) + 273.15
+    ln_c = (
+        -139.34411
+        + 1.575701e5 / tk
+        - 6.642308e7 / (tk ** 2)
+        + 1.243800e10 / (tk ** 3)
+        - 8.621949e11 / (tk ** 4)
+    )
+    return np.exp(ln_c) * np.exp(-float(elev_m) / 8434.5)
+
+
+def _parse_chl_lake_name(nm: str) -> str:
+    s = str(nm).upper().strip()
+    for a, b in [("Ñ", "N"), ("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"), ("Ü", "U")]:
+        s = s.replace(a, b)
+    for tok in [
+        " EN ", " SECTOR ", " FRENTE ", " PELAGIAL", " ZMAX", " Z MAX",
+        " CENTRO", " BAHIA", " PUERTO", " NORTE", " SUR", " PLAYA", " LITORAL", "-",
+    ]:
+        if tok in s:
+            s = s.split(tok)[0]
+    s = re.sub(r"\s+", " ", s).strip()
+    return re.sub(r"\s+2$", "", s)
+
+
+def _haversine_km(la1: float, lo1: float, la2: float, lo2: float) -> float:
+    r = 6371.0
+    p1, p2 = np.radians(la1), np.radians(la2)
+    dp, dl = np.radians(la2 - la1), np.radians(lo2 - lo1)
+    a = np.sin(dp / 2.0) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2.0) ** 2
+    return float(2.0 * r * np.arcsin(np.sqrt(a)))
+
+
+def _fe_cluster_wcb(
+    df: pd.DataFrame,
+    fe_col: str,
+    cl_col: str,
+    xcol: str,
+    ycol: str,
+    ctrl_cols: list[str] | None = None,
+    n_boot: int = 2000,
+    seed: int = 42,
+) -> dict:
+    """Within-group fixed-effects OLS with CR1 clustered SE and restricted Rademacher WCB."""
+    cols = [xcol, ycol] + (ctrl_cols or [])
+    d = df.dropna(subset=cols).copy()
+    for c in cols:
+        d["d_" + c] = d[c] - d.groupby(fe_col)[c].transform("mean")
+    x_names = ["d_" + c for c in ([xcol] + (ctrl_cols or []))]
+    X = d[x_names].values.astype(float)
+    y = d["d_" + ycol].values.astype(float)
+    xtx_inv = np.linalg.pinv(X.T @ X)
+    coef = xtx_inv @ (X.T @ y)
+    res = y - X @ coef
+    g_ids = d[cl_col].unique()
+    g_n = len(g_ids)
+    cl_idx = d[cl_col].map({c: i for i, c in enumerate(g_ids)}).values
+    n_obs = len(d)
+    k_fe = int(d[fe_col].nunique())
+    p_dim = X.shape[1]
+    meat = np.zeros((p_dim, p_dim))
+    for g in range(g_n):
+        m = cl_idx == g
+        sg = X[m].T @ res[m]
+        meat += np.outer(sg, sg)
+    dof = (g_n / max(g_n - 1, 1)) * ((n_obs - 1) / max(n_obs - k_fe - p_dim, 1))
+    vcov = dof * xtx_inv @ meat @ xtx_inv
+    beta = float(coef[0])
+    se = float(np.sqrt(max(vcov[0, 0], 0.0)))
+    t_obs = beta / se if se > 0 else np.nan
+    t_crit = float(tdist.ppf(0.975, df=max(g_n - 1, 1)))
+    p_cr1 = float(2.0 * tdist.sf(abs(t_obs), df=max(g_n - 1, 1))) if np.isfinite(t_obs) else np.nan
+
+    if ctrl_cols:
+        xr = X[:, 1:]
+        cr = np.linalg.pinv(xr.T @ xr) @ (xr.T @ y)
+        y0_hat = xr @ cr
+        r0 = y - y0_hat
+    else:
+        y0_hat = np.zeros_like(y)
+        r0 = y.copy()
+
+    fe_codes = d[fe_col].astype("category").cat.codes.values
+    fe_cnt = np.bincount(fe_codes)
+    rng = np.random.default_rng(seed)
+    t_boots = []
+    for _ in range(n_boot):
+        w = rng.choice([-1.0, 1.0], size=g_n)
+        yb = y0_hat + r0 * w[cl_idx]
+        yb = yb - (np.bincount(fe_codes, weights=yb) / fe_cnt)[fe_codes]
+        cb = xtx_inv @ (X.T @ yb)
+        rb = yb - X @ cb
+        mb = np.zeros((p_dim, p_dim))
+        for g in range(g_n):
+            m = cl_idx == g
+            sg = X[m].T @ rb[m]
+            mb += np.outer(sg, sg)
+        seb = float(np.sqrt(max(dof * (xtx_inv @ mb @ xtx_inv)[0, 0], 0.0)))
+        if seb > 0:
+            t_boots.append(abs(cb[0] / seb))
+    p_wcb = float((1 + np.sum(np.asarray(t_boots) >= abs(t_obs))) / (1 + len(t_boots))) if (len(t_boots) and np.isfinite(t_obs)) else np.nan
+    p_wcb_exact = np.nan
+    if g_n <= 10 and np.isfinite(t_obs):
+        t_ex = []
+        for wv in itertools.product((-1.0, 1.0), repeat=g_n):
+            wa = np.asarray(wv, dtype=float)
+            yb = y0_hat + r0 * wa[cl_idx]
+            yb = yb - (np.bincount(fe_codes, weights=yb) / fe_cnt)[fe_codes]
+            cb = xtx_inv @ (X.T @ yb)
+            rb = yb - X @ cb
+            mb = np.zeros((p_dim, p_dim))
+            for g in range(g_n):
+                m = cl_idx == g
+                sg = X[m].T @ rb[m]
+                mb += np.outer(sg, sg)
+            seb = float(np.sqrt(max(dof * (xtx_inv @ mb @ xtx_inv)[0, 0], 0.0)))
+            if seb > 0:
+                t_ex.append(abs(cb[0] / seb))
+        if t_ex:
+            p_wcb_exact = float(np.mean(np.asarray(t_ex) >= abs(t_obs) - 1e-12))
+    rho, p_rho = spearmanr(d["d_" + xcol].values, y)
+    return dict(
+        n_clusters=int(g_n),
+        n_fe_groups=k_fe,
+        n_obs=int(n_obs),
+        beta=round(beta, 4),
+        se_cr1=round(se, 4),
+        ci95_lo=round(beta - t_crit * se, 4),
+        ci95_hi=round(beta + t_crit * se, 4),
+        p_cr1=float(f"{p_cr1:.4g}") if np.isfinite(p_cr1) else np.nan,
+        p_wcb=float(f"{p_wcb:.4g}") if np.isfinite(p_wcb) else np.nan,
+        p_wcb_exact=float(f"{p_wcb_exact:.4g}") if np.isfinite(p_wcb_exact) else np.nan,
+        spearman_rho=round(float(rho), 3),
+        spearman_p=float(f"{p_rho:.4g}"),
+    )
+
+
+def _build_carryover_replication(
+    st: pd.DataFrame,
+    o2: pd.DataFrame,
+    tmp: pd.DataFrame,
+    open_emp_syn: dict,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Build strictly aggregate-only Global South warm-monomictic spring->summer DO carryover checks."""
+    chl_st = st[st["sid"].str.startswith("CHL")][["sid", "Station Identifier", "Water Type", "Latitude", "Longitude"]].copy()
+    # Fair/Good/Unknown concurrent water temperature (z >= 0)
+    cw = tmp[tmp["sid"].str.startswith("CHL") & tmp["dq_ok"] & tmp["integ_ok"] & tmp["phys_ok"]].dropna(subset=["date", "z", "val_raw"])
+    cw_g = cw.groupby(["sid", "date", "z"], as_index=False)["val_raw"].mean().rename(columns={"val_raw": "T_C"})
+
+    co_raw = o2[o2["sid"].str.startswith("CHL") & o2["integ_ok"] & (~o2["is_est_flag"]) & o2["val_raw"].notna() & (o2["val_raw"] >= 0.0)].dropna(subset=["date", "z"]).copy()
+    co_raw["dq_l"] = co_raw["Data Quality"].astype(str).str.strip().str.lower()
+    co_fair = co_raw[co_raw["dq_l"] == "fair"].copy()
+
+    # Diagnostic on sea-level Benson-Krause pairing accuracy (Fair-only exact n=2 pairs)
+    cg_f = co_fair.groupby(["sid", "date", "z"]).agg(n=("val_raw", "count"), vmin=("val_raw", "min"), vmax=("val_raw", "max")).reset_index()
+    cg_f2 = cg_f[cg_f["n"] == 2].merge(cw_g, on=["sid", "date", "z"], how="inner")
+    cg_f2["csat0"] = _benson_krause_o2_sat_mgL(cg_f2["T_C"], 0.0)
+    cg_f2["err0_pct"] = (cg_f2["vmax"] - 100.0 * cg_f2["vmin"] / cg_f2["csat0"]).abs()
+    bk_diag = dict(
+        n_fair_exact2_with_temp=int(len(cg_f2)),
+        med_abs_err_sealevel_pct=round(float(cg_f2["err0_pct"].median()), 2),
+        pct_within_5pct=round(100.0 * float((cg_f2["err0_pct"] <= 5.0).mean()), 1),
+        pct_within_10pct=round(100.0 * float((cg_f2["err0_pct"] <= 10.0).mean()), 1),
+    )
+
+    def _prep_chl_pairs(include_pr_gt100: bool, tol_pp: float, sum_months: list[int]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        if include_pr_gt100:
+            sub = co_raw[(co_raw["dq_l"] == "fair") | ((co_raw["dq_l"] == "pending review") & (co_raw["val_raw"] > 100.0))].copy()
+        else:
+            sub = co_fair.copy()
+        cg = sub.groupby(["sid", "date", "z"]).agg(n=("val_raw", "count"), vmin=("val_raw", "min"), vmax=("val_raw", "max")).reset_index()
+        cg2 = cg[cg["n"] == 2].merge(cw_g, on=["sid", "date", "z"], how="inner").merge(chl_st, on="sid", how="inner")
+        cg2["csat0"] = _benson_krause_o2_sat_mgL(cg2["T_C"], 0.0)
+        cg2["err0_pp"] = (cg2["vmax"] - 100.0 * cg2["vmin"] / cg2["csat0"]).abs()
+        cg2["sat_pct"] = 100.0 * cg2["vmin"] / cg2["csat0"]
+        cv = cg2[(cg2["err0_pp"] <= tol_pp) & (cg2["vmin"] <= 20.0) & (cg2["z"] >= 10.0)].copy()
+        cv["lake"] = cv["Station Identifier"].apply(_parse_chl_lake_name)
+        cv["yr"] = [d.year for d in cv["date"]]
+        cv["mo"] = [d.month for d in cv["date"]]
+        cv["eco_yr"] = np.where(cv["mo"] >= 9, cv["yr"] + 1, cv["yr"])
+        sp = cv[cv["mo"].isin([9, 10, 11])].groupby(["sid", "lake", "z", "eco_yr"], as_index=False).agg(
+            DO_spr=("vmin", "mean"), T_spr=("T_C", "mean"), Sat_spr=("sat_pct", "mean"),
+            lat=("Latitude", "first"), lon=("Longitude", "first"), wtype=("Water Type", "first"),
+        )
+        su = cv[cv["mo"].isin(sum_months)].groupby(["sid", "lake", "z", "eco_yr"], as_index=False).agg(
+            DO_sum=("vmin", "mean"), T_sum=("T_C", "mean"), Sat_sum=("sat_pct", "mean"),
+        )
+        m = sp.merge(su, on=["sid", "lake", "z", "eco_yr"], how="inner")
+        m["sz"] = m["sid"] + "_" + m["z"].round(2).map(lambda v: f"{v:g}") + "m"
+        m["tile"] = m["lat"].apply(lambda x: int(np.floor(x))).astype(str) + "_" + m["lon"].apply(lambda x: int(np.floor(x))).astype(str)
+        m["ny"] = m.groupby("sz")["eco_yr"].transform("size")
+        m3 = m[m["ny"] >= MIN_CELL_N].copy()
+        # Canonical 1-per-lake: deepest fixed (station, z) with ny >= 5, falling back to ny >= 3
+        picks, picks_deep = [], []
+        for _, g in m3.groupby("lake"):
+            gu = g[["sz", "z", "ny"]].drop_duplicates()
+            g5 = gu[gu["ny"] >= 5]
+            pk = g5.sort_values(["z", "ny"], ascending=[False, False]).iloc[0] if len(g5) else gu.sort_values(["z", "ny"], ascending=[False, False]).iloc[0]
+            picks.append(pk["sz"])
+            picks_deep.append(gu.sort_values(["z", "ny"], ascending=[False, False]).iloc[0]["sz"])
+        m1 = m3[m3["sz"].isin(picks)].copy()
+        md = m3[m3["sz"].isin(picks_deep)].copy()
+        return m1, m3, md
+
+    # Build auxiliary warm-monomictic reservoirs (ARG00008, MAR00002, MAR00003) using deepest-of-date QA-clean DO
+    def _prep_res_co(sid: str, sh: bool, z_min: float, spr_mos: list[int], sum_mos: list[int]) -> pd.DataFrame:
+        s = o2[(o2["sid"] == sid) & (o2["z"] >= z_min) & o2["row_qa_clean"]].dropna(subset=["date", "z", "val_half"]).copy()
+        s = s.sort_values("z").groupby("date", as_index=False).last()
+        s["yr"] = [d.year for d in s["date"]]
+        s["mo"] = [d.month for d in s["date"]]
+        s["eco_yr"] = np.where(sh & (s["mo"] >= 9), s["yr"] + 1, s["yr"])
+        sp = s[s["mo"].isin(spr_mos)].groupby("eco_yr", as_index=False)["val_half"].mean().rename(columns={"val_half": "DO_spr"})
+        su = s[s["mo"].isin(sum_mos)].groupby("eco_yr", as_index=False)["val_half"].mean().rename(columns={"val_half": "DO_sum"})
+        m = sp.merge(su, on="eco_yr", how="inner")
+        sr = st[st["sid"] == sid].iloc[0]
+        m["sid"] = sid
+        m["lake"] = sid
+        m["sz"] = f"{sid}_deepest"
+        m["z"] = round(float(s["z"].median()), 1)
+        m["lat"] = float(sr["Latitude"])
+        m["lon"] = float(sr["Longitude"])
+        m["tile"] = f"{int(np.floor(m['lat'].iloc[0]))}_{int(np.floor(m['lon'].iloc[0]))}"
+        m["wtype"] = "Reservoir"
+        return m
+
+    r_ar = _prep_res_co("ARG00008", True, 5.0, [9, 10, 11], [1, 2, 3])
+    r_m2 = _prep_res_co("MAR00002", False, 5.0, [3, 4, 5], [7, 8, 9])
+    r_m3 = _prep_res_co("MAR00003", False, 5.0, [3, 4, 5], [7, 8, 9])
+    r_all = pd.concat([r_ar, r_m2, r_m3], ignore_index=True)
+
+    # Primary strict specification: Fair-only, tol <= 5.0 pp (absolute saturation percentage points), SON -> JFM
+    m1_f5_jfm, m3_f5_jfm, md_f5_jfm = _prep_chl_pairs(False, 5.0, [1, 2, 3])
+    m1_f5_djf, _, _ = _prep_chl_pairs(False, 5.0, [12, 1, 2])
+    m1_f10_jfm, m3_f10_jfm, _ = _prep_chl_pairs(False, 10.0, [1, 2, 3])
+    m1_f10_djf, _, _ = _prep_chl_pairs(False, 10.0, [12, 1, 2])
+    m1_pr5_jfm, _, _ = _prep_chl_pairs(True, 5.0, [1, 2, 3])
+    m1_pr10_jfm, _, _ = _prep_chl_pairs(True, 10.0, [1, 2, 3])
+
+    # Verify minimum pairwise separation among canonical unique Chilean lakes
+    uc = m1_f5_jfm.groupby("lake", as_index=False).agg(lat=("lat", "first"), lon=("lon", "first"))
+    min_sep_km = 1e9
+    for i in range(len(uc)):
+        for j in range(i + 1, len(uc)):
+            min_sep_km = min(min_sep_km, _haversine_km(uc.loc[i, "lat"], uc.loc[i, "lon"], uc.loc[j, "lat"], uc.loc[j, "lon"]))
+    assert min_sep_km >= 10.0, f"Unexpectedly close canonical Chilean lakes: {min_sep_km:.2f} km"
+
+    # Leave-one-lake-out (LOLO) range on primary 14-lake spec (Fair-only, tol <= 5%, 1-canon, JFM)
+    lolo_betas = []
+    lolo_p_cr1 = []
+    for lk in sorted(m1_f5_jfm["lake"].unique()):
+        rr = _fe_cluster_wcb(m1_f5_jfm[m1_f5_jfm["lake"] != lk], "lake", "lake", "DO_spr", "DO_sum", n_boot=500, seed=42)
+        lolo_betas.append(rr["beta"])
+        lolo_p_cr1.append(rr["p_cr1"])
+
+    spec_rows = []
+    def _add_spec(key: str, label: str, tier: str, n_lakes: int, cluster_unit: str, res: dict, note: str = ""):
+        spec_rows.append(dict(spec_key=key, label=label, tier=tier, n_lakes=int(n_lakes), cluster_unit=cluster_unit, **res, note=note))
+
+    # Reference benchmarks from open 293-lake carryover archive (no new computation, exact canonical values)
+    reg_map = {r["test_name"]: r for r in open_emp_syn["regressions"]}
+    for rkey, skey, slbl in [
+        ("CARRYOVER_dDOsum_dDOspr_Warm_Monomictic_Marginal", "OPEN_WARM_MONOMICTIC", "Open panel: Warm-monomictic (NA/EU/NZ)"),
+        ("CARRYOVER_dDOsum_dDOspr_Temperate_Boreal_Ice", "OPEN_TEMP_BOREAL", "Open panel: Temperate–boreal (NA/EU)"),
+    ]:
+        rr = reg_map[rkey]
+        tc = float(tdist.ppf(0.975, df=max(rr["n_clusters"] - 1, 1)))
+        spec_rows.append(dict(
+            spec_key=skey, label=slbl, tier="Open_Panel_Benchmark",
+            n_lakes=int(rr["n_lakes"]), cluster_unit="1deg_tile",
+            n_clusters=int(rr["n_clusters"]), n_fe_groups=int(rr["n_lakes"]), n_obs=int(rr["n_obs"]),
+            beta=round(float(rr["beta"]), 4), se_cr1=round(float(rr["se_cr1"]), 4),
+            ci95_lo=round(float(rr["beta"]) - tc * float(rr["se_cr1"]), 4),
+            ci95_hi=round(float(rr["beta"]) + tc * float(rr["se_cr1"]), 4),
+            p_cr1=float(rr["p_cr1"]), p_wcb=float(rr["p_wcb"]), p_wcb_exact=np.nan,
+            spearman_rho=np.nan, spearman_p=np.nan,
+            note="Main Fig. 3d open-archive benchmark (0 South American lakes in full 588-lake panel).",
+        ))
+
+    _add_spec("CHL_F5_JFM_1CAN_LAKE", "Chile 14 lakes: 1-canon (≥5yr-first), Fair ≤5 pp (JFM)", "GEMStat_Limited_Primary",
+              m1_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f5_jfm, "lake", "lake", "DO_spr", "DO_sum"),
+              f"LOLO beta [{min(lolo_betas):.3f}, {max(lolo_betas):.3f}], all P_CR1 <= {max(lolo_p_cr1):.4f} (CR1, not WCB)")
+    _add_spec("CHL_F5_JFM_1CAN_TILE", "Chile 14 lakes: 1-canon, 1°×1° tile cluster", "GEMStat_Limited_Sens",
+              m1_f5_jfm["lake"].nunique(), "1deg_tile", _fe_cluster_wcb(m1_f5_jfm, "lake", "tile", "DO_spr", "DO_sum"),
+              "Includes exact 2^8 = 256 Rademacher sign enumeration (p_wcb_exact).")
+    _add_spec("CHL_F5_JFM_PUREDEEP_LAKE", "Chile 14 lakes: strictly deepest ≥3yr, ≤5 pp (JFM)", "GEMStat_Limited_Sens",
+              md_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(md_f5_jfm, "lake", "lake", "DO_spr", "DO_sum"),
+              "No >=5-yr preference (shifts La Paloma, Lanalhue, Maihue & Villarrica deeper).")
+    _add_spec("CHL_F5_JFM_PUREDEEP_TILE", "Chile 14 lakes: strictly deepest ≥3yr, tile cluster", "GEMStat_Limited_Sens",
+              md_f5_jfm["lake"].nunique(), "1deg_tile", _fe_cluster_wcb(md_f5_jfm, "lake", "tile", "DO_spr", "DO_sum"))
+    _add_spec("CHL_F10_JFM_1CAN_LAKE", "Chile 14 lakes: 1-canon, Fair ≤10 pp (JFM)", "GEMStat_Limited_Sens",
+              m1_f10_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f10_jfm, "lake", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_F5_DJF_1CAN_LAKE", "Chile 14 lakes: 1-canon, Fair ≤5 pp (DJF)", "GEMStat_Limited_Sens",
+              m1_f5_djf["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f5_djf, "lake", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_F10_DJF_1CAN_LAKE", "Chile 14 lakes: 1-canon, Fair ≤10 pp (DJF)", "GEMStat_Limited_Sens",
+              m1_f10_djf["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f10_djf, "lake", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_PR5_JFM_1CAN_LAKE", "Chile 14 lakes: 1-canon, Fair+PR>100% ≤5 pp", "GEMStat_Limited_Sens",
+              m1_pr5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_pr5_jfm, "lake", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_PR10_JFM_1CAN_LAKE", "Chile 14 lakes: 1-canon, Fair+PR>100% ≤10 pp", "GEMStat_Limited_Sens",
+              m1_pr10_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_pr10_jfm, "lake", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_F5_JFM_1CAN_TCTRL", "Chile 14 lakes: 1-canon | T_spr, T_sum", "GEMStat_Limited_Sens",
+              m1_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f5_jfm, "lake", "lake", "DO_spr", "DO_sum", ["T_spr", "T_sum"]),
+              "Partial carryover controlling for spring & summer temperature (marginal under N=69).")
+    _add_spec("CHL_F5_JFM_1CAN_SAT", "Chile 14 lakes: 1-canon, O2 sat. % (sol.-free)", "GEMStat_Limited_Sens",
+              m1_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f5_jfm, "lake", "lake", "Sat_spr", "Sat_sum"),
+              "Solubility-free % saturation carryover (marginal WCB under N=69).")
+    _add_spec("CHL_F10_JFM_1CAN_SAT", "Chile 14 lakes: 1-canon ≤10 pp, O2 sat. %", "GEMStat_Limited_Sens",
+              m1_f10_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m1_f10_jfm, "lake", "lake", "Sat_spr", "Sat_sum"))
+    _add_spec("CHL_F5_JFM_ALLSZ_LAKE", "Chile 14 lakes: all fixed (stn,z), cl=lake", "GEMStat_Limited_Sens",
+              m3_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m3_f5_jfm, "sz", "lake", "DO_spr", "DO_sum"))
+    _add_spec("CHL_F5_JFM_ALLSZ_TCTRL", "Chile 14 lakes: all fixed (stn,z) | T_spr, T_sum", "GEMStat_Limited_Sens",
+              m3_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m3_f5_jfm, "sz", "lake", "DO_spr", "DO_sum", ["T_spr", "T_sum"]))
+    _add_spec("CHL_F5_JFM_ALLSZ_SAT", "Chile 14 lakes: all fixed (stn,z), O2 sat. %", "GEMStat_Limited_Sens",
+              m3_f5_jfm["lake"].nunique(), "lake", _fe_cluster_wcb(m3_f5_jfm, "sz", "lake", "Sat_spr", "Sat_sum"))
+
+    comb_1c = pd.concat([m1_f5_jfm[["lake", "sz", "tile", "eco_yr", "DO_spr", "DO_sum"]], r_all[["lake", "sz", "tile", "eco_yr", "DO_spr", "DO_sum"]]], ignore_index=True)
+    comb_all = pd.concat([m3_f5_jfm[["lake", "sz", "tile", "eco_yr", "DO_spr", "DO_sum"]], r_all[["lake", "sz", "tile", "eco_yr", "DO_spr", "DO_sum"]]], ignore_index=True)
+    _add_spec("SAAF_17_1CAN_LAKE", "Chile 14 1-canon + AR/MA 3 deepest-of-date", "GEMStat_Limited_Sens",
+              comb_1c["lake"].nunique(), "lake", _fe_cluster_wcb(comb_1c, "lake", "lake", "DO_spr", "DO_sum"),
+              "AR/MA use deepest-of-date sampling (not fixed depth); MAR00002 chronically anoxic bottom flattens OLS.")
+    _add_spec("SAAF_17_ALLSZ_LAKE", "Chile 14 fixed + AR/MA 3 deepest-of-date", "GEMStat_Limited_Sens",
+              comb_all["lake"].nunique(), "lake", _fe_cluster_wcb(comb_all, "sz", "lake", "DO_spr", "DO_sum"),
+              "AR/MA use deepest-of-date sampling (not fixed depth); symmetric CR1 CI slightly crosses 0 while WCB P=0.003.")
+
+    df_co_sum = pd.DataFrame(spec_rows)
+    df_co_sum.to_csv(DATA / "v6_gemstat_limited_carryover_summary.csv", index=False)
+
+    # Per-basin metadata/counts ONLY (ZERO raw DO/temperature values or concentrations!)
+    b_rows = []
+    for lk, g in m1_f5_jfm.groupby("lake"):
+        wt_raw = str(g["wtype"].iloc[0]).lower()
+        wb_t = "Reservoir" if ("reservoir" in wt_raw or lk.startswith("EMBALSE")) else "Lake"
+        b_rows.append(dict(
+            basin_name=lk.title(),
+            canonical_station_id=str(g["sid"].iloc[0]),
+            country="Chile",
+            continent="South America",
+            waterbody_type=wb_t,
+            lat=round(float(g["lat"].iloc[0]), 4),
+            lon=round(float(g["lon"].iloc[0]), 4),
+            depth_m_ref=round(float(g["z"].iloc[0]), 1),
+            depth_mode="fixed_depth",
+            n_paired_years=int(len(g)),
+            year_min=int(g["eco_yr"].min()),
+            year_max=int(g["eco_yr"].max()),
+            role="Primary_Chile_14lake_carryover",
+        ))
+    for sid, nm, ctry, cont, df_r in [
+        ("ARG00008", "San Roque Dam", "Argentina", "South America", r_ar),
+        ("MAR00002", "Sidi Mohamed Ben Abdellah Dam", "Morocco", "Africa", r_m2),
+        ("MAR00003", "Al Massira Dam", "Morocco", "Africa", r_m3),
+    ]:
+        b_rows.append(dict(
+            basin_name=nm, canonical_station_id=sid, country=ctry, continent=cont,
+            waterbody_type="Reservoir",
+            lat=round(float(df_r["lat"].iloc[0]), 4), lon=round(float(df_r["lon"].iloc[0]), 4),
+            depth_m_ref=round(float(df_r["z"].iloc[0]), 1),
+            depth_mode="deepest_of_date_median_z",
+            n_paired_years=int(len(df_r)),
+            year_min=int(df_r["eco_yr"].min()), year_max=int(df_r["eco_yr"].max()),
+            role="Auxiliary_SA_Africa_reservoir_sensitivity",
+        ))
+    df_co_basins = pd.DataFrame(b_rows).sort_values(["role", "lat"], ascending=[True, False]).reset_index(drop=True)
+    assert (df_co_basins["n_paired_years"] >= MIN_CELL_N).all(), "Small cell in carryover basins!"
+    df_co_basins.to_csv(DATA / "v6_gemstat_limited_carryover_basins.csv", index=False)
+
+    # Individual exploratory aggregate rank correlations for the 3 auxiliary reservoirs (n >= 7)
+    aux_res = {}
+    for sid, df_r in [("ARG00008", r_ar), ("MAR00002", r_m2), ("MAR00003", r_m3)]:
+        rr, pp = spearmanr(df_r["DO_spr"], df_r["DO_sum"])
+        zff = df_r[df_r["DO_sum"] >= 0.5]
+        rz, pz = spearmanr(zff["DO_spr"], zff["DO_sum"]) if len(zff) >= 5 else (np.nan, np.nan)
+        aux_res[sid] = dict(
+            n_paired_years=int(len(df_r)),
+            n_zff_ge05=int(len(zff)),
+            frac_sum_lt05_pct=round(100.0 * float((df_r["DO_sum"] < 0.5).mean()), 1),
+            ols_beta=round(float(np.polyfit(df_r["DO_spr"], df_r["DO_sum"], 1)[0]), 3),
+            spearman_rho=round(float(rr), 3),
+            spearman_p=float(f"{pp:.3g}"),
+            zff_spearman_rho=round(float(rz), 3) if np.isfinite(rz) else None,
+            zff_spearman_p=float(f"{pz:.3g}") if np.isfinite(pz) else None,
+        )
+
+    co_syn = dict(
+        benson_krause_disambiguation=bk_diag,
+        n_chl_unique_lakes_primary=int(m1_f5_jfm["lake"].nunique()),
+        n_chl_reservoirs_primary=int((df_co_basins[df_co_basins["country"] == "Chile"]["waterbody_type"] == "Reservoir").sum()),
+        n_chl_natural_lakes_primary=int((df_co_basins[df_co_basins["country"] == "Chile"]["waterbody_type"] == "Lake").sum()),
+        min_pairwise_sep_km=round(min_sep_km, 1),
+        lat_range_deg=[round(float(uc["lat"].min()), 2), round(float(uc["lat"].max()), 2)],
+        year_span=f"{int(m1_f5_jfm['eco_yr'].min())}-{int(m1_f5_jfm['eco_yr'].max())}",
+        primary_lolo_beta_range=[round(min(lolo_betas), 4), round(max(lolo_betas), 4)],
+        primary_lolo_max_p_cr1=round(max(lolo_p_cr1), 4),
+        specs={r["spec_key"]: {k: v for k, v in r.items() if k != "spec_key"} for r in spec_rows},
+        auxiliary_reservoirs=aux_res,
+        caveat="Chilean O2-Dis co-reports unflagged % saturation alongside mg L^-1 under unit mg/l (method code 0); primary analysis uses strictly Fair-only exact n=2 pairs matching sea-level Benson-Krause saturation within <=5.0 absolute saturation percentage points (1 canonical fixed (station, z) per unique lake, prioritizing deepest ny>=5 else ny>=3; subsurface z>=10 m, not strictly benthic). Auxiliary AR/MA reservoirs use deepest-of-date sampling (not fixed depth). No observation-level records are redistributed.",
+    )
+    return df_co_sum, df_co_basins, co_syn
+
+
 def main() -> None:
     if not GEM_DIR.is_dir():
         raise SystemExit(
@@ -267,6 +699,7 @@ def main() -> None:
     ph = _prep(_rd("pH.csv"), kind="ph")
     ca = _prep(_rd("Calcium_Dissolved.csv"), kind="metal")
     so4 = _prep(_rd("Sulfate_Dissolved.csv"), kind="metal")
+    ec = _prep(_rd("Electrical_Conductivity.csv"), kind="ec")
     tmp = _prep(_rd("Water_Temperature.csv"), kind="temp")
 
     # Verify zero overlap with Open-tier 39-basin observation ledger
@@ -450,7 +883,7 @@ def main() -> None:
             n_raw_metal_ge5m=int((mnt["sid"].isin(["CHL00997", "CHL00998"]) & (mnt["z"] >= 5)).sum()),
             n_paired_ge5m_raw=int(len(p_chl997_raw) + len(p_chl998_raw)),
             n_paired_ge5m_retained=0, n_anox_lt1_retained=0, year_span="2017-2017",
-            reason="All paired O2-Dis rows equal zero across sampled depths and are flagged Data Quality = Suspect (suspected sensor/recording artifact, unconfirmed by provider); undefined metal method code 0.",
+            reason="All paired O2-Dis rows across sampled depths are flagged Data Quality = Suspect (unconfirmed by provider); undefined metal method code 0.",
         ),
         dict(
             stage="TOTAL_CANDIDATE", station_id="CHL02062;CHL02070", waterbody="Lagos Chapo & Todos los Santos (CL)",
@@ -547,72 +980,60 @@ def main() -> None:
         _gem_hc("JPN00016", "Lake Mashu (JP, oxic diss.)", "GEMStat_Limited", "Oligotrophic volcanic (oxic)", p_jpn_dis),
     ]
 
-    # Open-tier EU 27-basin GFQA & VA LTREB aggregate hydrochemistry (with matching QA & 0.5*DL censoring!)
-    eu_sids = set(open_obs[open_obs["source"] == "UNEP_GEMStat_GFQA_v3"]["station_id"].unique())
-    gfqa_zip = RAW_OBS / "GFQA_v3.zip"
-    if gfqa_zip.is_file():
-        eu_stats = {}
-        with zipfile.ZipFile(gfqa_zip) as zf:
-            for fn, pc, key in [("pH.csv", "pH", "pH"), ("Calcium.csv", "Ca-Tot", "ca"), ("Alkalinity.csv", "Alk-Tot", "alk")]:
-                hits = []
-                with zf.open(fn) as f:
-                    for ch in pd.read_csv(f, encoding="latin1", chunksize=250_000, low_memory=False):
-                        s = ch[(ch["GEMS Station Number"].astype(str).isin(eu_sids)) & (ch["Parameter Code"] == pc)]
-                        if len(s):
-                            cols = [c for c in ["GEMS Station Number", "Depth", "Value", "Unit", "Value Flags", "Data Quality"] if c in s.columns]
-                            hits.append(s[cols])
-                h = pd.concat(hits, ignore_index=True)
-                h["z"] = pd.to_numeric(h["Depth"], errors="coerce")
-                vr = pd.to_numeric(h["Value"], errors="coerce")
-                vf = h["Value Flags"].astype(str) if "Value Flags" in h.columns else pd.Series("", index=h.index)
-                is_lt = vf.str.contains("<", na=False)
-                is_est = vf.str.contains("~", na=False)
-                dq = h["Data Quality"].astype(str).str.strip().str.lower() if "Data Quality" in h.columns else pd.Series("", index=h.index)
-                h["v"] = np.where(is_lt, 0.5 * vr, vr)
-                if key == "alk":
-                    u = h["Unit"].astype(str).str.lower()
-                    h["v"] = np.where(u.str.contains("me/l"), h["v"] * 50.04, h["v"])
-                phys = (vr >= 0) & (vr <= 14) if key == "pH" else (vr >= 0)
-                h_ok = h[(h["z"] >= 5.0) & (~dq.isin(BAD_DQ)) & (~is_est) & phys]
-                bm = h_ok.groupby("GEMS Station Number")["v"].median().dropna()
-                eu_stats[key] = (int(len(bm)), round(float(bm.median()), 2), round(float(bm.quantile(0.25)), 2), round(float(bm.quantile(0.75)), 2))
-        eu_an = open_obs[(open_obs["source"] == "UNEP_GEMStat_GFQA_v3") & (open_obs["DO_mgL"] < 1.0)]
-        hc_rows.append(dict(
-            entity="EU GFQA 27 basins (diss.)", station_or_scope="GFQA_v3_27stns", tier="Open_Tier",
-            setting="Carbonate/Alpine/calcareous", context_scope="all_year_hypolimnetic_context",
-            n_unit="basins", ca_fraction="Ca-Tot",
-            n_ph=eu_stats["pH"][0], pH_med=eu_stats["pH"][1], pH_p25=eu_stats["pH"][2], pH_p75=eu_stats["pH"][3],
-            n_alk=eu_stats["alk"][0], alk_CaCO3_med_mgL=eu_stats["alk"][1], alk_CaCO3_p25=eu_stats["alk"][2], alk_CaCO3_p75=eu_stats["alk"][3],
-            n_ca=eu_stats["ca"][0], ca_med_mgL=eu_stats["ca"][1], ca_p25=eu_stats["ca"][2], ca_p75=eu_stats["ca"][3],
-            n_so4=0, so4_med_mgL=np.nan, so4_p25=np.nan, so4_p75=np.nan,
-            n_temp=0, temp_med_C=np.nan, dT_all_med_C=np.nan, dT_all_p90_C=np.nan, dT_anox_n=0, dT_anox_med_C=np.nan,
-            anox_n_mn=int(len(eu_an)), anox_mn_gt005_pct=round(100.0 * float((eu_an["SMn_mgL"] > 0.05).mean()), 1),
-            anox_n_fe=int(eu_an["SFe_mgL"].notna().sum()), anox_fe_gt030_pct=round(100.0 * float((eu_an["SFe_mgL"].dropna() > 0.30).mean()), 1),
-        ))
+    # Open-tier aggregate hydrochemistry aligned directly with `v6_multiregion_redox_hydrochem.csv`
+    open_hc_path = DATA / "v6_multiregion_redox_hydrochem.csv"
+    if open_hc_path.is_file():
+        ohc = pd.read_csv(open_hc_path)
 
-    va_hh = RAW_OBS / "careylab_handheld-sensors_2013_2025.csv"
-    if va_hh.is_file():
-        hh = pd.read_csv(va_hh, usecols=["Reservoir", "Site", "Depth_m", "pH", "Flag_pH"], low_memory=False)
-        h5 = hh[
-            (hh["Site"] == 50)
-            & (hh["Reservoir"].isin(["BVR", "FCR"]))
-            & (pd.to_numeric(hh["Depth_m"], errors="coerce") >= 5.0)
-            & (pd.to_numeric(hh["Flag_pH"], errors="coerce").fillna(0) == 0)
-        ]
-        vp = pd.to_numeric(h5["pH"], errors="coerce").dropna()
-        va_an = open_obs[(open_obs["source"] == "Virginia_LTREB_EDI") & (open_obs["DO_mgL"] < 1.0)]
-        hc_rows.append(dict(
-            entity="Virginia LTREB 2 res. (diss.)", station_or_scope="LTREB_FCR_BVR", tier="Open_Tier",
-            setting="Soft-water crystalline", context_scope="all_year_hypolimnetic_context",
-            n_unit="samples", ca_fraction="none",
-            n_ph=int(len(vp)), pH_med=round(float(vp.median()), 2), pH_p25=round(float(vp.quantile(0.25)), 2), pH_p75=round(float(vp.quantile(0.75)), 2),
-            n_alk=0, alk_CaCO3_med_mgL=np.nan, alk_CaCO3_p25=np.nan, alk_CaCO3_p75=np.nan,
-            n_ca=0, ca_med_mgL=np.nan, ca_p25=np.nan, ca_p75=np.nan,
-            n_so4=0, so4_med_mgL=np.nan, so4_p25=np.nan, so4_p75=np.nan,
-            n_temp=0, temp_med_C=np.nan, dT_all_med_C=np.nan, dT_all_p90_C=np.nan, dT_anox_n=0, dT_anox_med_C=np.nan,
-            anox_n_mn=int(len(va_an)), anox_mn_gt005_pct=round(100.0 * float((va_an["SMn_mgL"] > 0.05).mean()), 1),
-            anox_n_fe=int(va_an["SFe_mgL"].notna().sum()), anox_fe_gt030_pct=round(100.0 * float((va_an["SFe_mgL"].dropna() > 0.30).mean()), 1),
-        ))
+        def _add_open_group(label: str, scope_id: str, setting: str, sub_hc: pd.DataFrame, sub_obs: pd.DataFrame, ca_frac_lbl: str):
+            def _bm(col: str):
+                s = pd.to_numeric(sub_hc[col], errors="coerce").dropna()
+                if len(s) == 0:
+                    return 0, np.nan, np.nan, np.nan
+                return int(len(s)), round(float(s.median()), 2), round(float(s.quantile(0.25)), 2), round(float(s.quantile(0.75)), 2)
+
+            n_ph, ph_m, ph_25, ph_75 = _bm("pH_med")
+            n_ak, ak_m, ak_25, ak_75 = _bm("Alk_mgCaCO3_med")
+            n_ca, ca_m, ca_25, ca_75 = _bm("Ca_med_mgL")
+            n_s4, s4_m, s4_25, s4_75 = _bm("SO4_med_mgL")
+            an_s = sub_obs[sub_obs["DO_mgL"] < 1.0]
+            an_fe = an_s["SFe_mgL"].dropna()
+            hc_rows.append(dict(
+                entity=label, station_or_scope=scope_id, tier="Open_Tier", setting=setting,
+                context_scope="all_year_hypolimnetic_context", n_unit="basins", ca_fraction=ca_frac_lbl,
+                n_ph=n_ph, pH_med=ph_m, pH_p25=ph_25, pH_p75=ph_75,
+                n_alk=n_ak, alk_CaCO3_med_mgL=ak_m, alk_CaCO3_p25=ak_25, alk_CaCO3_p75=ak_75,
+                n_ca=n_ca, ca_med_mgL=ca_m, ca_p25=ca_25, ca_p75=ca_75,
+                n_so4=n_s4, so4_med_mgL=s4_m, so4_p25=s4_25, so4_p75=s4_75,
+                n_temp=0, temp_med_C=np.nan, dT_all_med_C=np.nan, dT_all_p90_C=np.nan, dT_anox_n=0, dT_anox_med_C=np.nan,
+                anox_n_mn=int(len(an_s)),
+                anox_mn_gt005_pct=round(100.0 * float((an_s["SMn_mgL"] > 0.05).mean()), 1) if len(an_s) else np.nan,
+                anox_n_fe=int(len(an_fe)),
+                anox_fe_gt030_pct=round(100.0 * float((an_fe > 0.30).mean()), 1) if len(an_fe) else np.nan,
+            ))
+
+        _add_open_group(
+            "EU GFQA 27 basins (diss.)", "GFQA_v3_27stns", "Carbonate/Alpine/calcareous",
+            ohc[ohc["source"] == "UNEP_GEMStat_GFQA_v3"], open_obs[open_obs["source"] == "UNEP_GEMStat_GFQA_v3"],
+            "19 Ca-Tot, 1 Ca-Dis",
+        )
+        _add_open_group(
+            "USGS carb./montane 6 basins (diss.)", "USGS_CARB_MONTANE_6", "Carbonate/montane",
+            ohc[(ohc["source"] == "USGS_WQP_NWIS") & (ohc["geology_guild"] == "Carbonate / Alpine & Calcareous")],
+            open_obs[(open_obs["source"] == "USGS_WQP_NWIS") & (open_obs["geology_guild"] == "Carbonate / Alpine & Calcareous")],
+            "Ca-Dis",
+        )
+        _add_open_group(
+            "USGS soft/alluvial 4 res. (diss.)", "USGS_SOFT_ALLUV_4", "Soft-water siliciclastic/alluvial",
+            ohc[(ohc["source"] == "USGS_WQP_NWIS") & (ohc["geology_guild"] == "Soft-Water Siliciclastic / Crystalline")],
+            open_obs[(open_obs["source"] == "USGS_WQP_NWIS") & (open_obs["geology_guild"] == "Soft-Water Siliciclastic / Crystalline")],
+            "Ca-Dis",
+        )
+        _add_open_group(
+            "Virginia LTREB 2 res. (diss.)", "LTREB_FCR_BVR", "Soft-water crystalline",
+            ohc[ohc["source"] == "Virginia_LTREB_EDI"], open_obs[open_obs["source"] == "Virginia_LTREB_EDI"],
+            "Ca-Dis",
+        )
 
     df_hc = pd.DataFrame(hc_rows)
     df_hc.to_csv(DATA / "v6_gemstat_limited_hydrochem_summary.csv", index=False)
@@ -715,10 +1136,22 @@ def main() -> None:
     an_no = mar2_no_out[mar2_no_out["DO_mgL"] < 1.0]
     r_no, p_no = spearmanr(mar2_no_out["DO_mgL"], mar2_no_out["Mn_mgL"])
 
-    # ARG00008 alkalinity unit-era split (2000-2004 me/L vs 1986-2006 mg/L), QA-clean + censored
+    # ARG00008 alkalinity unit-era split (2000-2004 me/L vs 1986/2005-2006 mg/L), plus era EC & Ca proof
     a8 = alk[(alk["sid"] == "ARG00008") & (alk["z"] >= 5.0) & alk["row_qa_clean"]].copy()
     a8_me = a8[a8["Unit"].astype(str).str.lower().str.contains("me/l")]
     a8_mg = a8[a8["Unit"].astype(str).str.lower().str.contains("mg/l")]
+    a8_ec = ec[(ec["sid"] == "ARG00008") & (ec["z"] >= 5.0) & ec["row_qa_clean"]].copy()
+    a8_ca = ca[(ca["sid"] == "ARG00008") & (ca["z"] >= 5.0) & ca["row_qa_clean"]].copy()
+    a8_ec["yr"] = [d.year for d in a8_ec["date"]]
+    a8_ca["yr"] = [d.year for d in a8_ca["date"]]
+    ec_me = a8_ec[a8_ec["yr"].between(2000, 2004)]["val_half"]
+    ec_mg = a8_ec[a8_ec["yr"].isin([1986, 2005, 2006])]["val_half"]
+    ca_me = a8_ca[a8_ca["yr"].between(2000, 2004)]["val_half"]
+    ca_mg = a8_ca[a8_ca["yr"].isin([1986, 2005, 2006])]["val_half"]
+
+    # 5. Independent Global South warm-monomictic spring->summer DO carryover replication (aggregate-only)
+    open_emp_syn = json.loads((DATA / "v6_global_dedup_empirical_summary.json").read_text(encoding="utf-8"))
+    df_co_sum, df_co_basins, co_syn = _build_carryover_replication(st, o2, tmp, open_emp_syn)
 
     h_dir = hashlib.sha256()
     for p_item in sorted(GEM_DIR.iterdir()):
@@ -735,8 +1168,9 @@ def main() -> None:
 
     syn = dict(
         source_citation="United Nations Environment Programme (2017). GEMStat database of the Global Environment Monitoring System for freshwater (GEMS/Water) Programme. International Centre for Water Resources and Global Change, Koblenz. Accessed 17 December 2026. Available upon request from GEMS/Water Data Centre: gemstat.org",
-        data_policy="Controlled-access (Limited tier). Aggregate statistics only with small-cell suppression (n < 3 -> null); zero observation-level records redistributed.",
+        data_policy="Controlled-access (Limited tier). Author-derived aggregate statistics only, with author-chosen small-cell suppression (n < 3 -> null for all summary metrics; n < 6 -> null for quartiles p25/p75; singleton bins excluded from pooled anoxic rates). No observation-level records are transferred; note the GEMStat Declaration Clause 1 does not specify a numeric safe-harbour threshold.",
         min_cell_suppression_n=MIN_CELL_N,
+        min_iqr_suppression_n=MIN_IQR_N,
         local_source_bundle_sha256=bundle_sha,
         archive_screening=dict(
             n_stations_total=int(len(st)),
@@ -818,25 +1252,39 @@ def main() -> None:
                 meL_era_n=int(len(a8_me)),
                 meL_era_years=f"{str(a8_me['Sample Date'].min())[:4]}-{str(a8_me['Sample Date'].max())[:4]}",
                 meL_era_med_mg_CaCO3=round(float(a8_me["val_half"].median()), 1),
+                meL_era_EC_med_uScm=round(float(ec_me.median()), 1) if len(ec_me) >= MIN_CELL_N else None,
+                meL_era_Ca_med_mgL=round(float(ca_me.median()), 1) if len(ca_me) >= MIN_CELL_N else None,
                 mgL_era_n=int(len(a8_mg)),
                 mgL_era_years=f"{str(a8_mg['Sample Date'].min())[:4]}-{str(a8_mg['Sample Date'].max())[:4]}",
                 mgL_era_med_mg_CaCO3=round(float(a8_mg["val_half"].median()), 1),
+                mgL_era_EC_med_uScm=round(float(ec_mg.median()), 1) if len(ec_mg) >= MIN_CELL_N else None,
+                mgL_era_Ca_med_mgL=round(float(ca_mg.median()), 1) if len(ca_mg) >= MIN_CELL_N else None,
+                note="Era-level EC and Ca-Dis summaries do not double across eras, suggesting an unconfirmed reporting-era/method-unit shift rather than a doubling of hardness (not sample-matched proof); Ca-Dis (unit-consistent) and pH serve as primary cross-basin indicators.",
             ),
         ),
+        carryover_replication=co_syn,
     )
 
-    # Anti-redistribution self-check: zero date/time columns & strict small-cell suppression
-    forbidden_cols = {"date", "sample date", "sample time", "datetime", "sample_date"}
+    # Anti-redistribution self-check: zero date/time/raw-value columns & strict small-cell suppression
+    forbidden_cols = {
+        "date", "sample date", "sample time", "datetime", "sample_date", "sample_time",
+        "value", "do", "do_mgl", "do_spr", "do_sum", "temp", "t_c", "mn_mgl", "fe_mgl", "smn_mgl", "sfe_mgl",
+    }
     for csv_p in [
         DATA / "v6_gemstat_limited_screening_ledger.csv",
         DATA / "v6_gemstat_limited_non_euro_summary.csv",
         DATA / "v6_gemstat_limited_hydrochem_summary.csv",
+        DATA / "v6_gemstat_limited_carryover_summary.csv",
+        DATA / "v6_gemstat_limited_carryover_basins.csv",
     ]:
         cols_l = {c.strip().lower() for c in pd.read_csv(csv_p, nrows=0).columns}
         assert not (cols_l & forbidden_cols), f"Forbidden col in {csv_p.name}: {cols_l & forbidden_cols}"
     sc_bad = df_sum[df_sum["n_samples"] < MIN_CELL_N]
     for vcol in ("median_Mn_mgL", "iqr_Mn_p25", "iqr_Mn_p75", "exceed_EPA_Mn_005_pct", "exceed_WHO_Mn_008_pct", "year_min", "year_max"):
         assert sc_bad[vcol].isna().all(), f"Unsuppressed small cell in {vcol}!"
+    assert df_sum[df_sum["n_samples"] < MIN_IQR_N][["iqr_Mn_p25", "iqr_Mn_p75"]].isna().all().all(), "Unsuppressed Mn IQR for n < 6!"
+    assert df_sum[df_sum["n_fe_samples"] < MIN_IQR_N][["iqr_Fe_p25", "iqr_Fe_p75"]].isna().all().all(), "Unsuppressed Fe IQR for n < 6!"
+    assert (df_co_basins["n_paired_years"] >= MIN_CELL_N).all(), "Small cell in carryover basins!"
 
     syn_clean = _clean_json(syn)
     out_json = DATA / "v6_gemstat_limited_non_euro_summary.json"
@@ -846,8 +1294,10 @@ def main() -> None:
     print(f"  Equal-wt 2 res: Mn>0.05={syn_clean['retained_total_tier']['equal_weight_2res_anox_mn_gt005_pct']}%, Fe>0.30={syn_clean['retained_total_tier']['equal_weight_2res_anox_fe_gt030_pct']}%")
     print(f"  AR day-level: rho={ar_blk['day_spearman_DO_Mn_rho']} (P={ar_blk['day_spearman_DO_Mn_p']}), day_MWU_Mn={ar_blk['day_mwu_two_sided_Mn_p']}, yb95_Mn={ar_blk['year_block_boot95_Mn_diff_mgL']}, yb95_Fe={ar_blk['year_block_boot95_Fe_diff_mgL']}")
     print(f"  MA2 day-level: rho={ma2_blk['day_spearman_DO_Mn_rho']} (P={ma2_blk['day_spearman_DO_Mn_p']}), day_MWU_Mn={ma2_blk['day_mwu_two_sided_Mn_p']}, yb95_Mn={ma2_blk['year_block_boot95_Mn_diff_mgL']}, yb95_Fe={ma2_blk['year_block_boot95_Fe_diff_mgL']}")
-    print(f"  Fe-independent: MA2 n={len(mar2_fe_ind)} ({len(mar2_fe_ind_an)} anox, med={syn_clean['sensitivities']['fe_independent_pairing']['MAR00002_anox_Fe_med']}, >0.30={syn_clean['sensitivities']['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']}%) | Fe-only CHL stns={len(fe_only_paired_sids)} | O2-sat extra keys={len(sat_only_mnt)}")
-    print(df_hc[["entity", "pH_med", "alk_CaCO3_med_mgL", "ca_med_mgL", "so4_med_mgL", "dT_anox_n", "dT_anox_med_C", "anox_mn_gt005_pct", "anox_fe_gt030_pct"]].to_string(index=False))
+    print(f"  Fe-independent: MA2 n={len(mar2_fe_ind)} ({len(mar2_fe_ind_an)} anox, med={syn_clean['sensitivities']['fe_independent_pairing']['MAR00002_anox_Fe_med']}, >0.30={syn_clean['sensitivities']['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']}%) | Fe-only CHL stns={len(fe_only_chl_sids)} (other={len(fe_only_other_sids)}) | O2-sat extra keys={len(sat_only_mnt)}")
+    print(f"  Carryover Chile primary ({co_syn['n_chl_unique_lakes_primary']} unique basins, min sep {co_syn['min_pairwise_sep_km']} km): {co_syn['specs']['CHL_F5_JFM_1CAN_LAKE']} | LOLO={co_syn['primary_lolo_beta_range']}")
+    print(f"  ARG00008 alk eras: {syn_clean['sensitivities']['ARG00008_alkalinity_unit_eras_ge5m']}")
+    print(df_hc[["entity", "n_ph", "pH_med", "n_alk", "alk_CaCO3_med_mgL", "n_ca", "ca_med_mgL", "so4_med_mgL", "anox_mn_gt005_pct", "anox_fe_gt030_pct"]].to_string(index=False))
 
 
 if __name__ == "__main__":

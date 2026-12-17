@@ -1,0 +1,405 @@
+{
+  "open_hydrochem": {
+    "context_scope": "all_year_hypolimnetic_ge5m_dedup_station_date_zr",
+    "n_open_basins_total": 39,
+    "n_open_with_pH": 39,
+    "n_open_with_Ca": 31,
+    "n_open_with_Alk_or_HCO3": 31,
+    "n_eu_with_Alk_or_HCO3": 22,
+    "n_eq_basins": 24,
+    "n_eq_with_pH": 24,
+    "n_eq_with_Ca": 20,
+    "n_eq_with_Alk": 18,
+    "spearman_24eq": {
+      "pH_med": {
+        "med_SMn_anox": {
+          "n_basins": 24,
+          "rho": -0.535,
+          "p_two_sided": 0.007007,
+          "q_bh_fdr_20": 0.03182
+        },
+        "med_SFe_anox": {
+          "n_basins": 24,
+          "rho": -0.586,
+          "p_two_sided": 0.002599,
+          "q_bh_fdr_20": 0.01733
+        },
+        "exceed_EPA_Mn005_anox_pct": {
+          "n_basins": 24,
+          "rho": -0.298,
+          "p_two_sided": 0.1569,
+          "q_bh_fdr_20": 0.2414
+        },
+        "exceed_EPA_Fe030_anox_pct": {
+          "n_basins": 24,
+          "rho": -0.605,
+          "p_two_sided": 0.00175,
+          "q_bh_fdr_20": 0.01733
+        }
+      },
+      "Ca_med_mgL": {
+        "med_SMn_anox": {
+          "n_basins": 20,
+          "rho": -0.544,
+          "p_two_sided": 0.01308,
+          "q_bh_fdr_20": 0.0436
+        },
+        "med_SFe_anox": {
+          "n_basins": 20,
+          "rho": -0.575,
+          "p_two_sided": 0.007954,
+          "q_bh_fdr_20": 0.03182
+        },
+        "exceed_EPA_Mn005_anox_pct": {
+          "n_basins": 20,
+          "rho": -0.186,
+          "p_two_sided": 0.4332,
+          "q_bh_fdr_20": 0.5206
+        },
+        "exceed_EPA_Fe030_anox_pct": {
+          "n_basins": 20,
+          "rho": -0.705,
+          "p_two_sided": 0.0005239,
+          "q_bh_fdr_20": 0.01048
+        }
+      },
+      "Alk_mgCaCO3_med": {
+        "med_SMn_anox": {
+          "n_basins": 18,
+          "rho": -0.422,
+          "p_two_sided": 0.08102,
+          "q_bh_fdr_20": 0.1473
+        },
+        "med_SFe_anox": {
+          "n_basins": 18,
+          "rho": -0.423,
+          "p_two_sided": 0.07993,
+          "q_bh_fdr_20": 0.1473
+        },
+        "exceed_EPA_Mn005_anox_pct": {
+          "n_basins": 18,
+          "rho": -0.206,
+          "p_two_sided": 0.4133,
+          "q_bh_fdr_20": 0.5206
+        },
+        "exceed_EPA_Fe030_anox_pct": {
+          "n_basins": 18,
+          "rho": -0.545,
+          "p_two_sided": 0.01935,
+          "q_bh_fdr_20": 0.05529
+        }
+      },
+      "Alk_sens_ITA_hco3_mgCaCO3": {
+        "med_SMn_anox": {
+          "n_basins": 18,
+          "rho": -0.428,
+          "p_two_sided": 0.0762,
+          "q_bh_fdr_20": 0.1473
+        },
+        "med_SFe_anox": {
+          "n_basins": 18,
+          "rho": -0.386,
+          "p_two_sided": 0.1135,
+          "q_bh_fdr_20": 0.1892
+        },
+        "exceed_EPA_Mn005_anox_pct": {
+          "n_basins": 18,
+          "rho": -0.198,
+          "p_two_sided": 0.4304,
+          "q_bh_fdr_20": 0.5206
+        },
+        "exceed_EPA_Fe030_anox_pct": {
+          "n_basins": 18,
+          "rho": -0.509,
+          "p_two_sided": 0.0311,
+          "q_bh_fdr_20": 0.07775
+        }
+      },
+      "SO4_med_mgL": {
+        "med_SMn_anox": {
+          "n_basins": 6,
+          "rho": -0.029,
+          "p_two_sided": 0.9572,
+          "q_bh_fdr_20": 0.9572
+        },
+        "med_SFe_anox": {
+          "n_basins": 6,
+          "rho": -0.371,
+          "p_two_sided": 0.4685,
+          "q_bh_fdr_20": 0.5206
+        },
+        "exceed_EPA_Mn005_anox_pct": {
+          "n_basins": 6,
+          "rho": 0.377,
+          "p_two_sided": 0.4615,
+          "q_bh_fdr_20": 0.5206
+        },
+        "exceed_EPA_Fe030_anox_pct": {
+          "n_basins": 6,
+          "rho": -0.29,
+          "p_two_sided": 0.5774,
+          "q_bh_fdr_20": 0.6078
+        }
+      },
+      "Ca_Dis_only_sensitivity": {
+        "n_basins": 9,
+        "rho_fe_exceed": -0.887,
+        "p_two_sided": 0.001426
+      },
+      "Ca_Dis_US_only_sensitivity": {
+        "n_basins": 8,
+        "rho_fe_exceed": -0.934,
+        "p_two_sided": 0.0006791
+      },
+      "Ca_n_ge_3_sensitivity": {
+        "n_basins": 19,
+        "rho_fe_exceed": -0.699,
+        "p_two_sided": 0.0008674
+      },
+      "within_region_sensitivity": {
+        "EU_GFQA_15": {
+          "n_pH": 15,
+          "pH_rho_fe_exceed": -0.103,
+          "pH_p": 0.7157,
+          "n_Ca": 12,
+          "Ca_rho_fe_exceed": -0.437,
+          "Ca_p": 0.1556
+        },
+        "US_ALL_9": {
+          "n_pH": 9,
+          "pH_rho_fe_exceed": -0.854,
+          "pH_p": 0.003418,
+          "n_Ca": 8,
+          "Ca_rho_fe_exceed": -0.934,
+          "Ca_p": 0.0006791
+        },
+        "USGS_ONLY_7": {
+          "n_pH": 7,
+          "pH_rho_fe_exceed": -0.793,
+          "pH_p": 0.03344,
+          "n_Ca": 6,
+          "Ca_rho_fe_exceed": -0.899,
+          "Ca_p": 0.01489
+        }
+      }
+    },
+    "threshold_splits_24eq": {
+      "pH_lt_7_0": {
+        "n_basins": 4,
+        "basins": [
+          "Beaverdam Reservoir (VA)",
+          "Falling Creek Reservoir (VA)",
+          "Lake Maumelle (AR)",
+          "Lake Winona (AR)"
+        ],
+        "med_SMn_anox": 1.248,
+        "n_mn_med_gt005": 4,
+        "n_mn_med_gt008": 4,
+        "med_mn_exceed005_pct": 98.9,
+        "med_SFe_anox": 2.195,
+        "n_fe_med_gt030": 4,
+        "med_fe_exceed030_pct": 76.7
+      },
+      "pH_ge_7_0": {
+        "n_basins": 20,
+        "basins": [
+          "Canyon Lake (TX)",
+          "Carinthia Alpine ATSE20101000 (AUT00252, AT)",
+          "Carinthia Alpine ATSE20201000 (AUT00253, AT)",
+          "Carinthia Alpine ATSE20401000 (AUT00255, AT)",
+          "Carinthia Alpine ATSE20501000 (AUT00256, AT)",
+          "Carinthia Alpine ATSE20601000 (AUT00257, AT)",
+          "Carinthia Alpine ATSE20701000 (AUT00258, AT)",
+          "Ingagna - Mongrando (IT)",
+          "Jordan Lake (NC)",
+          "Lago Della Serraia (IT)",
+          "Lago Di Caldonazzo (IT)",
+          "Lago Di Ledro (IT)",
+          "Lago Di Levico (IT)",
+          "Lago Di Viverone - Viverone (IT)",
+          "Lago Grande Di Avigliana - Avigliana (IT)",
+          "Lago Piccolo Di Avigliana - Avigliana (IT)",
+          "Lago Sirio - Ivrea (IT)",
+          "Lake Corpus Christi (TX)",
+          "Lake Texana (TX)",
+          "Williams Lake (MN)"
+        ],
+        "med_SMn_anox": 0.231,
+        "n_mn_med_gt005": 18,
+        "n_mn_med_gt008": 18,
+        "med_mn_exceed005_pct": 73.8,
+        "med_SFe_anox": 0.025,
+        "n_fe_med_gt030": 1,
+        "med_fe_exceed030_pct": 0.0
+      },
+      "pH_7_0_fisher_fe_med_gt030_p": 0.0004705,
+      "pH_lt_7_5": {
+        "n_basins": 6,
+        "basins": [
+          "Beaverdam Reservoir (VA)",
+          "Falling Creek Reservoir (VA)",
+          "Jordan Lake (NC)",
+          "Lago Sirio - Ivrea (IT)",
+          "Lake Maumelle (AR)",
+          "Lake Winona (AR)"
+        ],
+        "med_SMn_anox": 1.035,
+        "n_mn_med_gt005": 6,
+        "n_mn_med_gt008": 6,
+        "med_mn_exceed005_pct": 98.9,
+        "med_SFe_anox": 0.942,
+        "n_fe_med_gt030": 4,
+        "med_fe_exceed030_pct": 63.1
+      },
+      "pH_ge_7_5": {
+        "n_basins": 18,
+        "basins": [
+          "Canyon Lake (TX)",
+          "Carinthia Alpine ATSE20101000 (AUT00252, AT)",
+          "Carinthia Alpine ATSE20201000 (AUT00253, AT)",
+          "Carinthia Alpine ATSE20401000 (AUT00255, AT)",
+          "Carinthia Alpine ATSE20501000 (AUT00256, AT)",
+          "Carinthia Alpine ATSE20601000 (AUT00257, AT)",
+          "Carinthia Alpine ATSE20701000 (AUT00258, AT)",
+          "Ingagna - Mongrando (IT)",
+          "Lago Della Serraia (IT)",
+          "Lago Di Caldonazzo (IT)",
+          "Lago Di Ledro (IT)",
+          "Lago Di Levico (IT)",
+          "Lago Di Viverone - Viverone (IT)",
+          "Lago Grande Di Avigliana - Avigliana (IT)",
+          "Lago Piccolo Di Avigliana - Avigliana (IT)",
+          "Lake Corpus Christi (TX)",
+          "Lake Texana (TX)",
+          "Williams Lake (MN)"
+        ],
+        "med_SMn_anox": 0.231,
+        "n_mn_med_gt005": 16,
+        "n_mn_med_gt008": 16,
+        "med_mn_exceed005_pct": 73.8,
+        "med_SFe_anox": 0.025,
+        "n_fe_med_gt030": 1,
+        "med_fe_exceed030_pct": 0.0
+      },
+      "Ca_lt_20": {
+        "n_basins": 6,
+        "basins": [
+          "Beaverdam Reservoir (VA)",
+          "Falling Creek Reservoir (VA)",
+          "Ingagna - Mongrando (IT)",
+          "Lago Della Serraia (IT)",
+          "Lake Maumelle (AR)",
+          "Lake Winona (AR)"
+        ],
+        "med_SMn_anox": 1.035,
+        "n_mn_med_gt005": 6,
+        "n_mn_med_gt008": 6,
+        "med_mn_exceed005_pct": 98.9,
+        "med_SFe_anox": 0.942,
+        "n_fe_med_gt030": 5,
+        "med_fe_exceed030_pct": 63.1
+      },
+      "Ca_ge_20": {
+        "n_basins": 14,
+        "basins": [
+          "Canyon Lake (TX)",
+          "Carinthia Alpine ATSE20101000 (AUT00252, AT)",
+          "Carinthia Alpine ATSE20201000 (AUT00253, AT)",
+          "Carinthia Alpine ATSE20401000 (AUT00255, AT)",
+          "Carinthia Alpine ATSE20501000 (AUT00256, AT)",
+          "Carinthia Alpine ATSE20601000 (AUT00257, AT)",
+          "Carinthia Alpine ATSE20701000 (AUT00258, AT)",
+          "Lago Di Viverone - Viverone (IT)",
+          "Lago Grande Di Avigliana - Avigliana (IT)",
+          "Lago Piccolo Di Avigliana - Avigliana (IT)",
+          "Lago Sirio - Ivrea (IT)",
+          "Lake Corpus Christi (TX)",
+          "Lake Texana (TX)",
+          "Williams Lake (MN)"
+        ],
+        "med_SMn_anox": 0.231,
+        "n_mn_med_gt005": 12,
+        "n_mn_med_gt008": 12,
+        "med_mn_exceed005_pct": 70.8,
+        "med_SFe_anox": 0.025,
+        "n_fe_med_gt030": 0,
+        "med_fe_exceed030_pct": 0.0
+      },
+      "Ca_20_mwu_fe_exceed_p": 0.0006917,
+      "Ca_20_fisher_fe_med_gt030_p": 0.000387
+    },
+    "notable_transition_basins": {
+      "ingagna_it": {
+        "waterbody": "Ingagna - Mongrando (IT)",
+        "pH_med": 7.5,
+        "Alk_mgCaCO3_med": 52.5,
+        "Ca_med_mgL": 11.7,
+        "exceed_EPA_Fe030_anox_pct": 50.0,
+        "med_SFe_anox": 0.38,
+        "exceed_EPA_Mn005_anox_pct": 100.0
+      },
+      "texana_tx": {
+        "waterbody": "Lake Texana (TX)",
+        "pH_med": 7.5,
+        "Alk_mgCaCO3_med": 68.0,
+        "Ca_med_mgL": 24.5,
+        "exceed_EPA_Fe030_anox_pct": 32.5,
+        "med_SFe_anox": 0.141,
+        "exceed_EPA_Mn005_anox_pct": 95.0
+      },
+      "horsetooth_co": {
+        "waterbody": "Horsetooth Reservoir (CO)",
+        "n_anox_lt1": 2,
+        "pH_med": 7.4,
+        "Alk_mgCaCO3_med": 30.0,
+        "Ca_med_mgL": 9.0
+      },
+      "carter_co": {
+        "waterbody": "Carter Lake (CO)",
+        "n_anox_lt1": 0,
+        "pH_med": 7.6,
+        "Alk_mgCaCO3_med": 29.0,
+        "Ca_med_mgL": 8.7
+      }
+    }
+  },
+  "va_phase_bridge": {
+    "source": "Virginia LTREB EDI (edi.198.14 / edi.455.7; 2015\u20132022, Site 50, raw depth >= 5.0 m, total > 0.001 mg L^-1; ratios computed per individual metal sample row before averaging onto unique (Reservoir, date, rounded-1 m depth) keys)",
+    "qa_note": "QA_FLAG0_VA enforces Flag_TMn==0, Flag_SMn==0, Flag_TFe==0, Flag_SFe==0, and Flag_DO_mgL==0.",
+    "n_multi_row_groups": 5,
+    "anox_mn_gt102_n": 59,
+    "anox_mn_gt105_n": 30,
+    "anox_mn_max": 1.801,
+    "anox_fe_gt102_n": 30,
+    "anox_fe_max": 1.489,
+    "caveat": "Ratios are reported unclipped. While the anoxic SMn/TMn upper quartile (1.005) lies just above 1.00, upper-tail values exceed 1.02 in a subset of pairs (reflecting combined analytical, filtration, acid-digestion, and sub-sampling/field-contamination variability rather than solely instrumental precision). Derived in two soft-water crystalline reservoirs; provides qualitative context for unfiltered total-metal series without pooling phases.",
+    "n_total_mn_pairs": 990,
+    "n_qa0_mn_pairs": 884,
+    "oxic_mn_ratio_med": 0.697,
+    "oxic_mn_ratio_iqr": [
+      0.315,
+      0.868
+    ],
+    "anox_n_mn": 379,
+    "anox_mn_ratio_med": 0.99,
+    "anox_mn_ratio_iqr": [
+      0.967,
+      1.005
+    ],
+    "anox_qa0_mn_ratio_med": 0.99,
+    "anox_bvr_mn_ratio_med": 0.991,
+    "anox_fcr_mn_ratio_med": 0.987,
+    "anox_tmn_gt005_pct": 99.7,
+    "anox_smn_gt005_pct": 98.9,
+    "oxic_fe_ratio_med": 0.185,
+    "oxic_tfe_gt030_pct": 83.8,
+    "oxic_sfe_gt030_pct": 13.7,
+    "anox_fe_ratio_med": 0.829,
+    "anox_fe_ratio_iqr": [
+      0.097,
+      0.972
+    ],
+    "anox_bvr_fe_ratio_med": 0.953,
+    "anox_fcr_fe_ratio_med": 0.264
+  }
+}

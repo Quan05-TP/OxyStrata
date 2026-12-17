@@ -230,16 +230,36 @@ def main():
     gl_led = pd.read_csv(DATA / "v6_gemstat_limited_screening_ledger.csv")
     gl_sm = pd.read_csv(DATA / "v6_gemstat_limited_non_euro_summary.csv")
     gl_hc = pd.read_csv(DATA / "v6_gemstat_limited_hydrochem_summary.csv")
-    forbidden_gl = {"date", "sample date", "sample time", "datetime", "sample_date"}
-    for nm_csv, df_csv in [("ledger", gl_led), ("summary", gl_sm), ("hydrochem", gl_hc)]:
-        assert not ({c.strip().lower() for c in df_csv.columns} & forbidden_gl), f"Forbidden date/time col in GEMStat Limited {nm_csv}!"
-    # Small-cell suppression guard (n < 3 -> ALL value fields strictly NaN/null) + zero literal outlier disclosures in script
-    gl_script_txt = (ROOT / "scripts" / "v6_nw" / "11_gemstat_limited_non_euroamerican.py").read_text(encoding="utf-8")
-    for tok_bad in ("1998-06-11", "65.0", "6.8 mg/L", "0.140", "0.210"):
-        assert tok_bad not in gl_script_txt, f"Identifiable single-observation token '{tok_bad}' found in script 11!"
+    gl_co = pd.read_csv(DATA / "v6_gemstat_limited_carryover_summary.csv")
+    gl_cb = pd.read_csv(DATA / "v6_gemstat_limited_carryover_basins.csv")
+    forbidden_gl = {
+        "date", "sample date", "sample time", "datetime", "sample_date", "sample_time",
+        "value", "do", "do_mgl", "do_spr", "do_sum", "temp", "t_c", "mn_mgl", "fe_mgl", "smn_mgl", "sfe_mgl",
+    }
+    for nm_csv, df_csv in [("ledger", gl_led), ("summary", gl_sm), ("hydrochem", gl_hc), ("carryover_sum", gl_co), ("carryover_basins", gl_cb)]:
+        assert not ({c.strip().lower() for c in df_csv.columns} & forbidden_gl), f"Forbidden raw/date col in GEMStat Limited {nm_csv}!"
+    assert (gl_cb["n_paired_years"] >= 3).all(), "Small cell (n<3) in GEMStat carryover basins!"
+    chl_cb = gl_cb[gl_cb["role"] == "Primary_Chile_14lake_carryover"]
+    assert len(chl_cb) == 14 and chl_cb["basin_name"].nunique() == 14
+    co_js = gl_js["carryover_replication"]
+    assert co_js["n_chl_unique_lakes_primary"] == 14 and co_js["min_pairwise_sep_km"] >= 20.0
+    chl_pri = gl_co[gl_co["spec_key"] == "CHL_F5_JFM_1CAN_LAKE"].iloc[0]
+    assert int(chl_pri["n_lakes"]) == 14 and int(chl_pri["n_obs"]) == 69
+    assert abs(float(chl_pri["beta"]) - float(co_js["specs"]["CHL_F5_JFM_1CAN_LAKE"]["beta"])) < 1e-6
+    # Small-cell suppression guard (n < 3 -> ALL value fields strictly NaN/null; n < 6 -> quartiles NaN/null)
+    # + pattern-based guard (without embedding raw observation literals in the verifier!) against ISO dates
+    # or exact-value exclusion strings in script 11 and all tracked GEMStat Limited CSVs/JSON.
+    import re as _re
+    _iso_date_re = _re.compile(r"\b(?:19|20)\d{2}-\d{2}-\d{2}\b")
+    for _p_chk in [ROOT / "scripts" / "v6_nw" / "11_gemstat_limited_non_euroamerican.py"] + sorted(DATA.glob("v6_gemstat_limited_*")):
+        _txt_chk = _p_chk.read_text(encoding="utf-8")
+        assert not _iso_date_re.search(_txt_chk), f"Exact ISO date literal found in {_p_chk.name}!"
+        assert "equal zero" not in _txt_chk.lower(), f"Exact-zero exclusion disclosure found in {_p_chk.name}!"
     sc_rows = gl_sm[gl_sm["n_samples"] < 3]
     for vcol in ("median_Mn_mgL", "iqr_Mn_p25", "iqr_Mn_p75", "median_Mn_zero_mgL", "exceed_EPA_Mn_005_pct", "exceed_WHO_Mn_008_pct", "median_Fe_mgL", "year_min", "year_max"):
         assert sc_rows[vcol].isna().all(), f"Unsuppressed small cell (n<3) in {vcol}!"
+    assert gl_sm[gl_sm["n_samples"] < 6][["iqr_Mn_p25", "iqr_Mn_p75"]].isna().all().all(), "Unsuppressed Mn quartile (n<6)!"
+    assert gl_sm[gl_sm["n_fe_samples"] < 6][["iqr_Fe_p25", "iqr_Fe_p75"]].isna().all().all(), "Unsuppressed Fe quartile (n<6)!"
     assert "POOLED_MOROCCO_2_RESERVOIRS" not in set(gl_sm["scope"]), "Disallowed pooled scope that enables n=1 subtraction reconstruction!"
     ma3_hc = gl_hc[gl_hc["station_or_scope"] == "MAR00003"].iloc[0]
     assert pd.isna(ma3_hc["dT_anox_med_C"]) and pd.isna(ma3_hc["anox_mn_gt005_pct"]) and pd.isna(ma3_hc["anox_fe_gt030_pct"]), "MAR00003 n<3 anoxic hydrochem not suppressed!"
@@ -268,8 +288,23 @@ def main():
     assert abs(float(pool_an["exceed_EPA_Fe_030_pct"]) - rt["n_reservoirs_2multianox_anox_fe_gt030_pct"]) < 1e-6
     assert {"context_scope", "n_unit", "ca_fraction"} <= set(gl_hc.columns)
     assert gl_hc[gl_hc["station_or_scope"] == "GFQA_v3_27stns"].iloc[0]["n_unit"] == "basins"
-    assert gl_hc[gl_hc["station_or_scope"] == "LTREB_FCR_BVR"].iloc[0]["n_unit"] == "samples"
-    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, ALL {len(mrx_sm)} summary rows of 39-basin Open-tier Mn/Fe (N={len(mrx_obs):,}, QA-clean={int(mrx_obs['qa_clean'].sum()):,}), & controlled-access GEMStat 542-station aggregate + n<3 small-cell suppression guard (2 multi-anox res., n=237, 47 anox.) verified.")
+    assert gl_hc[gl_hc["station_or_scope"] == "LTREB_FCR_BVR"].iloc[0]["n_unit"] == "basins"
+    assert {"USGS_CARB_MONTANE_6", "USGS_SOFT_ALLUV_4"} <= set(gl_hc["station_or_scope"])
+    # Open-tier 39-basin measured hydrochemistry & Virginia LTREB same-bottle phase bridge
+    mrx_hc = pd.read_csv(DATA / "v6_multiregion_redox_hydrochem.csv")
+    va_pb = pd.read_csv(DATA / "v6_redox_phase_bridge_va.csv")
+    mrx_hc_js = json.loads((DATA / "v6_multiregion_redox_hydrochem_summary.json").read_text(encoding="utf-8"))
+    assert len(mrx_hc) == 39 and int(mrx_hc["pH_med"].notna().sum()) == 39
+    eq_hc = mrx_hc[(mrx_hc["n_anox_lt1"] >= 3) & (mrx_hc["n_oxic_ge4"] >= 3)]
+    assert len(eq_hc) == 24 and int(eq_hc["pH_med"].notna().sum()) == 24 and int(eq_hc["Ca_med_mgL"].notna().sum()) == 20
+    # Independently recompute 24-basin Spearman pH & Ca vs Fe exceedance
+    from scipy.stats import spearmanr as _sr
+    _r_ph, _ = _sr(eq_hc["pH_med"], eq_hc["exceed_EPA_Fe030_anox_pct"])
+    _r_ca, _ = _sr(eq_hc.dropna(subset=["Ca_med_mgL"])["Ca_med_mgL"], eq_hc.dropna(subset=["Ca_med_mgL"])["exceed_EPA_Fe030_anox_pct"])
+    assert abs(round(float(_r_ph), 3) - mrx_hc_js["open_hydrochem"]["spearman_24eq"]["pH_med"]["exceed_EPA_Fe030_anox_pct"]["rho"]) < 1e-6
+    assert abs(round(float(_r_ca), 3) - mrx_hc_js["open_hydrochem"]["spearman_24eq"]["Ca_med_mgL"]["exceed_EPA_Fe030_anox_pct"]["rho"]) < 1e-6
+    assert len(va_pb) == 16 and abs(float(va_pb[(va_pb["scope"] == "ALL_VA_LTREB") & (va_pb["do_bin"] == "DO < 1.0 (Anoxia)")].iloc[0]["mn_ratio_med"]) - 0.990) < 1e-6
+    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, ALL {len(mrx_sm)} summary rows of 39-basin Open-tier Mn/Fe (N={len(mrx_obs):,}, QA-clean={int(mrx_obs['qa_clean'].sum()):,}), 39-basin open hydrochem (24 eq-wt pH/Ca recomputed), VA phase bridge (SMn/TMn=0.990), & controlled-access GEMStat 542-station aggregate + n<3 suppression guard (2 multi-anox res., n=237, 47 anox.; 14 unique Chilean carryover basins, beta={float(chl_pri['beta']):+.4f}) verified.")
 
     # 6. Without-replacement 1:1 matching, lake-year HW audit, Exp2 base parity, & 397-basin r_w20 factorial (P0-11/12 & Sec B/C)
     mp = pd.read_csv(DATA / "v6_matched_reservoir_vs_natural_pairs.csv")

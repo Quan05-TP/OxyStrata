@@ -666,6 +666,11 @@ def load_v6_nw_registry():
     r6["gemlim_sum"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_non_euro_summary.csv"))
     r6["gemlim_hc"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_hydrochem_summary.csv"))
     r6["gemlim_led"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_screening_ledger.csv"))
+    r6["gemlim_co"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_carryover_summary.csv"))
+    r6["gemlim_cb"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_carryover_basins.csv"))
+    r6["mredox_hc"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_hydrochem.csv"))
+    r6["mredox_hc_syn"] = json.load(open(os.path.join(DATA_DIR, "v6_multiregion_redox_hydrochem_summary.json"), encoding="utf-8"))
+    r6["va_pb"] = pd.read_csv(os.path.join(DATA_DIR, "v6_redox_phase_bridge_va.csv"))
     return r6
 
 
