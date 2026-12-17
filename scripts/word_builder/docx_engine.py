@@ -662,6 +662,10 @@ def load_v6_nw_registry():
     r6["mredox_sum"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_paired_summary.csv"))
     r6["mredox_wb"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_waterbodies.csv"))
     r6["mredox_crv"] = pd.read_csv(os.path.join(DATA_DIR, "v6_multiregion_redox_binned_curves.csv"))
+    r6["gemlim_syn"] = json.load(open(os.path.join(DATA_DIR, "v6_gemstat_limited_non_euro_summary.json"), encoding="utf-8"))
+    r6["gemlim_sum"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_non_euro_summary.csv"))
+    r6["gemlim_hc"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_hydrochem_summary.csv"))
+    r6["gemlim_led"] = pd.read_csv(os.path.join(DATA_DIR, "v6_gemstat_limited_screening_ledger.csv"))
     return r6
 
 
@@ -918,6 +922,7 @@ REF_CATALOG = {
     "munger2016": "Munger, Z. W. et al. Effectiveness of hypolimnetic oxygenation for preventing accumulation of Fe and Mn in a drinking water reservoir. *Water Research* **106**, 1–14 (2016).",
     "usgs_wqp": "US Geological Survey (USGS) & US Environmental Protection Agency (EPA). Water Quality Portal (NWIS dissolved oxygen, manganese and iron depth profiles, parameter codes 00300, 01056 and 01046). https://www.waterqualitydata.us/ (accessed 2026).",
     "unep_gfqa": "Heinle, M., Lisniak, D. & Saile, P. UNEP GEMS/Water Global Freshwater Quality Archive. *Zenodo* doi:10.5281/zenodo.18459694 (2026).",
+    "unep_gemstat2017": "United Nations Environment Programme (2017). *GEMStat database of the Global Environment Monitoring System for freshwater (GEMS/Water) Programme*. International Centre for Water Resources and Global Change, Koblenz. Accessed 17 December 2026. Available upon request from GEMS/Water Data Centre: gemstat.org.",
     "epa_smcl": "US Environmental Protection Agency (EPA). *National Secondary Drinking Water Regulations* (40 CFR Part 143) and *Secondary Drinking Water Standards: Guidance for Nuisance Chemicals* (US EPA).",
     "who2022": "World Health Organization (WHO). *Guidelines for Drinking-Water Quality*, 4th edn incorporating 1st and 2nd addenda (WHO, 2022).",
     "messager2016": "Messager, M. L. et al. Estimating the volume and age of water stored in global lakes using a geo-statistical approach. *Nature Communications* **7**, 13603 (2016).",

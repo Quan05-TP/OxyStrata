@@ -223,7 +223,53 @@ def main():
         if len(fe_s):
             assert abs(float(row_s["exceed_EPA_SFe_030_pct"]) - round(100.0 * float((fe_s > 0.30).mean()), 1)) < 1e-6
     assert len(mrx_cv) == 32
-    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, & independently recomputed ALL {len(mrx_sm)} summary rows of 39-basin/20-reservoir Mn/Fe (N={len(mrx_obs):,}, QA-clean={int(mrx_obs['qa_clean'].sum()):,}) verified.")
+    # 5. Controlled-access UNEP GEMStat (2017) non-Euro-American aggregate audit + anti-redistribution guard
+    gl_txt = (DATA / "v6_gemstat_limited_non_euro_summary.json").read_text(encoding="utf-8")
+    assert "NaN" not in gl_txt, "Non-RFC-8259 NaN found in v6_gemstat_limited_non_euro_summary.json!"
+    gl_js = json.loads(gl_txt)
+    gl_led = pd.read_csv(DATA / "v6_gemstat_limited_screening_ledger.csv")
+    gl_sm = pd.read_csv(DATA / "v6_gemstat_limited_non_euro_summary.csv")
+    gl_hc = pd.read_csv(DATA / "v6_gemstat_limited_hydrochem_summary.csv")
+    forbidden_gl = {"date", "sample date", "sample time", "datetime", "sample_date"}
+    for nm_csv, df_csv in [("ledger", gl_led), ("summary", gl_sm), ("hydrochem", gl_hc)]:
+        assert not ({c.strip().lower() for c in df_csv.columns} & forbidden_gl), f"Forbidden date/time col in GEMStat Limited {nm_csv}!"
+    # Small-cell suppression guard (n < 3 -> ALL value fields strictly NaN/null) + zero literal outlier disclosures in script
+    gl_script_txt = (ROOT / "scripts" / "v6_nw" / "11_gemstat_limited_non_euroamerican.py").read_text(encoding="utf-8")
+    for tok_bad in ("1998-06-11", "65.0", "6.8 mg/L", "0.140", "0.210"):
+        assert tok_bad not in gl_script_txt, f"Identifiable single-observation token '{tok_bad}' found in script 11!"
+    sc_rows = gl_sm[gl_sm["n_samples"] < 3]
+    for vcol in ("median_Mn_mgL", "iqr_Mn_p25", "iqr_Mn_p75", "median_Mn_zero_mgL", "exceed_EPA_Mn_005_pct", "exceed_WHO_Mn_008_pct", "median_Fe_mgL", "year_min", "year_max"):
+        assert sc_rows[vcol].isna().all(), f"Unsuppressed small cell (n<3) in {vcol}!"
+    assert "POOLED_MOROCCO_2_RESERVOIRS" not in set(gl_sm["scope"]), "Disallowed pooled scope that enables n=1 subtraction reconstruction!"
+    ma3_hc = gl_hc[gl_hc["station_or_scope"] == "MAR00003"].iloc[0]
+    assert pd.isna(ma3_hc["dT_anox_med_C"]) and pd.isna(ma3_hc["anox_mn_gt005_pct"]) and pd.isna(ma3_hc["anox_fe_gt030_pct"]), "MAR00003 n<3 anoxic hydrochem not suppressed!"
+    open_sids = set(mrx_obs["station_id"].astype(str))
+    gl_sids = {tok for s in gl_led[gl_led["station_id"] != "ALL_542"]["station_id"].astype(str) for tok in s.split(";")}
+    assert not (open_sids & gl_sids), f"Overlap between Open-tier and GEMStat Limited stations: {open_sids & gl_sids}"
+    top_l = gl_led[gl_led["station_id"] == "ALL_542"].iloc[0]
+    sub_l = gl_led[gl_led["station_id"] != "ALL_542"]
+    for col_s in ("n_raw_metal_ge5m", "n_paired_ge5m_raw", "n_paired_ge5m_retained", "n_anox_lt1_retained"):
+        assert int(top_l[col_s]) == int(sub_l[col_s].sum()), f"GEMStat screening ledger sum mismatch on {col_s}"
+    assert gl_js["archive_screening"]["n_anox_Mn_dis_ge5m_paired"] == 0 and gl_js["archive_screening"]["n_anox_Mn_dis_alldepth_paired"] == 0
+    rt = gl_js["retained_total_tier"]
+    assert rt["n_reservoirs_multi_anoxic"] == 2 and rt["n_reservoirs_2multianox_paired_qa_clean"] == 237 and rt["n_reservoirs_2multianox_anox_lt1"] == 47
+    assert rt["n_reservoirs_all3_paired_qa_clean"] == 294
+    assert rt["ARG00008_San_Roque_Dam"]["n_total"] + rt["MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam"]["n_total"] == 237
+    assert rt["ARG00008_San_Roque_Dam"]["n_anox"] + rt["MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam"]["n_anox"] == 47
+    assert rt["MAR00003_Al_Massira_Dam"]["anox_Mn_med"] is None and rt["MAR00003_Al_Massira_Dam"]["anox_Fe_med"] is None
+    main_4bins = {"DO >= 4.0", "2.0 <= DO < 4.0", "1.0 <= DO < 2.0", "DO < 1.0 (Anoxia)"}
+    for sc_k, exp_n in [("ARG00008_San_Roque_Dam", 140), ("MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam", 97), ("MAR00003_Al_Massira_Dam", 57)]:
+        sub4 = gl_sm[(gl_sm["scope"] == sc_k) & (gl_sm["do_bin"].isin(main_4bins))]
+        assert int(sub4["n_samples"].sum()) == exp_n, f"4-bin sum mismatch for {sc_k}"
+    pool_an = gl_sm[(gl_sm["scope"] == "POOLED_SA_AFRICA_2_MULTIANOX_RESERVOIRS") & (gl_sm["do_bin"] == "DO < 1.0 (Anoxia)")].iloc[0]
+    assert int(pool_an["n_samples"]) == rt["n_reservoirs_2multianox_anox_lt1"] == 47
+    assert abs(float(pool_an["exceed_EPA_Mn_005_pct"]) - rt["n_reservoirs_2multianox_anox_mn_gt005_pct"]) < 1e-6
+    assert abs(float(pool_an["exceed_WHO_Mn_008_pct"]) - rt["n_reservoirs_2multianox_anox_mn_gt008_pct"]) < 1e-6
+    assert abs(float(pool_an["exceed_EPA_Fe_030_pct"]) - rt["n_reservoirs_2multianox_anox_fe_gt030_pct"]) < 1e-6
+    assert {"context_scope", "n_unit", "ca_fraction"} <= set(gl_hc.columns)
+    assert gl_hc[gl_hc["station_or_scope"] == "GFQA_v3_27stns"].iloc[0]["n_unit"] == "basins"
+    assert gl_hc[gl_hc["station_or_scope"] == "LTREB_FCR_BVR"].iloc[0]["n_unit"] == "samples"
+    print(f"  [PASS 5] 15 CTDs (0/15 fit >= {d_ctd_fit:.2f} km, 13/15 empirical crosswalk), common-support 4-model benchmark (N={len(unm_c4)}, rw02+rw00), Biwa zmax, ALL {len(mrx_sm)} summary rows of 39-basin Open-tier Mn/Fe (N={len(mrx_obs):,}, QA-clean={int(mrx_obs['qa_clean'].sum()):,}), & controlled-access GEMStat 542-station aggregate + n<3 small-cell suppression guard (2 multi-anox res., n=237, 47 anox.) verified.")
 
     # 6. Without-replacement 1:1 matching, lake-year HW audit, Exp2 base parity, & 397-basin r_w20 factorial (P0-11/12 & Sec B/C)
     mp = pd.read_csv(DATA / "v6_matched_reservoir_vs_natural_pairs.csv")
@@ -276,6 +322,7 @@ def main():
         (OUT_ED, "ED_Fig7_Repaired_Probe_139Lakes_Audit.png"),
         (OUT_ED, "ED_Fig8_PhasePlane_Convergence_Closure_Audit.png"),
         (OUT_ED, "ED_Fig9_Reset_Flux_SnowLapse_Browning.png"),
+        (OUT_ED, "ED_Fig10_NonEuroAmerican_GEMStat_Redox.png"),
     ]
     min_pt_all = 999.0
     for folder, fn in expected_figs:
@@ -294,7 +341,7 @@ def main():
         true_pt = float(rec["min_mpl_pt"]) * (6.55 / float(rec["actual_export_w_in"]))
         assert true_pt >= 5.80 - 1e-4, f"Typography floor FAILED for {fn}: {true_pt:.3f} pt < 5.80 pt"
         min_pt_all = min(min_pt_all, true_pt)
-    print(f"  [PASS 8] ALL 15 publication PNGs verified at native 180.0 mm x <=225 mm (min printed font = {min_pt_all:.2f} pt >= 5.80 pt at Word width, >= 6.30 pt at 180 mm).")
+    print(f"  [PASS 8] ALL 16 publication PNGs verified at native 180.0 mm x <=225 mm (min printed font = {min_pt_all:.2f} pt >= 5.80 pt at Word width, >= 6.30 pt at 180 mm).")
 
     # 9. Master synthesis JSON
     syn = json.loads((DATA / "v6_nw_master_synthesis.json").read_text(encoding="utf-8"))

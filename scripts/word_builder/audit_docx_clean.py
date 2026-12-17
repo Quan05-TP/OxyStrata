@@ -234,10 +234,10 @@ def main():
     zh = audit_docx(zh_path, "zh")
     print("[EN AUDIT]", en)
     print("[ZH AUDIT]", zh)
-    assert en["images"] == 15 and zh["images"] == 15, f"Expected 15 embedded images, got EN={en['images']}, ZH={zh['images']}"
-    assert en["alt_texts"] == 15 and zh["alt_texts"] == 15, f"Expected 15 alt-texts, got EN={en['alt_texts']}, ZH={zh['alt_texts']}"
+    assert en["images"] == 16 and zh["images"] == 16, f"Expected 16 embedded images, got EN={en['images']}, ZH={zh['images']}"
+    assert en["alt_texts"] == 16 and zh["alt_texts"] == 16, f"Expected 16 alt-texts, got EN={en['alt_texts']}, ZH={zh['alt_texts']}"
     assert en["tables"] == zh["tables"], f"Table count mismatch: EN={en['tables']} vs ZH={zh['tables']}"
-    print(f"[PASS] Both bilingual Word manuscripts passed ALL zero-jargon, zero-Consolas, {en['refs_cited']}/{en['refs_total']}-citation, zero-comment, zero-revision, zero-markup, 15-image, alt-text, and structural parity checks!")
+    print(f"[PASS] Both bilingual Word manuscripts passed ALL zero-jargon, zero-Consolas, {en['refs_cited']}/{en['refs_total']}-citation, zero-comment, zero-revision, zero-markup, 16-image, alt-text, and structural parity checks!")
 
 
 if __name__ == "__main__":

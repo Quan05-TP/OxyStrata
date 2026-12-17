@@ -4,13 +4,13 @@
 Scope note:
     `reproduce.py` verifies SHA-256 cryptographic checksums (data + Python code), runs all
     strict read-only scientific & anti-leakage audits (`09_verify_v6_complete.py`, etc.),
-    and regenerates the 15-figure publication suite directly from tracked tables in `data/`.
+    and regenerates the 16-figure publication suite directly from tracked tables in `data/`.
     Full raw-data curation and multi-GPU / Simstrat / GLM simulation reruns live in
     `scripts/v6_nw/01_*.py` through `scripts/v6_nw/08_*.py`.
 
 Usage
 -----
-Full verification & 15-figure publication suite reproduction (Python only; no R needed):
+Full verification & 16-figure publication suite reproduction (Python only; no R needed):
     python reproduce.py
 
 Strict SHA-256 manifest verification + live GeoGate-Oxy 6/6 conservation & parity unit tests:
@@ -90,10 +90,10 @@ def run_step(cmd: list[str], label: str, env: dict[str, str] | None = None) -> N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reproduce OxyStrata audited statistics and 15-figure publication suite.")
+    parser = argparse.ArgumentParser(description="Reproduce OxyStrata audited statistics and 16-figure publication suite.")
     parser.add_argument("--strict", action="store_true", help="Require SHA256SUMS.txt manifest verification.")
     parser.add_argument("--unit-tests", action="store_true", help="Run live GeoGate-Oxy 6/6 conservation & parity unit tests.")
-    parser.add_argument("--skip-figures", action="store_true", help="Skip 15-figure Python publication suite rendering (pure read-only verification).")
+    parser.add_argument("--skip-figures", action="store_true", help="Skip 16-figure Python publication suite rendering (pure read-only verification).")
     parser.add_argument("--export-tex", action="store_true", help="Export manuscript LaTeX value macros (tex/ng85_values.tex) when tex/ exists.")
     parser.add_argument("--legacy-r", action="store_true", help="Also regenerate legacy 4-figure R summary (fig1_v12..fig4_v12).")
     args = parser.parse_args()
@@ -135,6 +135,7 @@ def main() -> None:
             "plot_ed_fig1.py", "plot_ed_fig2.py", "plot_ed_fig3.py",
             "plot_ed_fig4.py", "plot_ed_fig5.py", "plot_ed_fig6.py",
             "plot_ed_fig7.py", "plot_ed_fig8.py", "plot_ed_fig9.py",
+            "plot_ed_fig10.py",
         ]
         for sc in fig_scripts:
             run_step([py, str(fig_dir / sc)], f"Render {sc}")

@@ -120,6 +120,18 @@ def main():
     mr_yr_min = str(MRX["date_min"])[:4]
     mr_yr_max = str(MRX["date_max"])[:4]
 
+    # Controlled-access UNEP GEMStat (2017) non-Euro-American screening & separate total-metal tier
+    GLM_S = R6["gemlim_syn"]
+    gl_scr = GLM_S["archive_screening"]
+    gl_tot = GLM_S["retained_total_tier"]
+    gl_jpn_d = GLM_S["retained_dissolved_tier"]["JPN00016_Lake_Mashu"]
+    gl_jpn_t = gl_tot["JPN00016_Lake_Mashu_total"]
+    gl_ar = gl_tot["ARG00008_San_Roque_Dam"]
+    gl_ma2 = gl_tot["MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam"]
+    gl_ma3 = gl_tot["MAR00003_Al_Massira_Dam"]
+    gl_sens = GLM_S["sensitivities"]
+    gl_hc = R6["gemlim_hc"].set_index("station_or_scope")
+
     # Deduplicated multi-network empirical archive
     df_co = pd.read_csv(os.path.join(ROOT, "data", "v6_global_spring_to_summer_carryover_panel.csv"))
     df_emp_sum = pd.read_csv(os.path.join(ROOT, "data", "v6_global_dedup_empirical_summer_panel.csv")).drop_duplicates("canonical_id")
@@ -286,8 +298,9 @@ def main():
         f"constrained. Integrating records from {n_emp_sum} lakes ({n_emp_ly:,} summer lake-years, "
         f"mostly North America and Europe), four-continent validation ({M['ctd_15sites_summary']['n_sites']} "
         f"sites), {MRX['n_total_samples']:,} hypolimnetic dissolved manganese and iron samples across "
-        f"{MRX['n_waterbodies']} waterbodies ({MRX['n_reservoirs']} reservoirs), and multi-model simulations "
-        f"across {C['n_total']} basins with constrained water clarity, we separate winter–spring ventilation "
+        f"{MRX['n_waterbodies']} waterbodies ({MRX['n_reservoirs']} reservoirs; plus controlled-access "
+        f"non-Euro-American records), and multi-model simulations across {C['n_total']} basins, we separate winter–spring "
+        f"ventilation "
         f"forcing from acute summer heatwaves. Milder winters deplete deep oxygen in warm-monomictic basins "
         f"whereas earlier ice-off ventilates cold seasonal-ice basins in models and temperate records; strong "
         f"summer thermoclines insulate oxygenated bottom waters from 5-day heatwaves. Resetting deep oxygen "
@@ -644,56 +657,56 @@ def main():
     )
     add_body_para(
         doc,
-        f"To link hypolimnetic anoxia to source-water metal exposure across contrasting settings, we harmonized "
-        f"{MRX['n_total_samples']:,} unique (station, date, rounded-1 m depth) pure-dissolved hypolimnetic (raw depth "
-        f"≥ 5.0 m) observations ({MRX['n_fe_samples']:,} paired with Fe; {MRX['n_waterbody_days']:,} waterbody-days / "
-        f"{MRX['n_station_days']:,} station-days, {mr_yr_min}–{mr_yr_max}) across {MRX['n_waterbodies']} waterbodies "
-        f"({MRX['n_reservoirs']} reservoirs, {MRX['n_reservoirs_with_anoxia']} with anoxic records; {MRX['n_lakes']} "
-        f"deep lakes) in {MRX['n_provinces']} North American and European provinces (**Fig. 4c** and **Supplementary "
-        f"Table 4**), combining Virginia LTREB EDI{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')} "
-        f"(2 reservoirs, *n* = {MRX['archives']['Virginia_LTREB_EDI']['n_samples']}), non-Virginia USGS/EPA WQP "
-        f"NWIS{rm.cite('usgs_wqp')} (9 reservoirs, 1 lake; *n* = {MRX['archives']['USGS_WQP_NWIS']['n_samples']}) and "
-        f"UNEP GEMS/Water GFQA Europe{rm.cite('unep_gfqa')} (9 reservoirs, 18 lakes across Italy, Austria and Cyprus, "
-        f"where five Cyprus reservoirs provide {MRX['cyprus_oxic_only_samples']} oxic-only censored records; *n* = "
-        f"{MRX['archives']['UNEP_GEMStat_GFQA_v3']['n_samples']}). Across reservoirs (*n* = {n_mr_res_tot:,}; anoxic "
-        f"DO < 1 mg L^-1^: *n* = {int(mr_res_an['n_samples'])} across {MRX['n_reservoirs_with_anoxia']}/"
-        f"{MRX['n_reservoirs']} reservoirs), median dissolved Mn climbs {mr_res_fold:.0f}-fold from oxic "
-        f"({mr_res_ox['median_SMn_mgL']:.3f} mg L^-1^, {mr_res_ox['exceed_EPA_SMn_005_pct']:.1f}% > 0.05) to anoxic "
-        f"waters ({mr_res_an['median_SMn_mgL']:.3f} mg L^-1^; {mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% above the US "
-        f"EPA Secondary MCL of 0.05 mg L^-1^{rm.cite('epa_smcl')} and {mr_res_an['exceed_WHO_SMn_008_pct']:.1f}% above "
-        f"the WHO 2022 provisional total-Mn guideline of 0.08 mg L^-1^{rm.cite('who2022')}), while dissolved Fe rises "
-        f"from {mr_res_ox['median_SFe_mgL']:.3f} ({mr_res_ox['exceed_EPA_SFe_030_pct']:.1f}% > 0.30) to "
-        f"{mr_res_an['median_SFe_mgL']:.3f} mg L^-1^ ({mr_res_an['exceed_EPA_SFe_030_pct']:.1f}%). Equal-weighting the "
-        f"{MRX['equal_weighted_n_wb']} basins ({MRX['equal_weighted_n_res']} reservoirs, "
-        f"{MRX['equal_weighted_n_wb']-MRX['equal_weighted_n_res']} lakes) with ≥ 3 oxic and ≥ 3 anoxic observations "
-        f"confirms a {MRX['equal_weighted_fold_med_of_ratios']:.0f}-fold median of within-basin fold-enrichment ratios "
-        f"(basin-median Mn {MRX['equal_weighted_oxic_SMn_med']:.3f} to {MRX['equal_weighted_anox_SMn_med']:.3f} "
-        f"mg L^-1^, inter-basin IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}), "
-        f"with {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} "
-        f"({100.0*MRX['equal_weighted_wb_gt_who008']/MRX['equal_weighted_n_wb']:.1f}%) exceeding both EPA and WHO "
-        f"benchmarks. Stratifying by regional hydrogeochemical setting (**Fig. 4c**) shows strong Mn and Fe surges "
-        f"across {MRX['n_silic_basins']} soft-water US siliciclastic/crystalline/alluvial reservoirs (*n* = "
-        f"{n_mr_sil_tot:,}; anoxic *n* = {int(mr_sil_an['n_samples'])}, {MRX['va_share_of_silic_anox_pct']:.1f}% from "
-        f"Virginia: pooled Mn {mr_sil_an['median_SMn_mgL']:.3f} mg L^-1^, {mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}% > "
-        f"0.05; Fe {mr_sil_an['median_SFe_mgL']:.3f}, {mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30; equal-weighted "
-        f"{MRX['equal_weighted_silic_n']}-basin median Mn {MRX['guild_silic_eq_mn_anox']:.3f} [IQR "
-        f"{MRX['guild_silic_eq_mn_iqr'][0]:.3f}–{MRX['guild_silic_eq_mn_iqr'][1]:.3f}] and Fe "
-        f"{MRX['guild_silic_eq_fe_anox']:.3f} [0.299–2.738]), whereas across {MRX['n_carb_basins']} carbonate, Alpine "
-        f"and calcareous glacial basins ({MRX['n_carb_anox_basins']} with anoxia, *n* = {int(mr_crb_an['n_samples'])}, "
-        f"including Ca–HCO~3~ glacial Williams Lake, MN), dissolved Fe remains low ({mr_crb_an['median_SFe_mgL']:.3f} "
-        f"mg L^-1^, {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30; equal-weighted {MRX['equal_weighted_carb_n']}-basin "
-        f"median {MRX['guild_carb_eq_fe_anox']:.3f} [IQR {MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}]) "
-        f"yet dissolved Mn still rises roughly {mr_crb_fold:.0f}-fold to {mr_crb_an['median_SMn_mgL']:.3f} mg L^-1^ "
-        f"({mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05, {mr_crb_an['exceed_WHO_SMn_008_pct']:.1f}% > 0.08; "
-        f"equal-weighted {MRX['guild_carb_eq_mn_anox']:.3f} [0.115–0.341]; {mr_crb_05['mn_ex005']:.1f}% > 0.05 at "
-        f"DO < 0.5 mg L^-1^). Anoxic Mn exceedance exceeds 74% independently in every archive (Virginia EDI "
-        f"{mr_va_an['exceed_EPA_SMn_005_pct']:.1f}%, non-Virginia USGS {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}%, "
-        f"European GFQA {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}%), remains invariant under exact zero-before-averaging "
-        f"censoring ({MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% all, "
-        f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% reservoirs) and holds across three-archive "
-        f"QA-filtered records (*n* = {MRX['n_qa_clean_samples']:,}: {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}% Mn > 0.05, "
-        f"{mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}% Fe > 0.30). Because these profiles sample untreated water rather "
-        f"than finished tap water, they quantify raw-water redox exposure rather than regulatory compliance.",
+        f"To link hypolimnetic anoxia to source-water metal exposure, we harmonized {MRX['n_total_samples']:,} unique "
+        f"station–date–depth (raw depth ≥ 5.0 m) pure-dissolved observations ({MRX['n_fe_samples']:,} with Fe; "
+        f"{MRX['n_waterbody_days']:,} waterbody-days, {mr_yr_min}–{mr_yr_max}) across {MRX['n_waterbodies']} "
+        f"waterbodies ({MRX['n_reservoirs']} reservoirs, {MRX['n_reservoirs_with_anoxia']} anoxic; {MRX['n_lakes']} "
+        f"lakes) in {MRX['n_provinces']} North American and European provinces (**Fig. 4c** and **Supplementary "
+        f"Table 4**), combining Virginia LTREB{rm.cite('carey_edi_ysi','schreiber_edi_metals','munger2016')} "
+        f"(*n* = {MRX['archives']['Virginia_LTREB_EDI']['n_samples']}), non-Virginia USGS NWIS{rm.cite('usgs_wqp')} "
+        f"(*n* = {MRX['archives']['USGS_WQP_NWIS']['n_samples']}) and UNEP GEMS/Water GFQA Europe"
+        f"{rm.cite('unep_gfqa')} (*n* = {MRX['archives']['UNEP_GEMStat_GFQA_v3']['n_samples']}; five Cyprus reservoirs "
+        f"oxic-only). Across reservoirs (anoxic DO < 1 mg L^-1^: *n* = {int(mr_res_an['n_samples'])} in "
+        f"{MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} reservoirs), median dissolved Mn rises "
+        f"{mr_res_fold:.0f}-fold ({mr_res_ox['median_SMn_mgL']:.3f} to {mr_res_an['median_SMn_mgL']:.3f} mg L^-1^; "
+        f"{mr_res_an['exceed_EPA_SMn_005_pct']:.1f}% above the US EPA Secondary MCL of 0.05 mg L^-1^{rm.cite('epa_smcl')} "
+        f"and {mr_res_an['exceed_WHO_SMn_008_pct']:.1f}% above the WHO 2022 provisional total-Mn guideline of "
+        f"0.08 mg L^-1^{rm.cite('who2022')}), while dissolved Fe climbs from {mr_res_ox['median_SFe_mgL']:.3f} to "
+        f"{mr_res_an['median_SFe_mgL']:.3f} mg L^-1^ ({mr_res_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30). "
+        f"Equal-weighting the {MRX['equal_weighted_n_wb']} basins with ≥ 3 oxic and ≥ 3 anoxic observations yields a "
+        f"{MRX['equal_weighted_fold_med_of_ratios']:.1f}-fold median within-basin enrichment "
+        f"({MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} exceeding both benchmarks; basin-median "
+        f"IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f} mg L^-1^). "
+        f"Both Mn ({mr_sil_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05; median {mr_sil_an['median_SMn_mgL']:.3f}) and Fe "
+        f"({mr_sil_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30; {mr_sil_an['median_SFe_mgL']:.3f}) surge across "
+        f"{MRX['n_silic_basins']} soft-water US reservoirs ({MRX['va_share_of_silic_anox_pct']:.1f}% anoxic rows from "
+        f"Virginia), whereas {MRX['n_carb_basins']} carbonate, Alpine and calcareous basins "
+        f"({MRX['n_carb_anox_basins']} anoxic, including Williams Lake, MN) retain low anoxic Fe "
+        f"({mr_crb_an['median_SFe_mgL']:.3f} mg L^-1^, {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30) yet still "
+        f"exhibit roughly {mr_crb_fold:.0f}-fold Mn surges ({mr_crb_an['median_SMn_mgL']:.3f} mg L^-1^; "
+        f"{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05). Anoxic Mn exceedance exceeds 74% in every archive "
+        f"({mr_va_an['exceed_EPA_SMn_005_pct']:.1f}%, {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}%, "
+        f"{mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}%) and holds under zero-before-averaging censoring "
+        f"({MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% reservoirs) and three-archive QA filtering "
+        f"(*n* = {MRX['n_qa_clean_samples']:,}: {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}% Mn). Separately, screening a "
+        f"controlled-access UNEP GEMStat export{rm.cite('unep_gemstat2017')} ({gl_scr['n_stations_total']} "
+        f"non-Euro-American stations, {gl_scr['n_countries']} countries) finds zero anoxic dissolved Mn records (only "
+        f"oxic Lake Mashu, Japan, *n* = {gl_jpn_d['n_total']}), whereas a strictly separate, Mn-conditioned unfiltered "
+        f"total-metal tier across two multi-anoxic Argentine and Moroccan drinking-water reservoirs "
+        f"(*n* = {gl_tot['n_reservoirs_2multianox_paired_qa_clean']}; {gl_tot['n_reservoirs_2multianox_anox_lt1']} "
+        f"anoxic, {gl_tot['mar00002_share_of_pooled_anox_pct']:.0f}% from Morocco: pooled "
+        f"{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}% Mn > 0.05, equal-weighted "
+        f"{gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%) shows consistent Mn mobilization and contrasting Fe "
+        f"behaviour (**Extended Data Fig. 10**; a third Moroccan reservoir, Al Massira, has *n* = {gl_ma3['n_total']} "
+        f"with *n* < 3 anoxic records suppressed): San Roque Dam elevates Mn {gl_ar['anox_Mn_fold']:.1f}-fold "
+        f"({gl_ar['oxic_Mn_med']:.3f} to {gl_ar['anox_Mn_med']:.3f} mg L^-1^; exploratory date-mean *P* = "
+        f"{gl_ar['day_mwu_two_sided_Mn_p']:.3f}, year-block 95% CI +{gl_ar['year_block_boot95_Mn_diff_mgL'][0]:.2f} to "
+        f"+{gl_ar['year_block_boot95_Mn_diff_mgL'][1]:.2f}) and Fe {gl_ar['anox_Fe_fold']:.1f}-fold "
+        f"({gl_ar['oxic_Fe_med']:.2f} to {gl_ar['anox_Fe_med']:.3f}), whereas Sidi Mohamed Ben Abdellah Dam elevates "
+        f"Mn {gl_ma2['anox_Mn_fold']:.1f}-fold ({gl_ma2['oxic_Mn_med']:.3f} to {gl_ma2['anox_Mn_med']:.3f} mg L^-1^; "
+        f"year-block CI +{gl_ma2['year_block_boot95_Mn_diff_mgL'][0]:.2f} to "
+        f"+{gl_ma2['year_block_boot95_Mn_diff_mgL'][1]:.2f}) while keeping Fe low ({gl_ma2['anox_Fe_med']:.3f}, "
+        f"{gl_ma2['anox_Fe_gt030_pct']:.1f}% > 0.30). All profiles sample untreated raw water.",
         lang="en",
     )
     add_body_para(
@@ -742,7 +755,8 @@ def main():
         f"and hypoxia (1–2 mg L^-1^); the callout reports equal-weighted {MRX['equal_weighted_n_wb']}-basin enrichment "
         f"({MRX['equal_weighted_silic_n']} vs. {MRX['equal_weighted_carb_n']}) and anoxic exceedances across the "
         f"{MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} reservoirs with anoxic samples (*n* = "
-        f"{int(mr_res_an['n_samples'])}). "
+        f"{int(mr_res_an['n_samples'])}); separate controlled-access non-Euro-American screening and unfiltered "
+        f"total-metal validation appear in **Extended Data Fig. 10**. "
         f"**d**, Conditional hindcast DO profile RMSE comparing constant annual *k*~d~, day-weighted observed seasonal "
         f"*k*~d~(*t*) and two-layer depth-adaptive *k*~d~(*z*) across seven PAR-instrumented sites (PAR cast counts: BVR "
         f"58, FCR 93, CCR 10, Rotoiti 141, Taupo 43, Okareka 51, Rotoma 49; N/A marks sites lacking deep PAR pairs).",
@@ -1027,9 +1041,10 @@ def main():
         f"({mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}% > 0.30 mg L^-1^; equal-weighted IQR "
         f"{MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}) yet still experience frequent "
         f"dissolved Mn surges ({mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05 mg L^-1^; equal-weighted IQR "
-        f"{MRX['guild_carb_eq_mn_iqr'][0]:.3f}–{MRX['guild_carb_eq_mn_iqr'][1]:.3f})—an empirical contrast consistent "
-        f"with, though not directly tested here via pH–alkalinity mineral-saturation modelling for, carbonate and "
-        f"sulfide immobilization of Fe. Operational forecasting will still require local intake hydraulics, withdrawal "
+        f"{MRX['guild_carb_eq_mn_iqr'][0]:.3f}–{MRX['guild_carb_eq_mn_iqr'][1]:.3f})—broadly aligned with contextual "
+        f"all-year pH, alkalinity and sulfate contrasts (not matched to individual anoxic metal samples, and without "
+        f"equilibrium mineral-saturation speciation modelling). Operational forecasting still requires local intake "
+        f"hydraulics, withdrawal "
         f"elevations and treatment-plant verification; even so, recognizing incomplete winter overturn in early spring "
         f"can inform hypolimnetic oxygenation or oxidant dosing.",
         lang="en",
@@ -1062,10 +1077,12 @@ def main():
         f"Hemisphere basins, and 1D physics leaves substantial thermal errors in shallow, rapidly flushed reservoirs "
         f"(Beaverdam and Carvins Cove) where inflow and withdrawal hydraulics matter. Observationally, multi-decadal "
         f"bottom-DO records ({pct_emp_naeu:.1f}% of {n_emp_sum} lakes) and harmonized depth-resolved dissolved Mn/Fe "
-        f"series ({MRX['n_waterbodies']} waterbodies across {MRX['n_provinces']} provinces) remain concentrated in "
-        f"North America and Europe because depth-resolved metal series across Oceania, Asia, South America and Africa "
-        f"are largely restricted to limited-license archives. Expanding concurrent winter-overturn and depth-resolved "
-        f"redox monitoring across subtropical, arid and Global South reservoirs is therefore a priority.",
+        f"series ({MRX['n_waterbodies']} waterbodies) remain concentrated in North America and Europe: auditing all "
+        f"{gl_scr['n_stations_total']} controlled-access GEMStat non-Euro-American stations ({gl_scr['n_countries']} "
+        f"countries) yields zero anoxic dissolved Mn/Fe profiles within non-restricted GEMStat exports, highlighting "
+        f"limited depth-resolved and filtered archive coverage beyond North America and Europe (though not "
+        f"establishing absence of unsubmitted or restricted monitoring). Expanding concurrent winter-overturn and "
+        f"filtered redox monitoring across Global South reservoirs remains essential.",
         lang="en",
     )
 
@@ -1201,7 +1218,28 @@ def main():
         f"siliciclastic/crystalline/alluvial reservoirs vs. {MRX['n_carb_basins']} carbonate/Alpine/calcareous glacial "
         f"basins, including Ca–HCO~3~ glacial Williams Lake, MN) against US EPA Secondary MCL aesthetic benchmarks "
         f"(0.05 mg L^-1^ Mn; 0.30 mg L^-1^ Fe){rm.cite('epa_smcl')} and the WHO 2022 provisional health-based total-Mn "
-        f"guideline value (0.08 mg L^-1^){rm.cite('who2022')}.",
+        f"guideline value (0.08 mg L^-1^){rm.cite('who2022')}. To test transferability beyond North America and Europe "
+        f"without altering the public zero-download dissolved cohort, we separately audited a controlled-access UNEP "
+        f"GEMStat custom export{rm.cite('unep_gemstat2017')} ({gl_scr['n_stations_total']} lake and reservoir stations "
+        f"across {gl_scr['n_countries']} countries; zero station overlap with the 39-basin open cohort; "
+        f"provider-designated restricted-tier records are not exported by GEMStat). Applying the identical raw depth "
+        f"≥ 5.0 m, unique (station, date, rounded-1 m depth), QA-flag and censoring rules plus non-integrated sampling "
+        f"and physical DO ≤ 25 mg L^-1^ checks (rejecting mis-coded percent-saturation values) yielded zero anoxic "
+        f"0.45 µm dissolved Mn records across the entire archive (retaining only oxic Lake Mashu, Japan, *n* = "
+        f"{gl_jpn_d['n_total']}; excluding Mount Bold Reservoir, Australia, as a 5 m integrated sample and Jatiluhur "
+        f"Reservoir, Indonesia, owing to a suspected, provider-unconfirmed stage-elevation datum anomaly). "
+        f"Strictly unmixed, Mn-conditioned unfiltered acid-digested total-metal series (Mn-Tot and Fe-Tot) were "
+        f"evaluated separately across three Argentine and Moroccan drinking-water reservoirs (*n* = "
+        f"{gl_tot['n_reservoirs_all3_paired_qa_clean']} QA-clean of {gl_tot['n_reservoirs_all3_paired_raw']} paired "
+        f"records: two multi-anoxic reservoirs totalling *n* = {gl_tot['n_reservoirs_2multianox_paired_qa_clean']}, "
+        f"{gl_tot['n_reservoirs_2multianox_anox_lt1']} anoxic, plus Al Massira Dam, *n* = {gl_ma3['n_total']}, whose "
+        f"single anoxic record is suppressed under a strict *n* < 3 small-cell rule to comply with Clause 1). "
+        f"Fe-independent Fe-Tot–DO and O~2~-saturation screening were audited separately (**Supplementary Note 3**); "
+        f"Chilean lakes with Suspect zero DO or conservatively excluded co-reported percent-saturation rows and "
+        f"unpaired Jordan/Australia profiles were omitted. Exploratory within-reservoir tests report sampling-date-"
+        f"averaged associations and 2,000-draw year-block bootstrap 95% CIs (rather than independent basin replication), "
+        f"alongside QA- and censor-filtered contextual all-year hypolimnetic pH, alkalinity (me L^-1^ × 50.04 to mg "
+        f"CaCO~3~ L^-1^), dissolved Ca and sulfate, and open-tier European GFQA and Virginia LTREB baselines.",
         lang="en",
     )
 
@@ -1266,13 +1304,19 @@ def main():
         f"{rm.cite('schreiber_edi_metals')}, package edi.455.7, doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004), "
         f"USGS/EPA Water Quality Portal{rm.cite('usgs_wqp')} (https://www.waterqualitydata.us/, NWIS parameter codes "
         f"00300, 01056 and 01046), UNEP GEMS/Water Global Freshwater Quality Archive v3{rm.cite('unep_gfqa')} "
-        f"(Zenodo, doi:10.5281/zenodo.18459694), "
+        f"(Zenodo, doi:10.5281/zenodo.18459694), controlled-access UNEP GEMStat database records"
+        f"{rm.cite('unep_gemstat2017')} (accessed 17 December 2026; available upon request from the GEMS/Water Data "
+        f"Centre at https://gemstat.org subject to a signed Declaration of the Data User), "
         f"NTL-LTER, Finland SYKE Hertta/Vesla{rm.cite('syke_vesla')} (https://rajapinnat.ymparisto.fi/api/vesla/2.0/), "
         f"Swiss Eawag/Datalakes, New Zealand LERNZdb{rm.cite('lernzdb')} (DOIs 10.15466/LERNZdb-54 to 10.15466/LERNZdb-1030), "
         f"Lake Biwa LTER, HydroLAKES v1.0, GRanD v1.3, USGS Landsat Collection 2 Level-2, NASA POWER "
         f"MERRA-2/CERES and ISIMIP3a/3b{rm.cite('lange2022')} (doi:10.48364/isimip.982724.1). All harmonized observational "
         f"panels, optical retrievals, 15-site validation tables, multi-engine 397-basin simulation summaries, focal "
-        f"profiles and figure source data are archived with SHA-256 checksums at https://github.com/Quan05-TP/OxyStrata.",
+        f"profiles and figure source data are archived with SHA-256 checksums at https://github.com/Quan05-TP/OxyStrata "
+        f"(in accordance with Clause 1 of the GEMStat Declaration of the Data User, raw observation-level GEMStat "
+        f"limited-tier records are not redistributed; only aggregated bin summaries with strict *n* < 3 small-cell "
+        f"suppression (excluding singletons from pooled anoxic rates), basin-level contextual hydrochemistry medians, "
+        f"the screening ledger and the local aggregation script are archived).",
         lang="en",
     )
 
@@ -1437,6 +1481,31 @@ def main():
          f"{C['n_total']}, *F*~sed~ = −40). "
          f"**d**, Percentage of boreal–arctic basins (*n* = {C['by_regime']['Arctic_Subarctic_Short_Isolation']}) achieving "
          f"net O~2~ gain (> +0.10 g m^-2^) across the 5 × 5 light-attenuation (*k*~d~) × benthic-demand (*F*~sed~) surface."),
+        ("ED_Fig10_NonEuroAmerican_GEMStat_Redox.png",
+         f"**Extended Data Fig. 10 | Controlled-access non-Euro-American GEMStat screening, separate unfiltered total-metal corroboration and contextual hydrochemistry.** "
+         f"**a**, Five-continent distribution combining the 39 open-tier pure-dissolved (0.45 µm) basins (6 soft-water US "
+         f"reservoirs, vermilion circles; 33 carbonate/Alpine/calcareous basins, blue triangles) with the controlled-access "
+         f"UNEP GEMStat{rm.cite('unep_gemstat2017')} Mn-conditioned screening across {gl_scr['n_stations_total']} "
+         f"stations ({gl_scr['n_countries']} countries): 0 anoxic dissolved Mn records, 1 retained oxic East Asian "
+         f"benchmark (Lake Mashu, Japan; purple star), 2 multi-anoxic unfiltered total-metal reservoirs (San Roque Dam, "
+         f"Argentina, amber square; Sidi Mohamed Ben Abdellah Dam, Morocco, sky-blue diamond) plus Al Massira Dam "
+         f"(Morocco; oxic/hypoxic bins plotted, *n* < 3 anoxic suppressed), and 6 excluded candidate Mn basins (7 "
+         f"stations, grey crosses; Mount Bold, Jatiluhur, Lago Chungará, Lago Chapo, Lago Todos los Santos and King "
+         f"Talal). "
+         f"**b**, Unfiltered acid-digested total Mn (Mn-Tot; strictly separate from **Fig. 4c**) across four "
+         f"hypolimnetic (≥ 5.0 m) DO bins (medians and IQRs; cells with *n* < 3 suppressed and omitted) for San Roque "
+         f"Dam (*n* = {gl_ar['n_total']}, {gl_ar['year_min']}–{gl_ar['year_max']}), Sidi Mohamed Ben Abdellah Dam (*n* = "
+         f"{gl_ma2['n_total']}, {gl_ma2['year_min']}–{gl_ma2['year_max']}) and Al Massira Dam (*n* = {gl_ma3['n_total']} "
+         f"QA-clean), plus oxic Lake Mashu total (*n* = {gl_jpn_t['n_total']}, purple star) and 0.45 µm dissolved (*n* = "
+         f"{gl_jpn_d['n_total']}, open triangle) references. Callout reports two-reservoir pooled and equal-weighted "
+         f"DO < 1 exceedances (*n* = {gl_tot['n_reservoirs_2multianox_anox_lt1']}) and exploratory sampling-date-mean "
+         f"Spearman correlations. "
+         f"**c**, Corresponding unfiltered total Fe (Fe-Tot) vs. DO (Mn-conditioned common support; open triangle marks "
+         f"Lake Mashu 0.45 µm Fe-Dis) across contrasting basins, also noting the Fe-independent Sidi Mohamed Ben "
+         f"Abdellah exceedance (*n* = {gl_sens['fe_independent_pairing']['MAR00002_n_anox']} anoxic). "
+         f"**d**, Anoxic (DO < 1 mg L^-1^) EPA exceedance percentages (Mn > 0.05, Fe > 0.30 mg L^-1^; rounded to nearest "
+         f"integer) for the four groups with *n* ≥ 3 anoxic records, ordered by contextual all-year hypolimnetic median "
+         f"pH and total alkalinity (mg CaCO~3~ L^-1^; not sample-matched to anoxic metal draws; phase noted in each label)."),
     ]
     for idx_e, (fn, cap) in enumerate(ed_figs_en):
         if idx_e > 0:
@@ -1600,7 +1669,67 @@ def main():
         f"enrichment ratios (basin-median Mn rising from {MRX['equal_weighted_oxic_SMn_med']:.4f} to "
         f"{MRX['equal_weighted_anox_SMn_med']:.3f} mg L^-1^, IQR {MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–"
         f"{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}; {MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} "
-        f"exceeding both EPA and WHO thresholds). Paired *r*~w,20~ = 0.00 versus 0.02 mg L^-1^ d^-1^ runs quantify the zero-calibration trade-off "
+        f"exceeding both EPA and WHO thresholds). Across the controlled-access UNEP GEMStat custom export "
+        f"({gl_scr['n_stations_total']} stations in {gl_scr['n_countries']} countries; {gl_scr['n_raw_Mn_dis']:,} raw "
+        f"Mn-Dis rows, {gl_scr['n_raw_Mn_dis_ge5m']} at depth ≥ 5.0 m across 3 stations; zero overlap with the 39-basin "
+        f"open ledger; provider-designated restricted-tier records are not exported), exact zero anoxic "
+        f"(DO < 1 mg L^-1^) paired Mn-Dis records exist even across all depths; Lake Mashu (JPN00016; *n* = "
+        f"{gl_jpn_d['n_total']} dissolved Mn, {gl_jpn_d['n_fe']} Fe, 5–210 m, 2010–2017; plus *n* = "
+        f"{gl_jpn_t['n_total']} total Mn, 1995–2024, median {gl_jpn_t['oxic_Mn_med']:.4f} mg L^-1^) is strictly oxic "
+        f"(all DO > 9 mg L^-1^). Because primary pairing joins Mn to DO and left-joins Fe (common Mn-conditioned "
+        f"cohort), an explicit Fe-independent audit also identifies 9 additional Chilean Fe-Tot-only stations lacking "
+        f"deep Mn (plus excluded IDN00016), and shows Sidi Mohamed Ben Abdellah (MAR00002) has *n* = "
+        f"{gl_sens['fe_independent_pairing']['MAR00002_n_total']} Fe-Tot–DO pairs "
+        f"({gl_sens['fe_independent_pairing']['MAR00002_n_anox']} anoxic; median "
+        f"{gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_med']:.3f} mg L^-1^, "
+        f"{gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']:.1f}% > 0.30, vs. "
+        f"{gl_ma2['anox_Fe_gt030_pct']:.1f}% in the Mn-conditioned cohort); auditing O~2~-Dis-Sat adds zero new "
+        f"stations (one un-converted MAR00003 key). Lagos Chapo and Todos los Santos (CHL02062/CHL02070) would each "
+        f"retain two oxic pairs after DO ≤ 25 mg L^-1^ filtering, but were conservatively excluded at the whole-station "
+        f"level because unflagged suspected percent-saturation rows are co-reported under O~2~-Dis mg L^-1^ alongside "
+        f"undefined method code 0. In Al Massira Dam (MAR00003; *n* = {gl_ma3['n_total']} QA-clean of 58), one "
+        f"Pending-review DO > 25 mg L^-1^ entry is removed and its single (*n* = 1 < 3) anoxic observation has all "
+        f"summary values suppressed and is excluded from pooled anoxic rates to prevent subtraction-based "
+        f"reconstruction. Across the two multi-anoxic reservoirs (San Roque and Sidi Mohamed Ben Abdellah; *n* = "
+        f"{gl_tot['n_reservoirs_2multianox_paired_qa_clean']}, {gl_tot['n_reservoirs_2multianox_anox_lt1']} anoxic, "
+        f"{gl_tot['mar00002_share_of_pooled_anox_pct']:.1f}% from Morocco), anoxic total-Mn exceedance "
+        f"({gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}% > 0.05, "
+        f"{gl_tot['n_reservoirs_2multianox_anox_mn_gt008_pct']:.1f}% > 0.08; equal-weighted "
+        f"{gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%) is unchanged under zero-before-averaging substitution "
+        f"({gl_tot['n_reservoirs_2multianox_anox_mn_gt005_zero_pct']:.1f}%). Thermal stratification accompanies anoxia "
+        f"(median surface-minus-deep Δ*T* = {gl_hc.loc['ARG00008','dT_anox_med_C']:.2f} °C at San Roque, 8/8 in "
+        f"December–February; {gl_hc.loc['MAR00002','dT_anox_med_C']:.2f} °C at Sidi Mohamed Ben Abdellah, 34/39 in "
+        f"June–November). Within-reservoir inference is exploratory (not independent basin replication): collapsing "
+        f"repeated depths to sampling-date means gives San Roque ρ = {gl_ar['day_spearman_DO_Mn_rho']:.3f} (*P* = "
+        f"7.6 × 10^-7^, MWU *P* = {gl_ar['day_mwu_two_sided_Mn_p']:.3f}; 2,000-draw year-block bootstrap 95% CI for "
+        f"anoxic-minus-oxic median diff: Mn +{gl_ar['year_block_boot95_Mn_diff_mgL'][0]:.2f} to "
+        f"+{gl_ar['year_block_boot95_Mn_diff_mgL'][1]:.2f}, Fe {gl_ar['year_block_boot95_Fe_diff_mgL'][0]:.2f} to "
+        f"+{gl_ar['year_block_boot95_Fe_diff_mgL'][1]:.2f} mg L^-1^) and Sidi Mohamed Ben Abdellah ρ = "
+        f"{gl_ma2['day_spearman_DO_Mn_rho']:.3f} (*P* = 6.4 × 10^-6^, MWU *P* = 1.7 × 10^-5^; year-block CI: Mn "
+        f"+{gl_ma2['year_block_boot95_Mn_diff_mgL'][0]:.2f} to +{gl_ma2['year_block_boot95_Mn_diff_mgL'][1]:.2f}, Fe "
+        f"{gl_ma2['year_block_boot95_Fe_diff_mgL'][0]:.2f} to {gl_ma2['year_block_boot95_Fe_diff_mgL'][1]:.3f} "
+        f"mg L^-1^). At Sidi Mohamed Ben Abdellah, provider metadata for Mn-Tot code ICP-AES-Xtr lists ICP in its "
+        f"name but describes digestion, oxidation and colorimetry (unresolved discrepancy; analytical equivalence with "
+        f"FAAS-AAc-D-NA is not asserted), though both eras show elevated anoxic Mn (FAAS-AAc-D-NA 1985–2006: "
+        f"{gl_sens['MAR00002_method_split']['FAAS-AAc-D-NA']['oxic_Mn_med']:.3f} to "
+        f"{gl_sens['MAR00002_method_split']['FAAS-AAc-D-NA']['anox_Mn_med']:.3f} mg L^-1^; ICP-AES-Xtr 2007–2012: "
+        f"{gl_sens['MAR00002_method_split']['ICP-AES-Xtr']['oxic_Mn_med']:.3f} to "
+        f"{gl_sens['MAR00002_method_split']['ICP-AES-Xtr']['anox_Mn_med']:.3f} mg L^-1^). Removing one high oxic "
+        f"Mn outlier (> 5 mg L^-1^) leaves the anoxic median unchanged, shifts the oxic median from "
+        f"{gl_ma2['oxic_Mn_med']:.3f} to {gl_sens['MAR00002_drop_high_oxic_outlier']['oxic_Mn_med']:.3f} mg L^-1^, "
+        f"and strengthens row-level Spearman ρ from {gl_ma2['row_spearman_DO_Mn_rho']:.3f} to "
+        f"{gl_sens['MAR00002_drop_high_oxic_outlier']['row_spearman_DO_Mn_rho']:.3f}. At San Roque Dam, QA- and "
+        f"censor-filtered contextual alkalinity spans two unit eras "
+        f"({gl_sens['ARG00008_alkalinity_unit_eras_ge5m']['meL_era_med_mg_CaCO3']:.1f} mg CaCO~3~ L^-1^ in 2000–2004 "
+        f"from me L^-1^ vs. {gl_sens['ARG00008_alkalinity_unit_eras_ge5m']['mgL_era_med_mg_CaCO3']:.1f} mg CaCO~3~ "
+        f"L^-1^ in 1986–2006 mg L^-1^; combined median {gl_hc.loc['ARG00008','alk_CaCO3_med_mgL']:.1f}). Open-tier "
+        f"contextual all-year baselines corroborate the contrast (Virginia LTREB pH "
+        f"{gl_hc.loc['LTREB_FCR_BVR','pH_med']:.2f}, *n* = {int(gl_hc.loc['LTREB_FCR_BVR','n_ph']):,} flag-0 samples; "
+        f"European GFQA median-of-basin-medians pH {gl_hc.loc['GFQA_v3_27stns','pH_med']:.2f} across "
+        f"{int(gl_hc.loc['GFQA_v3_27stns','n_ph'])} basins, alkalinity "
+        f"{gl_hc.loc['GFQA_v3_27stns','alk_CaCO3_med_mgL']:.1f} mg CaCO~3~ L^-1^ across "
+        f"{int(gl_hc.loc['GFQA_v3_27stns','n_alk'])} basins, total Ca {gl_hc.loc['GFQA_v3_27stns','ca_med_mgL']:.1f} "
+        f"mg L^-1^ across {int(gl_hc.loc['GFQA_v3_27stns','n_ca'])} basins). Paired *r*~w,20~ = 0.00 versus 0.02 mg L^-1^ d^-1^ runs quantify the zero-calibration trade-off "
         f"between ultra-clear oligotrophic lakes (15-site median RMSE improving from "
         f"{M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} to "
         f"{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^) and mesotrophic Lake Biwa "
@@ -1723,6 +1852,12 @@ def main():
             [f"Carb./Alp./calc. ({MRX['n_carb_basins']}; {MRX['n_carb_anox_basins']} anox.)", f"Total *n* = {n_mr_crb_tot:,}; Anox *n* = {int(mr_crb_an['n_samples'])} (5 CY oxic-only)", f"Anox Mn {mr_crb_an['median_SMn_mgL']:.3f} (≈{mr_crb_fold:.0f}×) / Fe {mr_crb_an['median_SFe_mgL']:.3f} (eq.-wt {MRX['guild_carb_eq_mn_anox']:.3f}/{MRX['guild_carb_eq_fe_anox']:.3f})", f"Mn>0.05: {mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% (DO<0.5: {mr_crb_05['mn_ex005']:.1f}%) | Fe low: {mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["By archive (DO < 1.0 anoxia)", "VA EDI (2) / USGS non-VA (9) / EU GFQA (18)", f"Mn med {mr_va_an['median_SMn_mgL']:.3f} / {mr_usgs_an['median_SMn_mgL']:.3f} / {mr_eu_an['median_SMn_mgL']:.3f} mg L^-1^", f"Mn>0.05: {mr_va_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}% | Fe: {mr_va_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_eu_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["Censoring (0-before-avg) & 3-archive QA", f"3-archive QA *n* = {MRX['n_qa_clean_samples']:,} (anox {int(mr_qa_an['n_samples'])})", f"Zero-before-avg anox Mn>0.05: {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% all / {MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}% res.", f"QA-clean DO<1: Mn {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%/{mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}%, Fe {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"__SUB__A2. Controlled-access UNEP GEMStat non-Euro-American screening ({gl_scr['n_stations_total']} stations, {gl_scr['n_countries']} countries; Mn-conditioned, *n* < 3 suppressed)"],
+            ["Dissolved 0.45 µm screen (all 542 stns)", "3 stns ≥5 m; 1 retained oxic (Lake Mashu, JP)", f"0 anoxic Mn-Dis; Mashu (*n*={gl_jpn_d['n_total']}) med Mn {gl_jpn_d['oxic_Mn_med']:.4f}, Fe {gl_jpn_d['oxic_Fe_med']:.4f}", "2 excluded (AUS 5 m integ.; IDN suspected datum)"],
+            ["San Roque Dam, AR (total Mn/Fe)", f"*n* = {gl_ar['n_total']} ({gl_ar['n_waterbody_days']} d; {gl_ar['n_oxic']} ox / {gl_ar['n_anox']} anox)", f"TMn {gl_ar['oxic_Mn_med']:.3f}→{gl_ar['anox_Mn_med']:.3f} ({gl_ar['anox_Mn_fold']:.1f}×); TFe {gl_ar['oxic_Fe_med']:.3f}→{gl_ar['anox_Fe_med']:.3f} ({gl_ar['anox_Fe_fold']:.1f}×)", f"Anox Mn>0.05: {gl_ar['anox_Mn_gt005_pct']:.1f}% | Fe>0.30: {gl_ar['anox_Fe_gt030_pct']:.1f}%; ctx pH {gl_hc.loc['ARG00008','pH_med']:.2f}, Alk {gl_hc.loc['ARG00008','alk_CaCO3_med_mgL']:.1f}"],
+            ["Sidi M. B. Abdellah, MA (total Mn/Fe)", f"*n* = {gl_ma2['n_total']} ({gl_ma2['n_waterbody_days']} d; {gl_ma2['n_oxic']} ox / {gl_ma2['n_anox']} anox)", f"TMn {gl_ma2['oxic_Mn_med']:.3f}→{gl_ma2['anox_Mn_med']:.3f} ({gl_ma2['anox_Mn_fold']:.1f}×); TFe {gl_ma2['oxic_Fe_med']:.3f}→{gl_ma2['anox_Fe_med']:.3f}", f"Anox Mn>0.05: {gl_ma2['anox_Mn_gt005_pct']:.1f}% (>0.08: {gl_ma2['anox_Mn_gt008_pct']:.1f}%) | Fe: {gl_ma2['anox_Fe_gt030_pct']:.1f}% (all Fe: {gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']:.1f}%)"],
+            ["Al Massira Dam, MA (total Mn/Fe)", f"*n* = {gl_ma3['n_total']} QA-clean ({gl_ma3['n_oxic']} ox / *n*<3 anox)", f"Oxic TMn {gl_ma3['oxic_Mn_med']:.3f}; anoxic *n*<3 suppressed", f"Ctx pH {gl_hc.loc['MAR00003','pH_med']:.2f}, Alk {gl_hc.loc['MAR00003','alk_CaCO3_med_mgL']:.0f}, SO~4~ {gl_hc.loc['MAR00003','so4_med_mgL']:.1f}; 1 DO>25 dropped"],
+            ["2 multi-anoxic res. (AR+MA2, DO < 1)", f"*n* = {gl_tot['n_reservoirs_2multianox_anox_lt1']} Mn / {gl_tot['n_reservoirs_2multianox_anox_fe_n']} Fe (MA2: {gl_tot['mar00002_share_of_pooled_anox_pct']:.0f}%)", f"0-before-avg Mn>0.05: {gl_tot['n_reservoirs_2multianox_anox_mn_gt005_zero_pct']:.1f}%; eq.-wt {gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%", f"Mn>0.05: {gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}% (>0.08: {gl_tot['n_reservoirs_2multianox_anox_mn_gt008_pct']:.1f}%) | Fe: {gl_tot['n_reservoirs_2multianox_anox_fe_gt030_pct']:.1f}% (eq.-wt {gl_tot['equal_weight_2res_anox_fe_gt030_pct']:.1f}%)"],
             ["__SUB__B. Individual lake-year 5-day +6 °C heatwave screen, buoy storms and ecological archives"],
             ["Lake-year 19-d HW (GeoGate)", f"DO ≥ 0.5, Δ*T* ≥ 5 °C ({hw_gg15['n_screened_lakeyears']:,} ly, {hw_gg15['n_screened_unique_basins']} basins)", f"Med min ΔDO 19-d: {hw_gg15['d_do_p14_min_mgL']['med']:+.3f}; LS: {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤ 0.05; {hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤ 0.10 mg L^-1^"],
             ["Lake-year late-summer HW (Simstrat)", f"DO ≥ 0.5, Δ*T* ≥ 5 °C ({hw_ss15['n_screened_lakeyears']:,} ly, {hw_ss15['n_screened_unique_basins']} basins)", f"Med ΔDO~bot~: {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% within ±0.10 mg L^-1^"],
@@ -1745,7 +1880,10 @@ def main():
         f"station-days; Med Mn / Fe, median dissolved source-water concentration (mg L^-1^); eq.-wt, waterbody-equal-"
         f"weighted median across basins with ≥ 3 oxic and ≥ 3 anoxic observations; zero-before-avg, replacing censored "
         f"non-detects with 0.0 before key averaging; 3-archive QA excludes non-zero VA flags, USGS preliminary/estimated "
-        f"values and GFQA suspect/pending records; OR, case-crossover conditional logistic odds ratio per +1 s.d. "
+        f"values and GFQA suspect/pending records; Panel A2 reports aggregated statistics only from controlled-access "
+        f"UNEP GEMStat{rm.cite('unep_gemstat2017')} with *n* < 3 small-cell suppression (strictly unmixed unfiltered "
+        f"TMn/TFe; ctx, contextual all-year hypolimnetic median; all Fe, Fe-independent Fe-Tot–DO pairing; Alk in mg "
+        f"CaCO~3~ L^-1^; SO~4~ in mg L^-1^; zero raw observations redistributed); OR, case-crossover conditional logistic odds ratio per +1 s.d. "
         f"predictor shift; HW, heatwave; LS, late summer. Full methods appear in Supplementary Notes 2 and 3.",
         lang="en",
     )

@@ -138,7 +138,7 @@ def main():
 
     # ------------------------------------------------------------------
     # Panel c: Cross-Regional Multi-Geology Hypolimnetic (>=5 m) Dissolved Mn/Fe Response Curves
-    # (39 waterbodies = 20 reservoirs + 19 deep lakes across 10 provinces, N = 2,473, 1971-2023)
+    # (39 waterbodies = 20 reservoirs + 19 deep lakes across 10 provinces, N = 2,467, 1971-2023)
     # ------------------------------------------------------------------
     ax_c = fig.add_subplot(gs[1, 0])
     panel_tag(ax_c, "c", x=-0.16, y=1.05)

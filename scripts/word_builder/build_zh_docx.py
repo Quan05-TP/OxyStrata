@@ -117,6 +117,18 @@ def main():
     mr_yr_min = str(MRX["date_min"])[:4]
     mr_yr_max = str(MRX["date_max"])[:4]
 
+    # 受控访问 UNEP GEMStat (2017) 非欧美筛选与独立未过滤总金属验证层
+    GLM_S = R6["gemlim_syn"]
+    gl_scr = GLM_S["archive_screening"]
+    gl_tot = GLM_S["retained_total_tier"]
+    gl_jpn_d = GLM_S["retained_dissolved_tier"]["JPN00016_Lake_Mashu"]
+    gl_jpn_t = gl_tot["JPN00016_Lake_Mashu_total"]
+    gl_ar = gl_tot["ARG00008_San_Roque_Dam"]
+    gl_ma2 = gl_tot["MAR00002_Sidi_Mohamed_Ben_Abdellah_Dam"]
+    gl_ma3 = gl_tot["MAR00003_Al_Massira_Dam"]
+    gl_sens = GLM_S["sensitivities"]
+    gl_hc = R6["gemlim_hc"].set_index("station_or_scope")
+
     df_co = pd.read_csv(os.path.join(ROOT, "data", "v6_global_spring_to_summer_carryover_panel.csv"))
     df_emp_sum = pd.read_csv(os.path.join(ROOT, "data", "v6_global_dedup_empirical_summer_panel.csv")).drop_duplicates("canonical_id")
     n_emp_naeu = int(((df_emp_sum["lat"] > 23) & (((df_emp_sum["lon"] >= -170) & (df_emp_sum["lon"] <= -50)) | ((df_emp_sum["lon"] >= -15) & (df_emp_sum["lon"] <= 45)))).sum())
@@ -274,7 +286,7 @@ def main():
         f"偏差至今缺乏定量约束。本研究集成以北美与欧洲为主的 {n_emp_sum} 个去重湖泊（{n_emp_ly:,} 个夏季湖年）"
         f"多年记录、跨越四大洲 {M['ctd_15sites_summary']['n_sites']} 个站点的零率定垂向验证、覆盖 "
         f"{MRX['n_waterbodies']} 个水体（含 {MRX['n_reservoirs']} 座水库）的 {MRX['n_total_samples']:,} 份深水层"
-        f"纯溶解态锰/铁与溶解氧配对样本，以及覆盖 {C['n_total']} 个具卫星或实测水体透明度参数湖库的多模型模拟，"
+        f"纯溶解态锰/铁与溶解氧配对样本（辅以受控访问非欧美记录），以及覆盖 {C['n_total']} 个具卫星或实测水体透明度参数湖库的多模型模拟，"
         f"区分了冬春季慢性通气强迫与夏季急性热浪的深水效应。冬季偏暖削弱暖单次混合湖泊的垂直翻转并加剧深水"
         f"失氧，而提前融冰在数值模拟及温带观测中均促进冷季节性冰封湖泊的春季复氧；稳定的夏季温跃层则可隔离 "
         f"5 天热浪对含氧底水的直接影响。若每年春季强制将深水溶解氧重置为饱和值，不仅使高达 "
@@ -619,8 +631,25 @@ def main():
         f"零值删失替换保持超标率不变（全部 {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}%、水库 "
         f"{MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}%），且全三库质控过滤后（*n* = "
         f"{MRX['n_qa_clean_samples']:,}，排除弗吉尼亚非零标志、USGS 初步/估算值及 GFQA 可疑/待审记录）结果几乎不变（Mn > 0.05 "
-        f"占 {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%，Fe > 0.30 占 {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%）。这些深水"
-        f"剖面样代表未处理的原水而非出厂自来水，反映的是水源氧化还原暴露负荷而非供水达标判定。",
+        f"占 {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%，Fe > 0.30 占 {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%）。"
+        f"进一步对受控访问 UNEP GEMStat 定制导出档案{rm.cite('unep_gemstat2017')}（覆盖 {gl_scr['n_countries']} 国 "
+        f"{gl_scr['n_stations_total']} 个非欧美湖库站点）进行筛查，全库未发现任何缺氧纯溶解态 Mn 记录（仅保留日本摩周湖"
+        f"纯富氧本底，*n* = {gl_jpn_d['n_total']}，中位 Mn {gl_jpn_d['oxic_Mn_med']:.4f} mg L^-1^）；而在严格分层的独立"
+        f"（按 Mn 条件配对）未过滤总金属记录中，南美与北非两座具多次缺氧记录的饮用水库（*n* = "
+        f"{gl_tot['n_reservoirs_2multianox_paired_qa_clean']} 份质控通过记录；缺氧 *n* = "
+        f"{gl_tot['n_reservoirs_2multianox_anox_lt1']}，其中摩洛哥占 "
+        f"{gl_tot['mar00002_share_of_pooled_anox_pct']:.0f}%：汇总总 Mn > 0.05 占 "
+        f"{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}%，两库等权 "
+        f"{gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%）呈现一致的缺氧 Mn 跃升与分异的 Fe 响应（**扩展数据图 10** "
+        f"与 **补充表 4**；第三座摩洛哥 Al Massira 水库 *n* = {gl_ma3['n_total']}，其 *n* < 3 缺氧记录已按小样本保密规则抑制）："
+        f"San Roque 水库（阿根廷）缺氧总 Mn 飙升 {gl_ar['anox_Mn_fold']:.1f} 倍（{gl_ar['oxic_Mn_med']:.3f} 至 "
+        f"{gl_ar['anox_Mn_med']:.3f} mg L^-1^；探索性日均值 *P* = {gl_ar['day_mwu_two_sided_Mn_p']:.3f}，按年分块自助法 95% CI "
+        f"+{gl_ar['year_block_boot95_Mn_diff_mgL'][0]:.2f} 至 +{gl_ar['year_block_boot95_Mn_diff_mgL'][1]:.2f}）且总 Fe 上升 "
+        f"{gl_ar['anox_Fe_fold']:.1f} 倍（{gl_ar['oxic_Fe_med']:.2f} 至 {gl_ar['anox_Fe_med']:.3f} mg L^-1^）；而 "
+        f"Sidi Mohamed Ben Abdellah 水库（摩洛哥）总 Mn 跃升 {gl_ma2['anox_Mn_fold']:.1f} 倍（{gl_ma2['oxic_Mn_med']:.3f} 至 "
+        f"{gl_ma2['anox_Mn_med']:.3f} mg L^-1^；按年分块 CI +{gl_ma2['year_block_boot95_Mn_diff_mgL'][0]:.2f} 至 "
+        f"+{gl_ma2['year_block_boot95_Mn_diff_mgL'][1]:.2f}），同时总 Fe 维持低位（{gl_ma2['anox_Fe_med']:.3f} mg L^-1^，"
+        f"仅 {gl_ma2['anox_Fe_gt030_pct']:.1f}% > 0.30）。上述所有剖面样均代表未处理原水。",
         lang="zh",
     )
     add_body_para(
@@ -660,7 +689,7 @@ def main():
         f"Mn 0.05 mg L^-1^）与 WHO 2022 总锰暂定参考值（0.08 mg L^-1^），左侧阴影标示缺氧（< 1）与低氧（1–2 mg L^-1^）区，"
         f"插框报告 {MRX['equal_weighted_n_wb']} 水体等权富集（{MRX['equal_weighted_silic_n']} vs. "
         f"{MRX['equal_weighted_carb_n']}）及 {MRX['n_reservoirs_with_anoxia']}/{MRX['n_reservoirs']} 座具缺氧水库超标率"
-        f"（*n* = {int(mr_res_an['n_samples'])}）。"
+        f"（*n* = {int(mr_res_an['n_samples'])}）；独立的受控访问非欧美筛查与未过滤总金属验证见 **扩展数据图 10**。"
         f"**d**，7 个 PAR 站点（PAR 剖面数：BVR 58、FCR 93、CCR 10、Rotoiti 141、Taupo 43、Okareka 51、Rotoma 49）采用"
         f"恒定年均 *k*~d~、实测等均值季节 *k*~d~(*t*) 与双层随深 *k*~d~(*z*) 的 DO 剖面 RMSE（N/A 表示缺乏深层 PAR 观测）。",
         lang="zh",
@@ -902,7 +931,8 @@ def main():
         f"{MRX['guild_carb_eq_fe_iqr'][0]:.3f}–{MRX['guild_carb_eq_fe_iqr'][1]:.3f}），却仍频繁发生可溶 Mn 跃升（"
         f"{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}% > 0.05 mg L^-1^；等权水体间 IQR "
         f"{MRX['guild_carb_eq_mn_iqr'][0]:.3f}–{MRX['guild_carb_eq_mn_iqr'][1]:.3f}）——这一经验分异与碳酸盐及硫化物体系"
-        f"对 Fe 的固定作用相一致（但本文未开展 pH–碱度矿物饱和度模拟检验）。向业务化预报转化仍需结合具体水库的取水口"
+        f"与水体全年背景 pH、碱度及硫酸盐梯度大体一致（背景值非逐样配对至缺氧金属样本，且本文未开展平衡态矿物饱和度"
+        f"形态模拟）。向业务化预报转化仍需结合具体水库的取水口"
         f"水力学、取水高程及水厂工艺数据进行本地校验；在此基础上，早春捕捉冬季不完全翻转信号有助于供水部门提前统筹深水增氧"
         f"与氧化除锰准备。",
         lang="zh",
@@ -930,8 +960,10 @@ def main():
         f"Cove 等浅型强换水水库中因未刻画显式入流–出流水力学仍存在较大水温误差。在观测端，长期深水 DO 档案仍高度集中"
         f"于北美与欧洲（占 {n_emp_sum} 湖经验面板的 {pct_emp_naeu:.1f}%），且当前统一的深度分辨纯溶解态 Mn/Fe 档案（跨越 4 国 "
         f"{MRX['n_provinces']} 个地质区的 {MRX['n_waterbodies']} 个水体）同样主要覆盖北美与欧洲——大洋洲、亚洲、南美与非洲水库的"
-        f"深度分辨溶解态金属序列目前多存于受限许可数据库中。在亚热带、干旱区及全球南方水库加强冬季翻转与深度分辨氧化还原"
-        f"同步监测，仍是未来关键工作。",
+        f"深度分辨溶解态金属序列目前多存于受限许可数据库中——但我们对 {gl_scr['n_countries']} 国 {gl_scr['n_stations_total']} 个"
+        f"受控访问 GEMStat 非欧美站点的全量核查表明，在非严格限制级可导出档案中未见任何缺氧纯溶解态 Mn/Fe 剖面，"
+        f"凸显欧美之外深度分辨与过滤态归档覆盖仍十分有限（但不能据此断定不存在未提交或严格限制级监测）。在亚热带、干旱区"
+        f"及全球南方水库加强冬季翻转与过滤态氧化还原同步监测，仍是未来关键工作。",
         lang="zh",
     )
 
@@ -1042,7 +1074,21 @@ def main():
         f"个具备 ≥ 3 份富氧且 ≥ 3 份缺氧样本的水体）与区域水文地球化学分组（{MRX['n_silic_basins']} 座美国软水硅质碎屑岩/"
         f"结晶岩/冲积水库对比 {MRX['n_carb_basins']} 个碳酸盐/阿尔卑斯/钙质冰碛水体，含 Ca–HCO~3~ 钙质冰碛 Williams 湖），"
         f"对照 US EPA 二级饮用水感官基准（0.05 mg L^-1^ Mn、0.30 mg L^-1^ Fe）{rm.cite('epa_smcl')}与 WHO 2022 总锰暂定"
-        f"健康参考值（0.08 mg L^-1^）{rm.cite('who2022')}。",
+        f"健康参考值（0.08 mg L^-1^）{rm.cite('who2022')}。为在不改动公开零下载溶解态队列的前提下检验欧美之外的可迁移性，"
+        f"我们另行核查了受控访问 UNEP GEMStat 定制导出档案{rm.cite('unep_gemstat2017')}（覆盖 {gl_scr['n_countries']} 国 "
+        f"{gl_scr['n_stations_total']} 个湖库站点，与 39 水体公开队列零重叠；数据提供方标记为严格限制级的记录不被 GEMStat "
+        f"导出）。在执行相同的原始水深 ≥ 5.0 m、唯一（站点、日期、1 m 取整水深）配对、质控标志与删失规则，并叠加非积分采样"
+        f"及物理阈值 DO ≤ 25 mg L^-1^（剔除误编码为 mg L^-1^ 的溶氧饱和度百分比）筛查后，全库 0.45 µm 溶解态 Mn 缺氧记录为 "
+        f"0 条（仅保留纯富氧日本摩周湖 *n* = {gl_jpn_d['n_total']}；剔除澳大利亚 Mount Bold 水库 5 m 垂向积分样及印度尼西亚 "
+        f"Jatiluhur 水库未经数据提供方确认的疑似水位高程基准异常）。严格不与溶解态混并、按 Mn 条件配对的未过滤酸消解总金属序列"
+        f"（Mn-Tot 与 Fe-Tot）单独在阿根廷与摩洛哥三座饮用水库中评估（{gl_tot['n_reservoirs_all3_paired_raw']} 份配对记录中 "
+        f"*n* = {gl_tot['n_reservoirs_all3_paired_qa_clean']} 份通过质控：两座具多次缺氧水库共 *n* = "
+        f"{gl_tot['n_reservoirs_2multianox_paired_qa_clean']}、缺氧 {gl_tot['n_reservoirs_2multianox_anox_lt1']}；"
+        f"另含 Al Massira 水库 *n* = {gl_ma3['n_total']}，依据声明第 1 条对 *n* < 3 单元格实施严格抑制并从汇总缺氧率中排除）。"
+        f"独立的 Fe-Tot–DO 与溶氧饱和度筛查详见 **补充说明 3**；剔除可疑零 DO 智利湖泊、因并存疑似饱和度值而保守整站剔除的"
+        f"智利两湖及缺乏同期深水 DO 的约旦/澳大利亚剖面。库内关联检验作为探索性分析同时报告采样日均值关联与 2,000 次按年分块"
+        f"自助法 95% 置信区间（不代表独立水体重复），并辅以经质控与删失处理的全年深水层背景 pH、碱度（me L^-1^ × 50.04 换算为 "
+        f"mg CaCO~3~ L^-1^）、溶解态 Ca 与硫酸盐，以及公开层欧洲 GFQA 与弗吉尼亚 LTREB 基准。",
         lang="zh",
     )
 
@@ -1099,12 +1145,16 @@ def main():
         f"doi:10.6073/pasta/b20ba95d3667532e4dd8bede8a00ab52；金属数据集{rm.cite('schreiber_edi_metals')}，数据包 "
         f"edi.455.7，doi:10.6073/pasta/9d901ae44871e018f475f42c58fb2004）、USGS/EPA 水质门户{rm.cite('usgs_wqp')}"
         f"（https://www.waterqualitydata.us/，NWIS 参数码 00300、01056 与 01046）、UNEP GEMS/Water 全球淡水水质档案 "
-        f"GFQA v3{rm.cite('unep_gfqa')}（Zenodo，doi:10.5281/zenodo.18459694）、NTL-LTER、芬兰 SYKE "
+        f"GFQA v3{rm.cite('unep_gfqa')}（Zenodo，doi:10.5281/zenodo.18459694）、受控访问 UNEP GEMStat 数据库记录"
+        f"{rm.cite('unep_gemstat2017')}（获取日期 2026 年 12 月 17 日；签署数据用户声明后可向 https://gemstat.org 的 "
+        f"GEMS/Water 数据中心申请）、NTL-LTER、芬兰 SYKE "
         f"Hertta/Vesla{rm.cite('syke_vesla')}（https://rajapinnat.ymparisto.fi/api/vesla/2.0/）、瑞士 Eawag/Datalakes、"
         f"新西兰 LERNZdb{rm.cite('lernzdb')}（DOI 10.15466/LERNZdb-54 至 10.15466/LERNZdb-1030）、日本琵琶湖 LTER、HydroLAKES v1.0、GRanD v1.3、USGS "
         f"Landsat Collection 2 Level-2、NASA POWER MERRA-2/CERES 及 ISIMIP3a/3b{rm.cite('lange2022')}"
         f"（doi:10.48364/isimip.982724.1）。本研究整理后的观测面板、卫星光学反演表、15 站验证表、397 湖库多引擎汇总、代表性剖面及"
-        f"成图源数据连同 SHA-256 校验清单存档于 https://github.com/Quan05-TP/OxyStrata。",
+        f"成图源数据连同 SHA-256 校验清单存档于 https://github.com/Quan05-TP/OxyStrata（依据 GEMStat 数据用户声明第 1 条，"
+        f"受控访问有限级原始单条观测记录不作公开再分发，仓库仅存档经 *n* < 3 严格小样本抑制（且单条缺氧记录不计入汇总缺氧率）"
+        f"的分箱汇总统计、水体全年背景水化学中位数、筛查清单及本地汇总脚本）。",
         lang="zh",
     )
 
@@ -1235,6 +1285,25 @@ def main():
          f"**c**，2 × 2 冰面积雪 × 海拔气温递减率气象析因试验中的各分型 ΔAnoxia 中位数（*n* = {C['n_total']}，*F*~sed~ = −40）。"
          f"**d**，5 × 5 光衰减（*k*~d~）× 底泥耗氧（*F*~sed~）响应面上寒带–北极湖库（*n* = "
          f"{C['by_regime']['Arctic_Subarctic_Short_Isolation']}）实现净增氧（> +0.10 g m^-2^）的比例。"),
+        ("ED_Fig10_NonEuroAmerican_GEMStat_Redox.png",
+         f"**扩展数据图 10 | 受控访问非欧美 GEMStat 筛查、独立未过滤总金属旁证与背景水化学对比。** "
+         f"**a**，五大洲分布图汇总 39 个公开层纯溶解态（0.45 µm）水体（6 座美国软水水库，朱红圆点；33 个碳酸盐/阿尔卑斯/"
+         f"钙质水体，蓝色三角）与受控访问 UNEP GEMStat{rm.cite('unep_gemstat2017')} 覆盖 {gl_scr['n_countries']} 国 "
+         f"{gl_scr['n_stations_total']} 站的按 Mn 条件筛查结果：0 条缺氧溶解态 Mn 记录、1 个保留的东亚纯富氧基准（日本摩周湖，"
+         f"紫色星标）、2 座具多次缺氧记录的未过滤总金属水库（阿根廷 San Roque，琥珀方块；摩洛哥 Sidi Mohamed Ben Abdellah，"
+         f"天蓝菱形）及 Al Massira 水库（摩洛哥；仅绘富氧/低氧箱，*n* < 3 缺氧箱已抑制），以及 6 个剔除候选 Mn 水体（7 个站点，"
+         f"灰色叉号：Mount Bold、Jatiluhur、Chungará、Chapo、Todos los Santos 与 King Talal）。"
+         f"**b**，未过滤酸消解总锰（Mn-Tot，严格独立于 **图 4c**）在四个深水层（≥ 5.0 m）DO 分箱中的中位数及四分位距"
+         f"（*n* < 3 单元格已抑制省略），涵盖 San Roque（*n* = {gl_ar['n_total']}，{gl_ar['year_min']}–{gl_ar['year_max']}）、"
+         f"Sidi Mohamed Ben Abdellah（*n* = {gl_ma2['n_total']}，{gl_ma2['year_min']}–{gl_ma2['year_max']}）与 Al Massira"
+         f"（质控 *n* = {gl_ma3['n_total']}），并叠绘日本摩周湖纯富氧总态（*n* = {gl_jpn_t['n_total']}，紫星）与 0.45 µm "
+         f"溶解态（*n* = {gl_jpn_d['n_total']}，空心三角）参考；插框给出两库汇总与等权缺氧超标率（*n* = "
+         f"{gl_tot['n_reservoirs_2multianox_anox_lt1']}）及探索性采样日均值双侧 Spearman 相关。"
+         f"**c**，对应未过滤总铁（Fe-Tot）随 DO 变化（按 Mn 条件共同样本；空心三角为摩周湖 0.45 µm Fe-Dis），并标注 "
+         f"Sidi Mohamed Ben Abdellah 独立 Fe-Tot–DO 配对超标率（缺氧 *n* = "
+         f"{gl_sens['fe_independent_pairing']['MAR00002_n_anox']}）。"
+         f"**d**，4 个满足缺氧 *n* ≥ 3 的分组在 DO < 1 mg L^-1^ 下的 EPA 超标率（Mn > 0.05、Fe > 0.30 mg L^-1^，四舍五入"
+         f"至整数），按全年深水层背景中位 pH 与总碱度（mg CaCO~3~ L^-1^，非逐样配对至缺氧金属样本）排序，各标签均注明化学形态。"),
     ]
     for idx_e, (fn, cap) in enumerate(ed_figs_zh):
         if idx_e > 0:
@@ -1365,7 +1434,58 @@ def main():
         f"碳酸盐/高山/钙质冰碛水体），湖内富集倍数的中位数达 {MRX['equal_weighted_fold_med_of_ratios']:.1f} 倍（水体中位 Mn 由 "
         f"{MRX['equal_weighted_oxic_SMn_med']:.4f} 升至 {MRX['equal_weighted_anox_SMn_med']:.3f} mg L^-1^，IQR "
         f"{MRX['equal_weighted_anox_SMn_iqr'][0]:.3f}–{MRX['equal_weighted_anox_SMn_iqr'][1]:.3f}；"
-        f"{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} 同时超 EPA 与 WHO 基准）。成对 *r*~w,20~ = 0.00 对比 0.02 评估量化了极清澈贫营养"
+        f"{MRX['equal_weighted_wb_gt_who008']}/{MRX['equal_weighted_n_wb']} 同时超 EPA 与 WHO 基准）。在受控访问 UNEP "
+        f"GEMStat 定制导出档案中（{gl_scr['n_countries']} 国 {gl_scr['n_stations_total']} 站；原始 Mn-Dis "
+        f"{gl_scr['n_raw_Mn_dis']:,} 条，其中水深 ≥ 5.0 m 仅 3 站 {gl_scr['n_raw_Mn_dis_ge5m']} 条；与 39 水体公开数据集零重叠；"
+        f"提供方标记为严格限制级的记录不被导出），即便不限水深，全库缺氧（DO < 1 mg L^-1^）配对 Mn-Dis 记录亦严格为 0 条；"
+        f"日本摩周湖（JPN00016；*n* = {gl_jpn_d['n_total']} 溶解态 Mn、{gl_jpn_d['n_fe']} Fe，5–210 m，2010–2017；另有总态 Mn "
+        f"*n* = {gl_jpn_t['n_total']}，1995–2024，中位 {gl_jpn_t['oxic_Mn_med']:.4f} mg L^-1^）全部处于富氧态（DO > 9 "
+        f"mg L^-1^）。由于主流程按 Mn 连接 DO 再左连接 Fe（Mn 条件共同样本），独立的 Fe 筛查另识别出 9 个缺乏深水 Mn 的智利"
+        f"仅 Fe-Tot 站点（及已因疑似基准异常剔除的 IDN00016），并显示 Sidi Mohamed Ben Abdellah（MAR00002）独立 Fe-Tot–DO "
+        f"配对共 *n* = {gl_sens['fe_independent_pairing']['MAR00002_n_total']} 份（缺氧 "
+        f"{gl_sens['fe_independent_pairing']['MAR00002_n_anox']} 份，中位 "
+        f"{gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_med']:.3f} mg L^-1^，"
+        f"{gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']:.1f}% > 0.30，低于 Mn 条件队列的 "
+        f"{gl_ma2['anox_Fe_gt030_pct']:.1f}%）；溶氧饱和度文件 O~2~-Dis-Sat 不增加新站点（仅 1 条未自动换算的 MAR00003 "
+        f"键）。智利 Chapo 与 Todos los Santos 湖（CHL02062/CHL02070）在 DO ≤ 25 过滤后各余 2 条富氧记录，但因 O~2~-Dis "
+        f"mg L^-1^ 下混有未标记的疑似饱和度百分比且方法码为 0，故作保守整站剔除。Al Massira 水库（MAR00003；58 条中质控保留 "
+        f"*n* = {gl_ma3['n_total']}）剔除 1 条待审 DO > 25 记录，其单条缺氧记录（*n* = 1 < 3）所有数值均已抑制且不纳入汇总缺氧率"
+        f"以防差值反推。两座具多次缺氧水库（San Roque 与 Sidi Mohamed Ben Abdellah；*n* = "
+        f"{gl_tot['n_reservoirs_2multianox_paired_qa_clean']}，缺氧 {gl_tot['n_reservoirs_2multianox_anox_lt1']}，摩洛哥占 "
+        f"{gl_tot['mar00002_share_of_pooled_anox_pct']:.1f}%）汇总缺氧总 Mn 超标率（"
+        f"{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}% > 0.05，"
+        f"{gl_tot['n_reservoirs_2multianox_anox_mn_gt008_pct']:.1f}% > 0.08；两库等权 "
+        f"{gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%）在键均值化前零值替换下保持不变"
+        f"（{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_zero_pct']:.1f}%）。缺氧均伴随热分层（表底温差中位数：San Roque "
+        f"{gl_hc.loc['ARG00008','dT_anox_med_C']:.2f} °C，8/8 在 12–2 月；Sidi Mohamed Ben Abdellah "
+        f"{gl_hc.loc['MAR00002','dT_anox_med_C']:.2f} °C，34/39 在 6–11 月）。库内统计检验属探索性分析（不代表独立水体重复）："
+        f"将同日重复水深合并为采样日均值后，San Roque ρ = {gl_ar['day_spearman_DO_Mn_rho']:.3f}（*P* = 7.6 × 10^-7^，MWU "
+        f"*P* = {gl_ar['day_mwu_two_sided_Mn_p']:.3f}；2,000 次按年分块自助法 95% CI［缺氧减富氧中位差］：Mn "
+        f"+{gl_ar['year_block_boot95_Mn_diff_mgL'][0]:.2f} 至 +{gl_ar['year_block_boot95_Mn_diff_mgL'][1]:.2f}、Fe "
+        f"{gl_ar['year_block_boot95_Fe_diff_mgL'][0]:.2f} 至 +{gl_ar['year_block_boot95_Fe_diff_mgL'][1]:.2f} mg L^-1^）；"
+        f"Sidi Mohamed Ben Abdellah ρ = {gl_ma2['day_spearman_DO_Mn_rho']:.3f}（*P* = 6.4 × 10^-6^，MWU *P* = 1.7 × 10^-5^；"
+        f"按年分块 CI：Mn +{gl_ma2['year_block_boot95_Mn_diff_mgL'][0]:.2f} 至 "
+        f"+{gl_ma2['year_block_boot95_Mn_diff_mgL'][1]:.2f}、Fe {gl_ma2['year_block_boot95_Fe_diff_mgL'][0]:.2f} 至 "
+        f"{gl_ma2['year_block_boot95_Fe_diff_mgL'][1]:.3f} mg L^-1^）。在 Sidi Mohamed Ben Abdellah，数据提供方对 Mn-Tot "
+        f"方法码 ICP-AES-Xtr 的元数据存在内部矛盾（名称为 ICP，描述为消解氧化比色；此差异尚未由提供方澄清，本文不断言其与 "
+        f"FAAS-AAc-D-NA 等效），但两时期均呈缺氧 Mn 升高（FAAS-AAc-D-NA 1985–2006："
+        f"{gl_sens['MAR00002_method_split']['FAAS-AAc-D-NA']['oxic_Mn_med']:.3f} 至 "
+        f"{gl_sens['MAR00002_method_split']['FAAS-AAc-D-NA']['anox_Mn_med']:.3f} mg L^-1^；ICP-AES-Xtr 2007–2012："
+        f"{gl_sens['MAR00002_method_split']['ICP-AES-Xtr']['oxic_Mn_med']:.3f} 至 "
+        f"{gl_sens['MAR00002_method_split']['ICP-AES-Xtr']['anox_Mn_med']:.3f} mg L^-1^）。剔除 1 个富氧高锰异常值"
+        f"（> 5 mg L^-1^）后，缺氧中位数不变，富氧中位数由 {gl_ma2['oxic_Mn_med']:.3f} 移至 "
+        f"{gl_sens['MAR00002_drop_high_oxic_outlier']['oxic_Mn_med']:.3f} mg L^-1^，行级 Spearman ρ 由 "
+        f"{gl_ma2['row_spearman_DO_Mn_rho']:.3f} 增强至 "
+        f"{gl_sens['MAR00002_drop_high_oxic_outlier']['row_spearman_DO_Mn_rho']:.3f}。San Roque 经质控与删失处理的背景"
+        f"碱度跨两单位时期（2000–2004 年 me L^-1^ 换算中位 "
+        f"{gl_sens['ARG00008_alkalinity_unit_eras_ge5m']['meL_era_med_mg_CaCO3']:.1f} vs. 1986–2006 年 mg L^-1^ 中位 "
+        f"{gl_sens['ARG00008_alkalinity_unit_eras_ge5m']['mgL_era_med_mg_CaCO3']:.1f} mg CaCO~3~ L^-1^；合并中位 "
+        f"{gl_hc.loc['ARG00008','alk_CaCO3_med_mgL']:.1f}）。公开层全年背景基准同样印证该差异（弗吉尼亚 LTREB 中位 pH "
+        f"{gl_hc.loc['LTREB_FCR_BVR','pH_med']:.2f}，*n* = {int(gl_hc.loc['LTREB_FCR_BVR','n_ph']):,} 标志 0 样；欧洲 GFQA "
+        f"水体中位数之中位 pH {gl_hc.loc['GFQA_v3_27stns','pH_med']:.2f}［{int(gl_hc.loc['GFQA_v3_27stns','n_ph'])} 湖］、"
+        f"碱度 {gl_hc.loc['GFQA_v3_27stns','alk_CaCO3_med_mgL']:.1f} mg CaCO~3~ L^-1^"
+        f"［{int(gl_hc.loc['GFQA_v3_27stns','n_alk'])} 湖］、总 Ca {gl_hc.loc['GFQA_v3_27stns','ca_med_mgL']:.1f} mg L^-1^"
+        f"［{int(gl_hc.loc['GFQA_v3_27stns','n_ca'])} 湖］）。成对 *r*~w,20~ = 0.00 对比 0.02 评估量化了极清澈贫营养"
         f"湖（15 站中位 RMSE 由 {M['ctd_15sites_summary']['median_O2_rmse_mgL']:.2f} 降至 "
         f"{M['ctd_15sites_summary'].get('median_O2_rmse_rw00_mgL', 2.23):.2f} mg L^-1^）与中营养琵琶湖（1.76 对比 "
         f"2.23 mg L^-1^）之间的零率定权衡（**补充表 7**）。",
@@ -1474,6 +1594,12 @@ def main():
             [f"碳酸盐/高山/钙质冰碛（{MRX['n_carb_basins']}；{MRX['n_carb_anox_basins']} 具缺氧）", f"总计 *n* = {n_mr_crb_tot:,}；缺氧 {int(mr_crb_an['n_samples'])}（塞浦路斯 5 库纯富氧）", f"缺氧 Mn {mr_crb_an['median_SMn_mgL']:.3f}（约 {mr_crb_fold:.0f}×）/ Fe {mr_crb_an['median_SFe_mgL']:.3f}（等权 {MRX['guild_carb_eq_mn_anox']:.3f}/{MRX['guild_carb_eq_fe_anox']:.3f}）", f"Mn>0.05：{mr_crb_an['exceed_EPA_SMn_005_pct']:.1f}%（DO<0.5：{mr_crb_05['mn_ex005']:.1f}%）| Fe 低位：{mr_crb_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["分数据源对比（DO < 1.0 缺氧）", "VA EDI (2) / USGS 非 VA (9) / 欧洲 GFQA (18)", f"中位 Mn {mr_va_an['median_SMn_mgL']:.3f} / {mr_usgs_an['median_SMn_mgL']:.3f} / {mr_eu_an['median_SMn_mgL']:.3f} mg L^-1^", f"Mn>0.05：{mr_va_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SMn_005_pct']:.1f}% / {mr_eu_an['exceed_EPA_SMn_005_pct']:.1f}% | Fe：{mr_va_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_usgs_an['exceed_EPA_SFe_030_pct']:.1f}% / {mr_eu_an['exceed_EPA_SFe_030_pct']:.1f}%"],
             ["删失（均值前归零）与三库质控", f"三库质控 *n* = {MRX['n_qa_clean_samples']:,}（缺氧 {int(mr_qa_an['n_samples'])}）", f"均值前归零缺氧 Mn>0.05：全部 {MRX['censoring_zero_before_avg_anox_mn005_pct']:.1f}% / 水库 {MRX['censoring_zero_before_avg_res_anox_mn005_pct']:.1f}%", f"质控 DO<1：Mn {mr_qa_an['exceed_EPA_SMn_005_pct']:.1f}%/{mr_qa_an['exceed_WHO_SMn_008_pct']:.1f}%，Fe {mr_qa_an['exceed_EPA_SFe_030_pct']:.1f}%"],
+            [f"__SUB__A2. 受控访问 UNEP GEMStat 非欧美筛查（{gl_scr['n_countries']} 国 {gl_scr['n_stations_total']} 站；按 Mn 条件，*n* < 3 已抑制）"],
+            ["0.45 µm 溶解态筛查（全 542 站）", "3 站 ≥5 m；保留 1 纯富氧（日本摩周湖）", f"缺氧 Mn-Dis 为 0；摩周湖（*n*={gl_jpn_d['n_total']}）中位 Mn {gl_jpn_d['oxic_Mn_med']:.4f}、Fe {gl_jpn_d['oxic_Fe_med']:.4f}", "剔除 2 站（澳 5 m 积分样；印尼疑似基准异常）"],
+            ["San Roque 水库，阿根廷（总态）", f"*n* = {gl_ar['n_total']}（{gl_ar['n_waterbody_days']} 日；{gl_ar['n_oxic']} 富氧 / {gl_ar['n_anox']} 缺氧）", f"TMn {gl_ar['oxic_Mn_med']:.3f}→{gl_ar['anox_Mn_med']:.3f}（{gl_ar['anox_Mn_fold']:.1f}×）；TFe {gl_ar['oxic_Fe_med']:.3f}→{gl_ar['anox_Fe_med']:.3f}（{gl_ar['anox_Fe_fold']:.1f}×）", f"缺氧 Mn>0.05：{gl_ar['anox_Mn_gt005_pct']:.1f}% | Fe>0.30：{gl_ar['anox_Fe_gt030_pct']:.1f}%；背景 pH {gl_hc.loc['ARG00008','pH_med']:.2f}、碱度 {gl_hc.loc['ARG00008','alk_CaCO3_med_mgL']:.1f}"],
+            ["Sidi M. B. Abdellah，摩洛哥（总态）", f"*n* = {gl_ma2['n_total']}（{gl_ma2['n_waterbody_days']} 日；{gl_ma2['n_oxic']} 富氧 / {gl_ma2['n_anox']} 缺氧）", f"TMn {gl_ma2['oxic_Mn_med']:.3f}→{gl_ma2['anox_Mn_med']:.3f}（{gl_ma2['anox_Mn_fold']:.1f}×）；TFe {gl_ma2['oxic_Fe_med']:.3f}→{gl_ma2['anox_Fe_med']:.3f}", f"缺氧 Mn>0.05：{gl_ma2['anox_Mn_gt005_pct']:.1f}%（>0.08：{gl_ma2['anox_Mn_gt008_pct']:.1f}%）| Fe：{gl_ma2['anox_Fe_gt030_pct']:.1f}%（全 Fe：{gl_sens['fe_independent_pairing']['MAR00002_anox_Fe_gt030_pct']:.1f}%）"],
+            ["Al Massira 水库，摩洛哥（总态）", f"质控 *n* = {gl_ma3['n_total']}（{gl_ma3['n_oxic']} 富氧 / 缺氧 *n*<3）", f"富氧 TMn {gl_ma3['oxic_Mn_med']:.3f}；缺氧 *n*<3 已抑制", f"背景 pH {gl_hc.loc['MAR00003','pH_med']:.2f}、碱度 {gl_hc.loc['MAR00003','alk_CaCO3_med_mgL']:.0f}、SO~4~ {gl_hc.loc['MAR00003','so4_med_mgL']:.1f}；剔除 1 条 DO>25"],
+            ["两座多次缺氧库（AR+MA2，DO < 1）", f"*n* = {gl_tot['n_reservoirs_2multianox_anox_lt1']} Mn / {gl_tot['n_reservoirs_2multianox_anox_fe_n']} Fe（MA2 占 {gl_tot['mar00002_share_of_pooled_anox_pct']:.0f}%）", f"均值前归零 Mn>0.05：{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_zero_pct']:.1f}%；等权 {gl_tot['equal_weight_2res_anox_mn_gt005_pct']:.1f}%", f"Mn>0.05：{gl_tot['n_reservoirs_2multianox_anox_mn_gt005_pct']:.1f}%（>0.08：{gl_tot['n_reservoirs_2multianox_anox_mn_gt008_pct']:.1f}%）| Fe：{gl_tot['n_reservoirs_2multianox_anox_fe_gt030_pct']:.1f}%（等权 {gl_tot['equal_weight_2res_anox_fe_gt030_pct']:.1f}%）"],
             ["__SUB__B. 逐湖年 5 天 +6 °C 热浪筛查、高频浮标强风事件与洲际生态观测旁证"],
             ["逐湖年 19 天热浪（GeoGate）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_gg15['n_screened_lakeyears']:,} 湖年、{hw_gg15['n_screened_unique_basins']} 湖库）", f"19 天极小 ΔDO 中位 {hw_gg15['d_do_p14_min_mgL']['med']:+.3f}；夏末 {hw_gg15['d_do_ls_min_mgL']['med']:+.3f}", f"{hw_gg15['pct_abs_d_do_p14_le_0p05']:.1f}% ≤ 0.05；{hw_gg15['pct_abs_d_do_p14_le_0p10']:.1f}% ≤ 0.10 mg L^-1^"],
             ["逐湖年夏末热浪（Simstrat）", f"DO ≥ 0.5、Δ*T* ≥ 5 °C（{hw_ss15['n_screened_lakeyears']:,} 湖年、{hw_ss15['n_screened_unique_basins']} 湖库）", f"底层 ΔDO 中位 {hw_ss15['d_do_ls_min_mgL']['med']:+.3f} mg L^-1^", f"{hw_ss15['pct_abs_d_do_ls_le_0p10']:.1f}% 落在 ±0.10 mg L^-1^ 以内"],
@@ -1493,7 +1619,10 @@ def main():
         f"美国 USGS/EPA 水质门户 NWIS 及 UNEP GEMS/Water GFQA 欧洲库（意大利、奥地利、塞浦路斯）统一实施单条原始水深 ≥ 5.0 m 与"
         f"（站点、日期、1 m 水深）键值均值化；中位 Mn/Fe 为原水溶解态浓度中位数（mg L^-1^）；等权为具备 ≥ 3 份富氧且 ≥ 3 份"
         f"缺氧观测水体的水体等权重中位数；均值前归零指在键值均值化前以 0.0 替代未检出删失值；三库质控剔除弗吉尼亚非零标志、"
-        f"USGS 初步/估算值及 GFQA 可疑/待审记录；OR 为病例交叉条件逻辑回归中自变量每增加 1 个标准差对应的比值比。详细方法见补充说明 2 与 3。",
+        f"USGS 初步/估算值及 GFQA 可疑/待审记录；A2 部分仅报告经 *n* < 3 严格抑制的受控访问 UNEP GEMStat"
+        f"{rm.cite('unep_gemstat2017')} 汇总统计（严格未混并的未过滤 TMn/TFe；背景值为全年深水层中位数；全 Fe 为独立 "
+        f"Fe-Tot–DO 配对；碱度单位 mg CaCO~3~ L^-1^，SO~4~ 单位 mg L^-1^；不公开再分发原始单条记录）；"
+        f"OR 为病例交叉条件逻辑回归中自变量每增加 1 个标准差对应的比值比。详细方法见补充说明 2 与 3。",
         lang="zh",
     )
 
